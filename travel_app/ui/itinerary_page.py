@@ -268,24 +268,25 @@ def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> Non
                 "country": "India",
             }
 
-            progress = st.progress(0, text="Preparing trip request...")
-            progress.progress(15, text="Collecting route and preference inputs...")
-            try:
-                progress.progress(40, text="Generating itinerary...")
-                itinerary = generate_itinerary(payload)
-                progress.progress(90, text="Saving history and finalizing output...")
-                st.session_state["latest_plan"] = itinerary
-                st.session_state["latest_destination"] = destination
-                save_search_history(
-                    user_id=user_id,
-                    source=source,
-                    destination=destination,
-                    start_date=str(prefs["start_day"]),
-                    days=int(prefs["days"]),
-                )
-                progress.progress(100, text="Done")
-            except Exception as exc:
-                st.error(f"Failed to generate itinerary: {exc}")
+            with st.status("Preparing trip request...", expanded=True) as status:
+                status.write("Collecting route and preference inputs...")
+                try:
+                    status.update(label="Generating itinerary...", state="running")
+                    itinerary = generate_itinerary(payload)
+                    status.write("Saving history and finalizing output...")
+                    st.session_state["latest_plan"] = itinerary
+                    st.session_state["latest_destination"] = destination
+                    save_search_history(
+                        user_id=user_id,
+                        source=source,
+                        destination=destination,
+                        start_date=str(prefs["start_day"]),
+                        days=int(prefs["days"]),
+                    )
+                    status.update(label="Itinerary ready", state="complete")
+                except Exception as exc:
+                    status.update(label="Generation failed", state="error")
+                    st.error(f"Failed to generate itinerary: {exc}")
 
 
 def _render_itinerary_tab(
