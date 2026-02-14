@@ -10,6 +10,7 @@ USER_AGENT = "TaraRumPum/0.1 (open-source-travel-itinerary)"
 HEADERS = {"User-Agent": USER_AGENT}
 NOMINATIM_URL = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
 OSRM_URL = os.getenv("OSRM_URL", "https://router.project-osrm.org/route/v1/driving")
+OSRM_TRIP_URL = os.getenv("OSRM_TRIP_URL", OSRM_URL.replace("/route/", "/trip/"))
 OVERPASS_ENDPOINTS = [
     value.strip()
     for value in os.getenv(
@@ -79,18 +80,66 @@ def geocode_place(query: str, country_code: str = "in") -> dict[str, Any] | None
     }
 
 
-def route_between(src: tuple[float, float], dst: tuple[float, float]) -> dict[str, Any]:
-    src_lon, src_lat = src[1], src[0]
-    dst_lon, dst_lat = dst[1], dst[0]
-    url = f"{OSRM_URL}/{src_lon},{src_lat};{dst_lon},{dst_lat}"
+def route_between(
+    src: tuple[float, float],
+    dst: tuple[float, float],
+    via_points: list[tuple[float, float]] | None = None,
+    optimize_waypoints: bool = False,
+) -> dict[str, Any]:
+    return route_with_waypoints(src, dst, via_points=via_points, optimize_waypoints=optimize_waypoints)
 
-    params = {
+
+def route_with_waypoints(
+    src: tuple[float, float],
+    dst: tuple[float, float],
+    via_points: list[tuple[float, float]] | None = None,
+    optimize_waypoints: bool = False,
+) -> dict[str, Any]:
+    via_points = via_points or []
+    points = [src, *via_points, dst]
+
+    if len(points) < 2:
+        raise RuntimeError("At least source and destination are required for routing.")
+
+    coord_segment = ";".join([f"{lon},{lat}" for lat, lon in points])
+    common_params = {
         "overview": "full",
         "geometries": "geojson",
-        "alternatives": "false",
         "steps": "false",
     }
-    response = requests.get(url, params=params, headers=HEADERS, timeout=25)
+
+    if optimize_waypoints and len(via_points) > 1:
+        trip_url = f"{OSRM_TRIP_URL}/{coord_segment}"
+        trip_params = {
+            **common_params,
+            "source": "first",
+            "destination": "last",
+            "roundtrip": "false",
+        }
+        try:
+            response = requests.get(trip_url, params=trip_params, headers=HEADERS, timeout=30)
+            response.raise_for_status()
+            payload = response.json()
+            trips = payload.get("trips", [])
+            if trips:
+                trip = trips[0]
+                coords = trip.get("geometry", {}).get("coordinates", [])
+                waypoints = payload.get("waypoints", [])
+                waypoint_order = [idx for idx, _ in sorted(enumerate(waypoints), key=lambda row: row[1].get("waypoint_index", 0))]
+                return {
+                    "distance_km": trip.get("distance", 0.0) / 1000.0,
+                    "duration_hr": trip.get("duration", 0.0) / 3600.0,
+                    "polyline": [(point[1], point[0]) for point in coords],
+                    "waypoint_order": waypoint_order,
+                    "optimization_used": True,
+                }
+        except RequestException:
+            # Fallback to fixed waypoint order if trip optimization is not available.
+            pass
+
+    route_url = f"{OSRM_URL}/{coord_segment}"
+    route_params = {**common_params, "alternatives": "false"}
+    response = requests.get(route_url, params=route_params, headers=HEADERS, timeout=30)
     response.raise_for_status()
 
     payload = response.json()
@@ -100,23 +149,48 @@ def route_between(src: tuple[float, float], dst: tuple[float, float]) -> dict[st
 
     route = routes[0]
     coords = route.get("geometry", {}).get("coordinates", [])
-    lat_lon_polyline = [(point[1], point[0]) for point in coords]
     return {
         "distance_km": route.get("distance", 0.0) / 1000.0,
         "duration_hr": route.get("duration", 0.0) / 3600.0,
-        "polyline": lat_lon_polyline,
+        "polyline": [(point[1], point[0]) for point in coords],
+        "waypoint_order": list(range(len(points))),
+        "optimization_used": False,
     }
 
 
-def _sample_route_points(polyline: list[tuple[float, float]], samples: int = 4) -> list[tuple[float, float]]:
+def _sample_route_points(
+    polyline: list[tuple[float, float]],
+    samples: int = 4,
+    include_endpoints: bool = True,
+) -> list[tuple[float, float]]:
     if not polyline:
         return []
-    if len(polyline) <= samples:
+    if samples <= 0:
+        return []
+    if len(polyline) == 1:
         return polyline
 
+    if len(polyline) <= samples:
+        if include_endpoints:
+            return polyline
+        if len(polyline) <= 2:
+            return []
+        return polyline[1:-1]
+
     sampled = []
-    for idx in range(samples):
-        point_index = math.floor(idx * (len(polyline) - 1) / (samples - 1))
+    if include_endpoints:
+        if samples == 1:
+            return [polyline[len(polyline) // 2]]
+        indexes = [math.floor(idx * (len(polyline) - 1) / (samples - 1)) for idx in range(samples)]
+    else:
+        # Interior samples avoid over-fetching near source/destination.
+        indexes = [math.floor(idx * (len(polyline) - 1) / (samples + 1)) for idx in range(1, samples + 1)]
+
+    seen = set()
+    for point_index in indexes:
+        if point_index in seen:
+            continue
+        seen.add(point_index)
         sampled.append(polyline[point_index])
     return sampled
 
@@ -167,8 +241,11 @@ def query_pois_along_route(
     radius_m: int = 3500,
     route_samples: int = 4,
     limit: int = 12,
+    include_endpoints: bool = False,
 ) -> list[dict[str, Any]]:
-    centers = _sample_route_points(polyline, samples=route_samples)
+    centers = _sample_route_points(polyline, samples=route_samples, include_endpoints=include_endpoints)
+    if not centers:
+        centers = _sample_route_points(polyline, samples=route_samples, include_endpoints=True)
     if not centers:
         return []
 

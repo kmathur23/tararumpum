@@ -3,7 +3,7 @@
 ## Stack (open source)
 - Streamlit (UI)
 - SQLite (local storage)
-- Local LLM (optional): Ollama + Gemma 3 270M (`gemma3:270m`)
+- Local LLM (optional): Ollama + Gemma 3 1B/12B (`gemma3:1b`, `gemma3:12b`)
 - OpenStreetMap services:
   - Nominatim (geocoding)
   - OSRM (routing)
@@ -43,7 +43,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 # Optional local planner model:
-# ollama pull gemma3:270m
+# ollama pull gemma3:1b
+# ollama pull gemma3:12b
 streamlit run app.py
 ```
 
@@ -62,13 +63,16 @@ export OVERPASS_ENDPOINTS="https://your-overpass/api/interpreter,https://backup-
 ```
 
 ## Gemma planner configuration
-- The itinerary page includes a toggle: `Use Gemma 3 270M planner`.
-- Default model: `gemma3:270m` on `http://localhost:11434/api/generate`.
+- The itinerary page includes:
+  - `Use AI day planner (Gemma)`
+  - model chooser: Auto / 1B / 12B
+  - `Quick response mode` for faster generation
+- Auto mode prefers `gemma3:1b` (fast) and falls back to `gemma3:12b`.
 - Override via env vars:
 ```bash
 export OLLAMA_URL="http://localhost:11434/api/generate"
-export OLLAMA_MODEL="gemma3:270m"
-export OLLAMA_TIMEOUT_SEC="45"
+export OLLAMA_MODEL="gemma3:1b"
+export OLLAMA_TIMEOUT_SEC="55"
 ```
 
 ## YouTube integration (optional)

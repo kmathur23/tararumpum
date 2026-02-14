@@ -188,11 +188,21 @@ def apply_global_theme() -> None:
             border-radius: 10px;
             color: #2d4a3e;
             font-weight: 600;
+            padding: 0.45rem 0.7rem;
         }
 
         [data-testid="stTabs"] [aria-selected="true"] {
             background: var(--trp-accent-soft);
             color: #0e5a53;
+        }
+
+        [data-testid="stTabs"] [data-baseweb="tab-panel"] {
+            margin-top: 0.75rem;
+            padding: 0.9rem 0.95rem;
+            border: 1px solid var(--trp-border);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.52);
+            box-shadow: var(--trp-shadow);
         }
 
         @media (max-width: 960px) {

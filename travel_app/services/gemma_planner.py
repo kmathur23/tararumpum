@@ -7,8 +7,8 @@ from typing import Any
 import requests
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:270m")
-OLLAMA_TIMEOUT_SEC = int(os.getenv("OLLAMA_TIMEOUT_SEC", "45"))
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:12b")
+OLLAMA_TIMEOUT_SEC = int(os.getenv("OLLAMA_TIMEOUT_SEC", "55"))
 OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.3"))
 
 
@@ -58,6 +58,8 @@ def generate_day_plan_with_gemma(
     days: int,
     pace: str,
     tourist_pois: list[dict[str, Any]],
+    model_name: str | None = None,
+    timeout_sec: int | None = None,
 ) -> list[dict[str, Any]]:
     spot_names: list[str] = []
     for row in tourist_pois:
@@ -98,15 +100,18 @@ def generate_day_plan_with_gemma(
         },
     }
 
+    selected_model = model_name or OLLAMA_MODEL
+    selected_timeout = int(timeout_sec or OLLAMA_TIMEOUT_SEC)
+
     response = requests.post(
         OLLAMA_URL,
         json={
-            "model": OLLAMA_MODEL,
+            "model": selected_model,
             "prompt": json.dumps(prompt_data, ensure_ascii=False),
             "stream": False,
             "options": {"temperature": OLLAMA_TEMPERATURE},
         },
-        timeout=OLLAMA_TIMEOUT_SEC,
+        timeout=selected_timeout,
     )
     response.raise_for_status()
 

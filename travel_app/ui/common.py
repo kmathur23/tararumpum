@@ -16,4 +16,5 @@ def render_logged_in_caption(user: dict) -> None:
 def render_logout_button() -> None:
     if st.button("Logout", use_container_width=True):
         set_auth_state(False, None)
-        st.switch_page(config.LOGIN_PAGE)
+        # Navigation pages are dynamic; rerun so Account pages are rebuilt first.
+        st.rerun()

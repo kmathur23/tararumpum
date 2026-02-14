@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from functools import lru_cache
 from urllib.parse import quote, quote_plus
 
@@ -19,6 +20,10 @@ TOP_TRAVEL_CREATORS = [
     "Travel Junkie",
 ]
 
+REQUEST_HEADERS = {
+    "User-Agent": "TaraRumPum/1.0 (India Road Trip Copilot; contact: support@example.com)"
+}
+
 
 def _valid_name(name: str | None) -> bool:
     if not name:
@@ -32,7 +37,7 @@ def _valid_name(name: str | None) -> bool:
 @lru_cache(maxsize=256)
 def _fetch_wikipedia_summary(query: str) -> dict:
     url = f"{WIKIPEDIA_SUMMARY_URL}{quote(query.replace(' ', '_'))}"
-    response = requests.get(url, timeout=15)
+    response = requests.get(url, headers=REQUEST_HEADERS, timeout=15)
     response.raise_for_status()
     return response.json()
 
@@ -46,7 +51,7 @@ def _search_wikipedia_title(query: str) -> str | None:
         "srsearch": query,
         "srlimit": 1,
     }
-    response = requests.get(WIKIPEDIA_API_URL, params=params, timeout=15)
+    response = requests.get(WIKIPEDIA_API_URL, params=params, headers=REQUEST_HEADERS, timeout=15)
     response.raise_for_status()
     results = ((response.json().get("query") or {}).get("search") or [])
     if not results:
@@ -67,7 +72,7 @@ def _search_wikimedia_image(query: str) -> str | None:
         "piprop": "thumbnail",
         "pithumbsize": 1000,
     }
-    response = requests.get(WIKIMEDIA_COMMONS_API_URL, params=params, timeout=15)
+    response = requests.get(WIKIMEDIA_COMMONS_API_URL, params=params, headers=REQUEST_HEADERS, timeout=15)
     response.raise_for_status()
     pages = ((response.json().get("query") or {}).get("pages") or {}).values()
     for page in pages:
@@ -129,6 +134,17 @@ def build_place_cards(destination: str, place_names: list[str], month_key: str, 
     if not selected:
         selected = [destination]
 
+    destination_image = None
+    destination_source = None
+    destination_desc = ""
+    try:
+        destination_payload = _fetch_wikipedia_summary(destination)
+        destination_image = (destination_payload.get("thumbnail") or {}).get("source")
+        destination_source = ((destination_payload.get("content_urls") or {}).get("desktop") or {}).get("page")
+        destination_desc = (destination_payload.get("extract") or "").strip()
+    except Exception:
+        pass
+
     cards = []
     for name in selected:
         best_time, reason, months = _best_time_rule(name)
@@ -171,8 +187,13 @@ def build_place_cards(destination: str, place_names: list[str], month_key: str, 
                 except Exception:
                     continue
 
+        if not image_url:
+            image_url = destination_image
+        if not short_desc:
+            short_desc = destination_desc
+
         if not source_url:
-            source_url = f"https://en.wikipedia.org/wiki/Special:Search?search={quote_plus(name)}"
+            source_url = destination_source or f"https://en.wikipedia.org/wiki/Special:Search?search={quote_plus(name)}"
 
         cards.append(
             {
@@ -200,7 +221,7 @@ def _search_videos_with_api(query: str, max_results: int, api_key: str) -> list[
         "key": api_key,
     }
 
-    response = requests.get(YOUTUBE_API_URL, params=params, timeout=18)
+    response = requests.get(YOUTUBE_API_URL, params=params, headers=REQUEST_HEADERS, timeout=18)
     response.raise_for_status()
 
     rows = []
@@ -218,6 +239,68 @@ def _search_videos_with_api(query: str, max_results: int, api_key: str) -> list[
                 "thumbnail": ((snippet.get("thumbnails") or {}).get("high") or {}).get("url"),
                 "url": f"https://www.youtube.com/watch?v={video_id}",
                 "source": "youtube_api",
+            }
+        )
+    return rows
+
+
+@lru_cache(maxsize=256)
+def _fetch_youtube_oembed(video_url: str) -> dict:
+    response = requests.get(
+        "https://www.youtube.com/oembed",
+        params={"url": video_url, "format": "json"},
+        headers=REQUEST_HEADERS,
+        timeout=12,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+@lru_cache(maxsize=128)
+def _search_videos_from_web(query: str, max_results: int) -> list[dict]:
+    response = requests.get(
+        "https://www.youtube.com/results",
+        params={"search_query": query},
+        headers=REQUEST_HEADERS,
+        timeout=18,
+    )
+    response.raise_for_status()
+    html = response.text
+
+    ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+    unique_ids: list[str] = []
+    seen = set()
+    for video_id in ids:
+        if video_id in seen:
+            continue
+        seen.add(video_id)
+        unique_ids.append(video_id)
+        if len(unique_ids) >= max_results:
+            break
+
+    rows: list[dict] = []
+    for video_id in unique_ids:
+        url = f"https://www.youtube.com/watch?v={video_id}"
+        title = "YouTube travel video"
+        channel = "YouTube"
+        thumbnail = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+
+        try:
+            oembed = _fetch_youtube_oembed(url)
+            title = str(oembed.get("title") or title)
+            channel = str(oembed.get("author_name") or channel)
+            thumbnail = str(oembed.get("thumbnail_url") or thumbnail)
+        except Exception:
+            pass
+
+        rows.append(
+            {
+                "title": title,
+                "channel": channel,
+                "published_at": "",
+                "thumbnail": thumbnail,
+                "url": url,
+                "source": "youtube_web",
             }
         )
     return rows
@@ -255,6 +338,13 @@ def build_video_cards(destination: str, interests: list[str], limit: int = 6) ->
         except Exception:
             pass
 
+    try:
+        rows = _search_videos_from_web(query, limit)
+        if rows:
+            return rows, "Showing embedded YouTube videos from public search results."
+    except Exception:
+        pass
+
     fallback = _fallback_video_queries(destination, interests, limit=limit)
-    note = "YouTube API key not configured. Showing curated search links from popular travel creators."
+    note = "Could not fetch direct video IDs. Showing curated search links from popular travel creators."
     return fallback, note
