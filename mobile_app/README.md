@@ -21,6 +21,8 @@ This folder contains a mobile packaging layout for the itinerary app:
 - Planner actions:
   - Download itinerary as PDF
   - Share itinerary PDF directly to WhatsApp (or system share sheet fallback)
+  - Embedded YouTube inspiration cards per city
+  - Progress bar with live planning stages during itinerary generation
 
 ## Runtime setup (for LLM)
 

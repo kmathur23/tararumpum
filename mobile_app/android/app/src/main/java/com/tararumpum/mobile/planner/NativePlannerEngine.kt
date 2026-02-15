@@ -13,18 +13,24 @@ import com.tararumpum.mobile.model.TravelOption
 import com.tararumpum.mobile.model.TravelSegment
 import com.tararumpum.mobile.model.TripRequest
 import com.tararumpum.mobile.model.TripSummary
-import java.io.IOException
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.LinkedHashMap
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -44,10 +50,20 @@ class NativePlannerEngine(
     private val defaultOnDeviceModelFile: String,
     private val userAgent: String,
 ) {
-    private val http = OkHttpClient.Builder().build()
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .writeTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(9, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val ragDocs: List<RagDoc> by lazy { loadRagDocs() }
     private val onDeviceLock = Any()
+    private val cacheLock = Any()
+    private val geocodeCache = linkedMapLru<GeoPoint>(128)
+    private val routeCache = linkedMapLru<RoutePayload>(64)
+    private val overpassCache = linkedMapLru<List<PoiPoint>>(320)
     @Volatile private var onDeviceInference: LlmInference? = null
     @Volatile private var onDeviceModelPath: String? = null
 
@@ -69,15 +85,28 @@ class NativePlannerEngine(
                 throw IllegalArgumentException("Source and destination are required.")
             }
 
-            val source = geocodeCity(sourceCity, nominatimUrl)
-            val destination = geocodeCity(destinationCity, nominatimUrl)
-            val viaPoints = request.viaStops.mapNotNull { stop ->
-                try {
-                    geocodeCity(stop.city.trim().take(120), nominatimUrl)
-                } catch (_: Exception) {
-                    null
+            val geoBundle = coroutineScope {
+                val sourceDeferred = async { geocodeCity(sourceCity, nominatimUrl) }
+                val destinationDeferred = async { geocodeCity(destinationCity, nominatimUrl) }
+                val viaDeferred = request.viaStops.map { stop ->
+                    async {
+                        val city = stop.city.trim().take(120)
+                        if (city.isBlank()) {
+                            null
+                        } else {
+                            runCatching { geocodeCity(city, nominatimUrl) }.getOrNull()
+                        }
+                    }
                 }
+                GeoBundle(
+                    source = sourceDeferred.await(),
+                    destination = destinationDeferred.await(),
+                    viaPoints = viaDeferred.awaitAll().filterNotNull(),
+                )
             }
+            val source = geoBundle.source
+            val destination = geoBundle.destination
+            val viaPoints = geoBundle.viaPoints
 
             val routePoints = listOf(source) + viaPoints + destination
             val route = routeWithWaypoints(routePoints, osrmUrl)
@@ -97,55 +126,87 @@ class NativePlannerEngine(
                 else -> "Selected duration is aligned with the suggested $recommendedDays-day plan."
             }
 
-            val destinationSpots = queryCityPois(
-                lat = destination.lat,
-                lon = destination.lon,
-                selector = "\"tourism\"~\"attraction|museum|viewpoint|theme_park|zoo\"",
-                radiusM = 10000,
-                limit = 20,
-                overpassEndpoints = overpassEndpoints,
-            )
-            val hotels = queryCityPois(
-                lat = destination.lat,
-                lon = destination.lon,
-                selector = "\"tourism\"~\"hotel|guest_house|hostel\"",
-                radiusM = 9000,
-                limit = 12,
-                overpassEndpoints = overpassEndpoints,
-            )
-
-            val foodStopsRaw = queryPoisAlongRoute(
-                polyline = route.polyline,
-                selector = "\"amenity\"~\"restaurant|cafe|fast_food\"",
-                radiusM = 3000,
-                routeSamples = 6,
-                limit = 24,
-                overpassEndpoints = overpassEndpoints,
-            )
-            val hospitalsRaw = queryPoisAlongRoute(
-                polyline = route.polyline,
-                selector = "\"amenity\"~\"hospital|clinic\"",
-                radiusM = 4500,
-                routeSamples = 6,
-                limit = 20,
-                overpassEndpoints = overpassEndpoints,
-            )
-            val repairsRaw = queryPoisAlongRoute(
-                polyline = route.polyline,
-                selector = "\"shop\"=\"car_repair\"",
-                radiusM = 4500,
-                routeSamples = 6,
-                limit = 20,
-                overpassEndpoints = overpassEndpoints,
-            )
-            val fuelRaw = queryPoisAlongRoute(
-                polyline = route.polyline,
-                selector = "\"amenity\"=\"fuel\"",
-                radiusM = 4500,
-                routeSamples = 6,
-                limit = 20,
-                overpassEndpoints = overpassEndpoints,
-            )
+            val routeSamples = when {
+                route.distanceKm < 220 -> 3
+                route.distanceKm < 520 -> 4
+                else -> 5
+            }
+            val poiBundle = coroutineScope {
+                val spotsDeferred = async {
+                    queryCityPois(
+                        lat = destination.lat,
+                        lon = destination.lon,
+                        selector = "\"tourism\"~\"attraction|museum|viewpoint|theme_park|zoo\"",
+                        radiusM = 10000,
+                        limit = 14,
+                        overpassEndpoints = overpassEndpoints,
+                    )
+                }
+                val hotelsDeferred = async {
+                    queryCityPois(
+                        lat = destination.lat,
+                        lon = destination.lon,
+                        selector = "\"tourism\"~\"hotel|guest_house|hostel\"",
+                        radiusM = 9000,
+                        limit = 8,
+                        overpassEndpoints = overpassEndpoints,
+                    )
+                }
+                val foodDeferred = async {
+                    queryPoisAlongRoute(
+                        polyline = route.polyline,
+                        selector = "\"amenity\"~\"restaurant|cafe|fast_food\"",
+                        radiusM = 2800,
+                        routeSamples = routeSamples,
+                        limit = 10,
+                        overpassEndpoints = overpassEndpoints,
+                    )
+                }
+                val hospitalDeferred = async {
+                    queryPoisAlongRoute(
+                        polyline = route.polyline,
+                        selector = "\"amenity\"~\"hospital|clinic\"",
+                        radiusM = 4200,
+                        routeSamples = routeSamples,
+                        limit = 8,
+                        overpassEndpoints = overpassEndpoints,
+                    )
+                }
+                val repairDeferred = async {
+                    queryPoisAlongRoute(
+                        polyline = route.polyline,
+                        selector = "\"shop\"=\"car_repair\"",
+                        radiusM = 4200,
+                        routeSamples = routeSamples,
+                        limit = 8,
+                        overpassEndpoints = overpassEndpoints,
+                    )
+                }
+                val fuelDeferred = async {
+                    queryPoisAlongRoute(
+                        polyline = route.polyline,
+                        selector = "\"amenity\"=\"fuel\"",
+                        radiusM = 4200,
+                        routeSamples = routeSamples,
+                        limit = 8,
+                        overpassEndpoints = overpassEndpoints,
+                    )
+                }
+                PoiBundle(
+                    destinationSpots = spotsDeferred.await(),
+                    hotels = hotelsDeferred.await(),
+                    foodStopsRaw = foodDeferred.await(),
+                    hospitalsRaw = hospitalDeferred.await(),
+                    repairsRaw = repairDeferred.await(),
+                    fuelRaw = fuelDeferred.await(),
+                )
+            }
+            val destinationSpots = poiBundle.destinationSpots
+            val hotels = poiBundle.hotels
+            val foodStopsRaw = poiBundle.foodStopsRaw
+            val hospitalsRaw = poiBundle.hospitalsRaw
+            val repairsRaw = poiBundle.repairsRaw
+            val fuelRaw = poiBundle.fuelRaw
 
             val restaurants = enrichFoodStops(filterEnroutePoints(foodStopsRaw, source, destination, route.distanceKm))
             val hospitals = filterEnroutePoints(hospitalsRaw, source, destination, route.distanceKm)
@@ -171,35 +232,53 @@ class NativePlannerEngine(
             )
 
             val installedOnDeviceModelPath = OnDeviceModelStore.installedModelPath(context, onDeviceModelFile)
-            val llmDayPlan = tryGenerateOnDeviceDayPlan(
-                request = request,
-                destination = destination.name,
-                recommendedDays = recommendedDays,
-                pace = pace,
-                touristSpots = destinationSpots,
-                ragInsights = ragInsights,
-                modelPath = installedOnDeviceModelPath,
-                modelFileName = onDeviceModelFile,
-            ).takeIf { it.dayPlan != null } ?: tryGenerateLlamaDayPlan(
-                request = request,
-                destination = destination.name,
-                recommendedDays = recommendedDays,
-                pace = pace,
-                touristSpots = destinationSpots,
-                ragInsights = ragInsights,
-                ollamaUrl = ollamaUrl,
-                preferredModel = llamaModel,
-                fallbackHint = if (installedOnDeviceModelPath == null && onDeviceModelUrl.isNotBlank()) {
-                    "offline-model-not-installed"
-                } else {
-                    null
-                },
-            )
+            val llmDayPlan = withTimeoutOrNull(12_000) {
+                tryGenerateOnDeviceDayPlan(
+                    request = request,
+                    destination = destination.name,
+                    recommendedDays = recommendedDays,
+                    pace = pace,
+                    touristSpots = destinationSpots,
+                    ragInsights = ragInsights,
+                    modelPath = installedOnDeviceModelPath,
+                    modelFileName = onDeviceModelFile,
+                )
+            }?.takeIf { it.dayPlan != null } ?: withTimeoutOrNull(13_000) {
+                tryGenerateLlamaDayPlan(
+                    request = request,
+                    destination = destination.name,
+                    recommendedDays = recommendedDays,
+                    pace = pace,
+                    touristSpots = destinationSpots,
+                    ragInsights = ragInsights,
+                    ollamaUrl = ollamaUrl,
+                    preferredModel = llamaModel,
+                    fallbackHint = if (installedOnDeviceModelPath == null && onDeviceModelUrl.isNotBlank()) {
+                        "offline-model-not-installed"
+                    } else {
+                        null
+                    },
+                )
+            } ?: LlmResult(dayPlan = null, modelName = null)
 
             val plannerModel = llmDayPlan.modelName ?: "deterministic"
-            val baseDayPlan = llmDayPlan.dayPlan ?: deterministic
-            val userDayPlan = coerceDayPlan(baseDayPlan, selectedDays, destination.name, pace)
-            val recommendedDayPlan = coerceDayPlan(baseDayPlan, recommendedDays, destination.name, pace)
+            val llmBase = llmDayPlan.dayPlan ?: emptyList()
+            val baseDayPlan = selectDiverseDayPlan(
+                llmPlan = llmBase,
+                deterministicPlan = deterministic,
+                recommendedDays = recommendedDays,
+            )
+            val cityCoords = routePoints.associateBy({ normalizeCityKey(it.name) }, { it.lat to it.lon })
+            val userDayPlan = annotateDayPlan(
+                coerceDayPlan(baseDayPlan, selectedDays, destination.name, pace),
+                startDate = request.startDate,
+                cityCoords = cityCoords,
+            )
+            val recommendedDayPlan = annotateDayPlan(
+                coerceDayPlan(baseDayPlan, recommendedDays, destination.name, pace),
+                startDate = request.startDate,
+                cityCoords = cityCoords,
+            )
 
             val travelSegments = buildTravelSegments(routePoints, route.distanceKm, route.durationHr, pace)
             val driveGuidance = buildDriveGuidance(route.durationHr, request.avoidNightDriving)
@@ -240,6 +319,8 @@ class NativePlannerEngine(
         }
 
     private fun geocodeCity(city: String, nominatimUrl: String): GeoPoint {
+        val cacheKey = "${nominatimUrl.lowercase(Locale.US)}|${city.lowercase(Locale.US)}"
+        cacheGet(geocodeCache, cacheKey)?.let { return it }
         val url = Uri.parse(nominatimUrl).buildUpon()
             .appendQueryParameter("q", city)
             .appendQueryParameter("format", "json")
@@ -263,7 +344,7 @@ class NativePlannerEngine(
             val lat = item.optString("lat").toDoubleOrNull() ?: error("Invalid latitude for $city")
             val lon = item.optString("lon").toDoubleOrNull() ?: error("Invalid longitude for $city")
             val label = item.optString("display_name").ifBlank { city }.split(",").first().trim()
-            return GeoPoint(label, lat, lon)
+            return GeoPoint(label, lat, lon).also { cachePut(geocodeCache, cacheKey, it) }
         }
     }
 
@@ -271,6 +352,15 @@ class NativePlannerEngine(
         if (points.size < 2) {
             throw IllegalArgumentException("Route requires at least source and destination")
         }
+        val routeCacheKey = buildString {
+            append(osrmUrl.lowercase(Locale.US))
+            append("|")
+            points.forEachIndexed { index, point ->
+                if (index > 0) append(";")
+                append("${round4(point.lat)},${round4(point.lon)}")
+            }
+        }
+        cacheGet(routeCache, routeCacheKey)?.let { return it }
         val coords = points.joinToString(";") { "${it.lon},${it.lat}" }
         val routeUrl = "$osrmUrl/$coords?overview=full&geometries=geojson&steps=false&alternatives=false"
         val req = Request.Builder().url(routeUrl).header("User-Agent", userAgent).build()
@@ -301,6 +391,7 @@ class NativePlannerEngine(
                 }
             }
             return RoutePayload(distanceKm = distanceKm, durationHr = durationHr, polyline = polyline)
+                .also { cachePut(routeCache, routeCacheKey, it) }
         }
     }
 
@@ -313,32 +404,35 @@ class NativePlannerEngine(
         overpassEndpoints: List<String>,
     ): List<PoiPoint> = queryOverpass(lat, lon, selector, radiusM, limit, overpassEndpoints)
 
-    private fun queryPoisAlongRoute(
+    private suspend fun queryPoisAlongRoute(
         polyline: List<Pair<Double, Double>>,
         selector: String,
         radiusM: Int,
         routeSamples: Int,
         limit: Int,
         overpassEndpoints: List<String>,
-    ): List<PoiPoint> {
+    ): List<PoiPoint> = coroutineScope {
         if (polyline.isEmpty()) {
-            return emptyList()
+            return@coroutineScope emptyList()
         }
         val samples = samplePolyline(polyline, routeSamples)
+        val batches = samples.map { (lat, lon) ->
+            async { queryOverpass(lat, lon, selector, radiusM, limit, overpassEndpoints) }
+        }.awaitAll()
+
         val all = mutableListOf<PoiPoint>()
         val seen = linkedSetOf<String>()
-        for ((lat, lon) in samples) {
-            val batch = queryOverpass(lat, lon, selector, radiusM, limit, overpassEndpoints)
+        for (batch in batches) {
             for (poi in batch) {
                 if (seen.add(poi.id)) {
                     all.add(poi)
                 }
                 if (all.size >= limit) {
-                    return all
+                    return@coroutineScope all
                 }
             }
         }
-        return all
+        all
     }
 
     private fun queryOverpass(
@@ -349,8 +443,23 @@ class NativePlannerEngine(
         limit: Int,
         endpoints: List<String>,
     ): List<PoiPoint> {
+        val deadline = System.currentTimeMillis() + 7_000
+        val cacheKey = buildString {
+            append(round4(lat))
+            append("|")
+            append(round4(lon))
+            append("|")
+            append(radiusM)
+            append("|")
+            append(limit)
+            append("|")
+            append(selector)
+            append("|")
+            append(endpoints.joinToString(","))
+        }
+        cacheGet(overpassCache, cacheKey)?.let { return it.take(limit) }
         val query = """
-            [out:json][timeout:25];
+            [out:json][timeout:8];
             (
               node[$selector](around:$radiusM,$lat,$lon);
               way[$selector](around:$radiusM,$lat,$lon);
@@ -362,6 +471,9 @@ class NativePlannerEngine(
 
         var lastError: Throwable? = null
         for (endpoint in endpoints) {
+            if (System.currentTimeMillis() > deadline) {
+                break
+            }
             try {
                 val req = Request.Builder()
                     .url(endpoint)
@@ -411,6 +523,7 @@ class NativePlannerEngine(
                         }
                     }
                     if (out.isNotEmpty()) {
+                        cachePut(overpassCache, cacheKey, out)
                         return out
                     }
                 }
@@ -419,8 +532,10 @@ class NativePlannerEngine(
             }
         }
         if (lastError != null) {
+            cachePut(overpassCache, cacheKey, emptyList())
             return emptyList()
         }
+        cachePut(overpassCache, cacheKey, emptyList())
         return emptyList()
     }
 
@@ -463,8 +578,8 @@ class NativePlannerEngine(
         touristSpots: List<PoiPoint>,
         ragInsights: List<RagInsight>,
     ): JSONObject {
-        val spots = touristSpots.map { it.name }.distinct().take(18)
-        val ragText = ragInsights.joinToString("\n") { "${it.title}: ${it.content}" }.take(2200)
+        val spots = touristSpots.map { it.name }.distinct().take(12)
+        val ragText = ragInsights.joinToString("\n") { "${it.title}: ${it.content}" }.take(1200)
 
         return JSONObject().apply {
             put("system", "You are an India travel planner. Return only valid JSON.")
@@ -572,19 +687,23 @@ class NativePlannerEngine(
             existing?.close()
             onDeviceInference = null
             onDeviceModelPath = null
-            return try {
-                val options = LlmInference.LlmInferenceOptions.builder()
-                    .setModelPath(modelPath)
-                    .setMaxTokens(1536)
-                    .setPreferredBackend(LlmInference.Backend.CPU)
-                    .build()
-                val created = LlmInference.createFromOptions(context, options)
+            val backendByName = LlmInference.Backend.values().associateBy { it.name }
+            val backendOrder = listOf("GPU", "NNAPI", "CPU")
+            for (backendName in backendOrder) {
+                val backend = backendByName[backendName] ?: continue
+                val created = runCatching {
+                    val options = LlmInference.LlmInferenceOptions.builder()
+                        .setModelPath(modelPath)
+                        .setMaxTokens(1536)
+                        .setPreferredBackend(backend)
+                        .build()
+                    LlmInference.createFromOptions(context, options)
+                }.getOrNull() ?: continue
                 onDeviceInference = created
                 onDeviceModelPath = modelPath
-                created
-            } catch (_: Throwable) {
-                null
+                return created
             }
+            return null
         }
     }
 
@@ -607,7 +726,7 @@ class NativePlannerEngine(
             if (fallbackHint == "offline-model-not-installed") {
                 add("llama3.2:1b")
             }
-        }.toList()
+        }.take(3).toList()
 
         val promptJson = buildLlmPromptJson(
             request = request,
@@ -626,7 +745,7 @@ class NativePlannerEngine(
                     put("stream", false)
                     put("options", JSONObject().apply {
                         put("temperature", 0.25)
-                        put("num_predict", 220)
+                        put("num_predict", 160)
                     })
                 }.toString().toRequestBody(jsonType)
 
@@ -693,7 +812,21 @@ class NativePlannerEngine(
             }
         }
 
-        val destinationNames = destinationSpots.map { it.name }.filter { it.isNotBlank() }.distinct()
+        val destinationNamesRaw = destinationSpots.map { it.name }.filter { it.isNotBlank() }.distinct()
+        val destinationNames = if (destinationNamesRaw.size >= 5) {
+            destinationNamesRaw
+        } else {
+            (
+                destinationNamesRaw +
+                    listOf(
+                        "$destination heritage walk",
+                        "$destination food lane",
+                        "$destination local market",
+                        "$destination cultural stop",
+                        "$destination sunset point",
+                    )
+                ).distinct()
+        }
         if (destinationNames.isEmpty()) {
             return (1..days).map { idx ->
                 DayPlan(
@@ -738,6 +871,56 @@ class NativePlannerEngine(
         }
         return out
     }
+
+    private fun selectDiverseDayPlan(
+        llmPlan: List<DayPlan>,
+        deterministicPlan: List<DayPlan>,
+        recommendedDays: Int,
+    ): List<DayPlan> {
+        if (llmPlan.isEmpty()) {
+            return deterministicPlan
+        }
+        val normalized = llmPlan.take(recommendedDays.coerceAtLeast(1))
+        val signatures = normalized.map { day ->
+            (day.morning + day.afternoon + day.evening)
+                .map { it.trim().lowercase(Locale.US) }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString("|")
+        }
+        val uniqueDays = signatures.toSet().size
+        val shouldFallback = uniqueDays <= 1 && recommendedDays > 1
+        return if (shouldFallback) deterministicPlan else llmPlan
+    }
+
+    private fun annotateDayPlan(
+        rows: List<DayPlan>,
+        startDate: LocalDate,
+        cityCoords: Map<String, Pair<Double, Double>>,
+    ): List<DayPlan> {
+        return rows.mapIndexed { index, day ->
+            val date = startDate.plusDays(index.toLong())
+            val cityKey = normalizeCityKey(day.baseCity)
+            val lat = cityCoords[cityKey]?.first ?: 20.0
+            val weather = estimateWeatherShort(lat = lat, month = date.monthValue)
+            day.copy(dateIso = date.toString(), weatherShort = weather)
+        }
+    }
+
+    private fun estimateWeatherShort(lat: Double, month: Int): String {
+        val tropical = lat in -8.0..23.0
+        return when {
+            month in 6..9 && tropical -> "Rainy"
+            month in 6..9 -> "Cloudy"
+            month in 11..2 && lat > 24 -> "Cool"
+            month in 3..5 && lat > 24 -> "Warm"
+            month in 3..5 -> "Hot"
+            else -> "Pleasant"
+        }
+    }
+
+    private fun normalizeCityKey(city: String): String =
+        city.trim().lowercase(Locale.US).split(",").firstOrNull().orEmpty()
 
     private fun buildTravelSegments(
         routePoints: List<GeoPoint>,
@@ -844,7 +1027,23 @@ class NativePlannerEngine(
         return points.map { poi ->
             val cuisine = poi.tags["cuisine"].orEmpty()
             val dishes = suggestDishes(cuisine)
-            poi.copy(tags = poi.tags + ("recommended_dishes" to dishes.joinToString(", ")))
+            val menu = suggestMenu(cuisine)
+            poi.copy(
+                tags = poi.tags +
+                    ("recommended_dishes" to dishes.joinToString(", ")) +
+                    ("menu_highlights" to menu.joinToString(", ")),
+            )
+        }
+    }
+
+    private fun suggestMenu(cuisine: String): List<String> {
+        val c = cuisine.lowercase(Locale.US)
+        return when {
+            "south" in c -> listOf("Breakfast platter", "Dosa combo", "Filter coffee set")
+            "north" in c -> listOf("Punjabi thali", "Tandoor platter", "Kulfi dessert")
+            "biryani" in c -> listOf("Biryani pot", "Kebab sides", "Raita + salan")
+            "seafood" in c -> listOf("Catch of the day", "Prawn special", "Coastal thali")
+            else -> listOf("Local thali", "Chef special", "Seasonal dessert")
         }
     }
 
@@ -861,17 +1060,17 @@ class NativePlannerEngine(
 
     private fun recommendTripDays(durationHr: Double, viaCityCount: Int, pace: String, requestedViaDays: Int): Int {
         val baseRoadDays = when {
-            durationHr < 3.5 -> 1
-            durationHr < 6.5 -> 2
-            durationHr < 9 -> 3
-            else -> 4
+            durationHr < 3.5 -> 2
+            durationHr < 6.5 -> 3
+            durationHr < 9 -> 4
+            else -> 5
         }
         val paceBoost = when (pace) {
             "relaxed" -> 1
             "cover_all" -> 2
             else -> 0
         }
-        return (baseRoadDays + viaCityCount + paceBoost + maxOf(0, requestedViaDays)).coerceIn(1, 14)
+        return (baseRoadDays + viaCityCount + paceBoost + maxOf(0, requestedViaDays)).coerceIn(2, 14)
     }
 
     private fun segmentOptimalMode(distanceKm: Double, pace: String): String {
@@ -1080,12 +1279,45 @@ class NativePlannerEngine(
         }
     }
 
+    private fun round4(value: Double): Double = kotlin.math.round(value * 10_000.0) / 10_000.0
+
+    private fun <T> linkedMapLru(maxEntries: Int): LinkedHashMap<String, T> =
+        object : LinkedHashMap<String, T>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, T>?): Boolean {
+                return size > maxEntries
+            }
+        }
+
+    private fun <T> cacheGet(cache: LinkedHashMap<String, T>, key: String): T? =
+        synchronized(cacheLock) { cache[key] }
+
+    private fun <T> cachePut(cache: LinkedHashMap<String, T>, key: String, value: T) {
+        synchronized(cacheLock) {
+            cache[key] = value
+        }
+    }
+
     private data class RagDoc(
         val title: String,
         val content: String,
         val source: String,
         val tags: List<String>,
         val months: List<String>,
+    )
+
+    private data class GeoBundle(
+        val source: GeoPoint,
+        val destination: GeoPoint,
+        val viaPoints: List<GeoPoint>,
+    )
+
+    private data class PoiBundle(
+        val destinationSpots: List<PoiPoint>,
+        val hotels: List<PoiPoint>,
+        val foodStopsRaw: List<PoiPoint>,
+        val hospitalsRaw: List<PoiPoint>,
+        val repairsRaw: List<PoiPoint>,
+        val fuelRaw: List<PoiPoint>,
     )
 
     private data class RoutePayload(

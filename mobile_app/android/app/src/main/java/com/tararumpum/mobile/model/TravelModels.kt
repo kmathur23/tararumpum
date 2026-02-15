@@ -56,6 +56,8 @@ data class TravelSegment(
 data class DayPlan(
     val day: Int,
     val baseCity: String,
+    val dateIso: String = "",
+    val weatherShort: String = "",
     val morning: List<String>,
     val afternoon: List<String>,
     val evening: List<String>,
