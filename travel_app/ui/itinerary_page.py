@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from html import escape
+import os
 import re
+import time
 from typing import Any
 
 import streamlit as st
@@ -21,15 +25,13 @@ from travel_app.core.db import (
 from travel_app.services.inspiration import build_place_cards, build_video_cards
 from travel_app.services.itinerary import generate_itinerary
 from travel_app.ui.common import render_logged_in_caption, render_logout_button, require_logged_in_user
-from travel_app.ui.theme import apply_global_theme, render_hero, render_info_panel
+from travel_app.ui.theme import apply_global_theme
 
 try:
     import folium
-    from folium.plugins import MarkerCluster
     from streamlit_folium import st_folium
 except Exception:
     folium = None
-    MarkerCluster = None
     st_folium = None
 
 
@@ -45,6 +47,61 @@ FACILITY_LABELS = {
     "repair_shops": "Repair Shops",
     "fuel_stations": "Fuel Stations",
 }
+EMBED_VIDEO_SOURCES = {"youtube_api", "youtube_web"}
+LOCAL_ONLY_MODE = os.getenv("LOCAL_ONLY_MODE", "0") == "1"
+LOCAL_TILE_URL = os.getenv("LOCAL_TILE_URL", "").strip()
+LOCAL_TILE_ATTR = os.getenv("LOCAL_TILE_ATTR", "Local tile server")
+POI_LAYER_STYLES = {
+    "food": {"label": "Restaurants", "color": "#f59e0b", "prefix": "Restaurant"},
+    "hospitals": {"label": "Hospitals", "color": "#ef4444", "prefix": "Hospital"},
+    "repair_shops": {"label": "Repair Shops", "color": "#7c3aed", "prefix": "Repair"},
+    "fuel_stations": {"label": "Fuel Stations", "color": "#2563eb", "prefix": "Fuel"},
+    "hotels": {"label": "Hotels", "color": "#14b8a6", "prefix": "Hotel"},
+}
+
+
+def _join_key(values: list[str]) -> str:
+    return "|||".join([value.strip() for value in values if str(value).strip()])
+
+
+@st.cache_data(show_spinner=False, ttl=21600, max_entries=256)
+def _cached_video_cards(destination: str, interests_key: str, topic_key: str, limit: int) -> tuple[list[dict[str, Any]], str]:
+    interests = [item for item in interests_key.split("|||") if item]
+    topic_hint = topic_key.strip()
+    return build_video_cards(destination, interests, limit=limit, topic_hint=topic_hint or None)
+
+
+@st.cache_data(show_spinner=False, ttl=21600, max_entries=256)
+def _cached_place_cards(destination: str, place_key: str, month_key: str, limit: int) -> list[dict[str, Any]]:
+    place_names = [item for item in place_key.split("|||") if item]
+    return build_place_cards(destination, place_names, month_key=month_key, limit=limit)
+
+
+def _is_embeddable_video(row: dict[str, Any]) -> bool:
+    source = str(row.get("source", "")).strip().lower()
+    url = str(row.get("url", "")).strip()
+    if source in EMBED_VIDEO_SOURCES and "youtube.com/watch" in url:
+        return True
+    if source == "local_file" and url and os.path.isfile(url):
+        return True
+    return False
+
+
+def _embedded_video_rows(
+    destination: str,
+    interests: list[str],
+    topic_hint: str | None = None,
+    limit: int = 4,
+) -> tuple[list[dict[str, Any]], str]:
+    city = destination.strip()
+    if not city:
+        return [], "Destination is empty."
+
+    rows, note = _cached_video_cards(city, _join_key(interests), str(topic_hint or ""), limit=limit)
+    embedded_rows = [row for row in rows if _is_embeddable_video(row)]
+    if embedded_rows:
+        return embedded_rows[:limit], note
+    return [], "No embeddable videos available for this query right now."
 
 
 def _parse_numeric(value: Any) -> float | None:
@@ -359,7 +416,6 @@ def _add_poi_layer(
     all_bounds_points: list[tuple[float, float]],
 ) -> None:
     feature_group = folium.FeatureGroup(name=f"{layer_name} ({len(points)})", show=True)
-    marker_container = MarkerCluster(name=layer_name) if MarkerCluster is not None else feature_group
 
     for point in points:
         lat = point.get("lat")
@@ -376,87 +432,98 @@ def _add_poi_layer(
 
         folium.CircleMarker(
             location=[lat, lon],
-            radius=5,
+            radius=6,
             color=color,
             fill=True,
+            fill_color=color,
             fill_opacity=0.8,
+            weight=2,
             popup=popup,
             tooltip=f"{prefix}: {_clean_name(point.get('name'))}",
-        ).add_to(marker_container)
+        ).add_to(feature_group)
 
         _add_point(all_bounds_points, lat, lon)
 
-    if MarkerCluster is not None:
-        marker_container.add_to(feature_group)
     feature_group.add_to(map_obj)
 
 
-def _render_main_preferences(user_id: int) -> dict[str, Any]:
-    st.subheader("Trip setup")
-    with st.container(border=True):
-        primary_a, primary_b, primary_c, primary_d = st.columns([1.25, 1.1, 0.9, 1.0])
-        with primary_a:
-            pace = st.selectbox("Trip style", ["Relaxed", "Balanced", "Cover all tourist spots"], index=1)
-        with primary_b:
-            start_day = st.date_input("Start date", value=date.today(), key="pref_start_day")
-        with primary_c:
-            days = st.slider("Days", 1, 14, 5, key="pref_days")
-        with primary_d:
-            travel_mode = st.selectbox("Transport", ["Auto", "Car", "Bike", "Train", "Bus", "Flight + Local"], index=0)
+def _map_legend_html() -> str:
+    rows = [
+        (
+            style["label"],
+            style["color"],
+        )
+        for style in (
+            POI_LAYER_STYLES["food"],
+            POI_LAYER_STYLES["hospitals"],
+            POI_LAYER_STYLES["repair_shops"],
+            POI_LAYER_STYLES["fuel_stations"],
+            POI_LAYER_STYLES["hotels"],
+        )
+    ]
+    row_html = "".join(
+        [
+            (
+                "<div style='display:flex;align-items:center;gap:8px;margin:3px 0;'>"
+                f"<span style='display:inline-block;width:11px;height:11px;border-radius:50%;background:{color};border:1px solid #1f2937;'></span>"
+                f"<span>{label}</span></div>"
+            )
+            for label, color in rows
+        ]
+    )
+    return (
+        "<div style='position: fixed; bottom: 38px; left: 44px; z-index: 9999; "
+        "background: rgba(255,255,255,0.95); border: 1px solid #d1d5db; border-radius: 10px; "
+        "padding: 10px 12px; font-size: 12px; color: #111827; box-shadow: 0 3px 8px rgba(0,0,0,0.16);'>"
+        "<div style='font-weight:700;margin-bottom:6px;'>Map legend</div>"
+        f"{row_html}"
+        "</div>"
+    )
 
-        with st.expander("Advanced options", expanded=False):
-            row1, row2 = st.columns(2)
-            with row1:
-                budget_tier = st.selectbox("Hotel budget", ["Budget", "Mid-range", "Premium"], index=1)
-                interests = st.multiselect(
-                    "Interests",
-                    ["Heritage", "Nature", "Food", "Shopping", "Spiritual", "Adventure", "Museums", "Beaches", "Nightlife"],
-                    default=["Food", "Heritage"],
-                )
-            with row2:
-                dietary = st.multiselect(
-                    "Dietary preference",
-                    ["Veg", "Non-veg", "Jain", "Vegan", "No preference"],
-                    default=["No preference"],
-                )
-                with_kids = st.checkbox("Traveling with kids?")
-                senior_citizens = st.checkbox("Traveling with senior citizens?")
-                quick_mode = st.checkbox(
-                    "Quick response mode",
-                    value=True,
-                    help="Faster itinerary generation using parallel data fetch and compact result limits.",
-                )
-                use_gemma_planner = st.checkbox(
-                    "Use AI day planner (Gemma)",
-                    value=True,
-                    help="Uses local Ollama model for day-wise activity planning.",
-                )
-                llm_choice_label = st.selectbox(
-                    "AI planner model",
-                    ["Auto (Recommended)", "Gemma 3 1B (Fast)", "Gemma 3 12B (Quality)"],
-                    index=2,
-                    disabled=not use_gemma_planner,
-                )
 
-                if llm_choice_label == "Gemma 3 1B (Fast)":
-                    llm_model_pref = "gemma3:1b"
-                elif llm_choice_label == "Gemma 3 12B (Quality)":
-                    llm_model_pref = "gemma3:12b"
-                else:
-                    llm_model_pref = "auto"
+def _render_main_preferences(user_id: int, in_sidebar: bool = False) -> dict[str, Any]:
+    ui = st.sidebar if in_sidebar else st
+    ui.subheader("Trip setup")
+    with ui.container(border=True):
+        pace = ui.selectbox("Trip style", ["Relaxed", "Balanced", "Cover all tourist spots"], index=1)
+        start_day = ui.date_input("Start date", value=date.today(), key="pref_start_day")
+        days = ui.slider("Days", 1, 14, 5, key="pref_days")
+        travel_mode = ui.selectbox("Transport", ["Auto", "Car", "Bike", "Train", "Bus", "Flight + Local"], index=0)
+
+        with ui.expander("Preferences", expanded=False):
+            budget_tier = ui.selectbox("Hotel budget", ["Budget", "Mid-range", "Premium"], index=1)
+            interests = ui.multiselect(
+                "Interests",
+                ["Heritage", "Nature", "Food", "Shopping", "Spiritual", "Adventure", "Museums", "Beaches", "Nightlife"],
+                default=["Food", "Heritage"],
+            )
+            dietary = ui.multiselect(
+                "Dietary preference",
+                ["Veg", "Non-veg", "Jain", "Vegan", "No preference"],
+                default=["No preference"],
+            )
+            with_kids = ui.checkbox("Traveling with kids?")
+            senior_citizens = ui.checkbox("Traveling with senior citizens?")
+
+        # Keep technical model/routing knobs hidden from end-users.
+        quick_mode = True
+        use_gemma_planner = True
+        llm_model_pref = "auto"
+        enable_rag_enrichment = True
+        enable_quality_refine = False
+        enable_response_cache = True
+        use_onnx_runtime = False
+        ui.caption("Performance is optimized automatically. No technical setup needed.")
 
         month_key = start_day.strftime("%Y-%m")
         pro_enabled = has_pro_for_month(user_id, month_key)
-        pill1, pill2, pill3 = st.columns([0.35, 0.4, 0.25])
-        with pill1:
-            st.caption(f"Month: `{month_key}`")
-        with pill2:
-            st.caption("Plan: Pro active" if pro_enabled else "Plan: Free")
-        with pill3:
-            if not pro_enabled and st.button("Activate Pro", use_container_width=True):
-                activate_monthly_pro(user_id, month_key)
-                st.success(f"Pro enabled for {month_key}.")
-                st.rerun()
+        ui.caption(f"Month: `{month_key}`")
+        ui.caption("Plan: Pro active" if pro_enabled else "Plan: Free")
+        activate_key = "activate_pro_sidebar" if in_sidebar else "activate_pro_main"
+        if not pro_enabled and ui.button("Activate Pro", use_container_width=True, key=activate_key):
+            activate_monthly_pro(user_id, month_key)
+            ui.success(f"Pro enabled for {month_key}.")
+            st.rerun()
 
     return {
         "pace": pace,
@@ -471,33 +538,38 @@ def _render_main_preferences(user_id: int) -> dict[str, Any]:
         "quick_mode": quick_mode,
         "use_gemma_planner": use_gemma_planner,
         "llm_model_pref": llm_model_pref,
+        "enable_rag_enrichment": enable_rag_enrichment,
+        "enable_quality_refine": enable_quality_refine,
+        "enable_response_cache": enable_response_cache,
+        "use_onnx_runtime": use_onnx_runtime,
         "month_key": month_key,
         "has_pro": pro_enabled,
     }
 
 
-def _render_result_filters() -> dict[str, Any]:
-    st.subheader("Results filters")
-    with st.container(border=True):
-        col1, col2, col3 = st.columns([1.0, 1.9, 0.8])
+def _render_result_filters(in_sidebar: bool = False) -> dict[str, Any]:
+    ui = st.sidebar if in_sidebar else st
+    ui.subheader("Results filters")
+    with ui.container(border=True):
+        col1, col2, col3 = ui.columns([1.0, 1.9, 0.8])
         with col1:
-            hotel_choice = st.selectbox(
+            hotel_choice = ui.selectbox(
                 "Hotel quality",
                 ["Any", "3+ star", "4+ star", "5 star"],
                 index=0,
                 key="flt_hotel_quality",
             )
         with col2:
-            selected_overlays = st.multiselect(
+            selected_overlays = ui.multiselect(
                 "Map/list overlays",
                 options=list(FACILITY_LABELS.values()),
                 default=list(FACILITY_LABELS.values()),
                 key="flt_facility_overlays",
             )
         with col3:
-            inline_map = st.toggle("Show route map", value=True, key="flt_inline_map")
+            inline_map = ui.toggle("Show route map", value=True, key="flt_inline_map")
 
-        st.caption("Display mode is curated for clarity: top 5 options per section.")
+        ui.caption("Display mode is curated to top 5 options per section.")
 
     minimum_stars = 0
     if hotel_choice == "3+ star":
@@ -518,49 +590,50 @@ def _render_result_filters() -> dict[str, Any]:
     }
 
 
-def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> None:
+def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any], in_sidebar: bool = False) -> None:
+    ui = st.sidebar if in_sidebar else st
     recent = list_recent_searches(user_id, limit=3)
     if recent:
-        st.caption("Recent searches")
-        history_cols = st.columns(len(recent))
-        for idx, item in enumerate(recent):
-            label = f"{item.get('source')} -> {item.get('destination')}"
-            if len(label) > 28:
-                label = label[:27] + "…"
-            with history_cols[idx]:
-                if st.button(label, key=f"recent_{idx}", use_container_width=True):
-                    st.session_state[PENDING_HISTORY_PREFILL_KEY] = {
-                        "source": item.get("source", ""),
-                        "destination": item.get("destination", ""),
-                        "days": item.get("days") or prefs["days"],
-                        "start_date": str(item.get("start_date") or ""),
-                    }
-                    st.rerun()
+        ui.caption("Recent searches")
+        recent_map = {
+            f"{item.get('source')} -> {item.get('destination')}": item
+            for item in recent
+            if item.get("source") and item.get("destination")
+        }
+        labels = ["Select"] + list(recent_map.keys())
+        picked = ui.selectbox("Load recent", labels, key="recent_pick")
+        if picked != "Select" and ui.button("Load selected route", use_container_width=True, key="recent_load_btn"):
+            item = recent_map[picked]
+            st.session_state[PENDING_HISTORY_PREFILL_KEY] = {
+                "source": item.get("source", ""),
+                "destination": item.get("destination", ""),
+                "days": item.get("days") or prefs["days"],
+                "start_date": str(item.get("start_date") or ""),
+            }
+            st.rerun()
 
-    st.subheader("Plan your route")
-    with st.container(border=True):
-        c1, c2 = st.columns(2)
-        with c1:
-            source = st.text_input("Source city", placeholder="e.g., Bengaluru", key="route_source")
-        with c2:
-            destination = st.text_input("Destination city", placeholder="e.g., Mysuru", key="route_destination")
+    ui.subheader("Plan your route")
+    with ui.container(border=True):
+        source = ui.text_input("Source city", placeholder="e.g., Bengaluru", key="route_source")
+        destination = ui.text_input("Destination city", placeholder="e.g., Mysuru", key="route_destination")
 
-        notes = st.text_area(
+        notes = ui.text_area(
             "Special preferences",
             placeholder="Family-friendly stops, avoid late-night travel, specific cuisines, etc.",
             key="route_notes",
+            height=90 if in_sidebar else None,
         )
-        st.markdown("**Multi-city route (optional)**")
-        via_input_col, days_col, add_col, remove_col, clear_col = st.columns([1.45, 0.65, 0.65, 0.65, 0.6])
+        ui.markdown("**Multi-city route (optional)**")
+        via_input_col, days_col = ui.columns([1.5, 1.0])
         with via_input_col:
-            st.text_input(
+            ui.text_input(
                 "Add intermediate city",
                 placeholder="e.g., Ramanagara",
                 key="route_add_city_name",
                 label_visibility="collapsed",
             )
         with days_col:
-            st.number_input(
+            ui.number_input(
                 "Days",
                 min_value=0,
                 max_value=14,
@@ -569,14 +642,15 @@ def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> Non
                 key="route_add_city_days",
                 help="Set days to spend in this city (0 = transit halt).",
             )
+        add_col, remove_col, clear_col = ui.columns(3)
         with add_col:
-            if st.button("Add city", key="route_add_city_btn", use_container_width=True):
+            if ui.button("Add", key="route_add_city_btn", use_container_width=True):
                 _add_via_city(source, destination)
         with remove_col:
-            if st.button("Undo last", key="route_undo_city_btn", use_container_width=True):
+            if ui.button("Undo", key="route_undo_city_btn", use_container_width=True):
                 _remove_last_via_city()
         with clear_col:
-            if st.button("Clear", key="route_clear_city_btn", use_container_width=True):
+            if ui.button("Clear", key="route_clear_city_btn", use_container_width=True):
                 _clear_via_cities()
 
         via_stops = [
@@ -587,32 +661,33 @@ def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> Non
         via_cities = [row["city"] for row in via_stops]
         if via_stops:
             stop_tokens = [f"{row['city']} ({int(row.get('days', 1))} day)" for row in via_stops]
-            st.caption(f"Intermediate cities: {' -> '.join(stop_tokens)}")
+            ui.caption(f"Intermediate cities: {' -> '.join(stop_tokens)}")
         else:
-            st.caption("No intermediate cities selected.")
-        st.caption(f"You can add up to {MAX_VIA_CITIES} intermediate cities.")
+            ui.caption("No intermediate cities selected.")
+        ui.caption(f"You can add up to {MAX_VIA_CITIES} intermediate cities.")
 
         route_preview = " -> ".join([part for part in [source, *via_cities, destination] if _normalize_city(part)])
         if route_preview:
-            st.caption(f"Route preview: {route_preview}")
+            ui.caption(f"Route preview: {route_preview}")
 
-        route_options_a, route_options_b = st.columns(2)
+        route_options_a, route_options_b = ui.columns(2)
         with route_options_a:
-            optimize_waypoints = st.checkbox(
+            optimize_waypoints = ui.checkbox(
                 "Auto-optimize via-city order for faster route",
                 value=True,
                 key="route_optimize_waypoints",
             )
         with route_options_b:
-            avoid_night_driving = st.checkbox(
+            avoid_night_driving = ui.checkbox(
                 "Avoid night driving",
                 value=True,
                 key="route_avoid_night",
             )
 
-        if st.button("Generate itinerary", type="primary", use_container_width=True):
+        generate_key = "generate_itinerary_sidebar" if in_sidebar else "generate_itinerary_main"
+        if ui.button("Generate itinerary", type="primary", use_container_width=True, key=generate_key):
             if not source or not destination:
-                st.error("Please enter both source and destination.")
+                ui.error("Please enter both source and destination.")
                 return
 
             payload = {
@@ -630,6 +705,10 @@ def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> Non
                 "quick_mode": prefs["quick_mode"],
                 "enable_local_llm": prefs["use_gemma_planner"],
                 "local_llm_model": prefs["llm_model_pref"],
+                "enable_rag_enrichment": prefs["enable_rag_enrichment"],
+                "enable_quality_refine": prefs["enable_quality_refine"],
+                "enable_response_cache": prefs["enable_response_cache"],
+                "use_onnx_runtime": prefs["use_onnx_runtime"],
                 "extra_notes": notes,
                 "country": "India",
                 "via_cities": via_cities,
@@ -639,11 +718,30 @@ def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> Non
             }
 
             with st.status("Preparing trip request...", expanded=True) as status:
-                status.write("Collecting route and preference inputs...")
+                status.write("Step 1/3: Validating route and preferences.")
+                progress = st.progress(6)
+                phase_slot = st.empty()
+                timer_slot = st.empty()
                 try:
-                    status.update(label="Generating itinerary...", state="running")
-                    itinerary = generate_itinerary(payload)
-                    status.write("Saving history and finalizing output...")
+                    status.update(label="Building itinerary...", state="running")
+                    request_started = time.perf_counter()
+                    phase_slot.caption("Step 2/3: Fetching route, stops, and city recommendations...")
+                    progress.progress(18)
+                    with ThreadPoolExecutor(max_workers=1) as executor:
+                        future = executor.submit(generate_itinerary, payload)
+                        while not future.done():
+                            elapsed_live = time.perf_counter() - request_started
+                            timer_slot.caption(f"Elapsed time: {elapsed_live:.1f}s")
+                            pulse = min(90, 18 + int((elapsed_live * 15) % 72))
+                            progress.progress(pulse)
+                            time.sleep(0.5)
+                        itinerary = future.result()
+                    elapsed_sec = round(time.perf_counter() - request_started, 2)
+                    summary = itinerary.setdefault("summary", {})
+                    summary.setdefault("request_elapsed_sec", elapsed_sec)
+                    summary.setdefault("ai_planner_elapsed_sec", 0.0)
+                    phase_slot.caption("Step 3/3: Saving history and finalizing your plan...")
+                    progress.progress(95)
                     st.session_state["latest_plan"] = itinerary
                     st.session_state["latest_destination"] = destination
                     save_search_history(
@@ -652,6 +750,11 @@ def _render_route_input_and_generate(user_id: int, prefs: dict[str, Any]) -> Non
                         destination=destination,
                         start_date=str(prefs["start_day"]),
                         days=int(prefs["days"]),
+                    )
+                    progress.progress(100)
+                    timer_slot.caption(
+                        f"Completed in {summary.get('request_elapsed_sec')}s "
+                        f"(planning engine: {summary.get('ai_planner_elapsed_sec')}s)"
                     )
                     status.update(label="Itinerary ready", state="complete")
                 except Exception as exc:
@@ -712,6 +815,585 @@ def _render_transport_sections(plan: dict[str, Any]) -> None:
             st.dataframe(option_rows, use_container_width=True, hide_index=True)
 
 
+def _render_local_knowledge(plan: dict[str, Any], show_title: bool = True) -> None:
+    summary = plan.get("summary", {}) or {}
+    route_label = str(summary.get("route_overview", "")).strip()
+
+    route_cities: list[str] = []
+    if "->" in route_label:
+        route_cities = [_normalize_city(part) for part in route_label.split("->")]
+    elif re.search(r"\bto\b", route_label, flags=re.IGNORECASE):
+        route_cities = [_normalize_city(part) for part in re.split(r"\bto\b", route_label, maxsplit=1, flags=re.IGNORECASE)]
+
+    for city in summary.get("via_cities", []) or []:
+        clean_city = _normalize_city(str(city))
+        if clean_city:
+            route_cities.append(clean_city)
+
+    unique_cities: list[str] = []
+    seen_cities = set()
+    for city in route_cities:
+        if not city:
+            continue
+        key = city.lower()
+        if key in seen_cities:
+            continue
+        seen_cities.add(key)
+        unique_cities.append(city)
+
+    rows = plan.get("local_knowledge", [])
+    if not rows or not unique_cities:
+        st.caption("No route-specific local road insights were retrieved for this route.")
+        return
+
+    def _is_route_specific(item: dict[str, Any]) -> bool:
+        tags = item.get("tags", [])
+        tag_blob = " ".join([str(tag) for tag in tags]) if isinstance(tags, list) else str(tags or "")
+        haystack = " ".join(
+            [
+                str(item.get("title", "")),
+                str(item.get("content", "")),
+                str(item.get("source", "")),
+                tag_blob,
+            ]
+        ).lower()
+        if not haystack:
+            return False
+
+        for city in unique_cities:
+            city_lower = city.lower()
+            if city_lower and city_lower in haystack:
+                return True
+            for token in re.findall(r"[a-z0-9]+", city_lower):
+                if len(token) < 4:
+                    continue
+                if re.search(rf"\b{re.escape(token)}\b", haystack):
+                    return True
+        return False
+
+    rows = [row for row in rows if _is_route_specific(row)]
+    if not rows:
+        st.caption("No route-specific insights matched this exact route.")
+        return
+
+    if show_title:
+        st.markdown("**Local road insights**")
+    for item in rows[:5]:
+        title = str(item.get("title", "Insight")).strip()
+        content = str(item.get("content", "")).strip()
+        source = str(item.get("source", "")).strip()
+        with st.container(border=True):
+            st.caption(title)
+            if content:
+                st.write(content)
+            if source:
+                st.caption(f"Source: {source}")
+
+
+def _city_stay_lookup(plan: dict[str, Any]) -> dict[str, int]:
+    rows = plan.get("city_recommendations", [])
+    lookup: dict[str, int] = {}
+    for row in rows:
+        city = _normalize_city(str(row.get("city", ""))).lower()
+        if not city:
+            continue
+        lookup[city] = int(row.get("planned_stay_days", row.get("recommended_stay_nights", 0)) or 0)
+    return lookup
+
+
+def _optimal_transport_option(segment: dict[str, Any]) -> dict[str, Any] | None:
+    options = segment.get("options", [])
+    if not isinstance(options, list) or not options:
+        return None
+    for option in options:
+        if bool(option.get("is_optimal")):
+            return option
+    return options[0]
+
+
+def _segment_option_for_mode(segment: dict[str, Any], mode_key: str) -> dict[str, Any] | None:
+    options = segment.get("options", [])
+    if not isinstance(options, list):
+        return None
+    mode_lower = mode_key.strip().lower()
+    for option in options:
+        mode_text = str(option.get("mode", "")).strip().lower()
+        if mode_text.startswith(mode_lower):
+            return option
+    return None
+
+
+def _render_mode_timeline(
+    nodes: list[dict[str, str]],
+    line_color: str,
+    heading: str,
+    break_markers: list[dict[str, Any]] | None = None,
+    safety_notes: list[str] | None = None,
+) -> None:
+    if not nodes:
+        return
+
+    min_width = max(860, len(nodes) * 210)
+    node_html: list[str] = []
+    for idx, node in enumerate(nodes):
+        card = (
+            "<div style='width:170px;min-height:74px;background:#ffffff;border:1px solid #d1d5db;border-radius:10px;"
+            "padding:8px 10px;box-shadow:0 4px 10px rgba(15,23,42,0.08);'>"
+            f"<div style='font-weight:700;color:#111827;font-size:13px;line-height:1.25;'>{escape(node['subtitle'])}</div>"
+            f"<div style='font-size:12px;color:#4b5563;margin-top:4px;'>{escape(node['detail'])}</div>"
+            "</div>"
+        )
+        top_card = card if idx % 2 == 0 else "<div style='height:78px;'></div>"
+        bottom_card = card if idx % 2 != 0 else "<div style='height:78px;'></div>"
+        node_html.append(
+            "<div style='flex:1;min-width:170px;display:flex;flex-direction:column;align-items:center;'>"
+            f"{top_card}"
+            "<div style='height:10px;width:2px;background:#94a3b8;'></div>"
+            f"<div style='width:18px;height:18px;border-radius:50%;background:{line_color};"
+            f"border:2px solid #fff;box-shadow:0 0 0 2px {line_color};'></div>"
+            "<div style='height:10px;width:2px;background:#94a3b8;'></div>"
+            f"{bottom_card}"
+            f"<div style='margin-top:6px;font-weight:700;color:#111827;font-size:13px;'>{escape(node['title'])}</div>"
+            "</div>"
+        )
+
+    break_html = ""
+    if break_markers:
+        chips = []
+        for marker in break_markers[:6]:
+            label = str(marker.get("break_time", "-"))
+            mins = int(marker.get("break_minutes", 15) or 15)
+            marker_type = "Meal" if marker.get("type") == "meal_break" else "Break"
+            chips.append(
+                "<span style='display:inline-block;padding:4px 8px;border-radius:999px;"
+                "background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:11px;margin-right:6px;margin-top:6px;'>"
+                f"{marker_type}: {escape(label)} ({mins}m)"
+                "</span>"
+            )
+        if chips:
+            break_html = (
+                "<div style='margin-top:8px;font-size:12px;color:#7c2d12;'>"
+                "<b>Car break markers:</b><br>"
+                + "".join(chips)
+                + "</div>"
+            )
+
+    safety_html = ""
+    if safety_notes:
+        items = "".join([f"<li>{escape(str(note))}</li>" for note in safety_notes[:6] if str(note).strip()])
+        if items:
+            safety_html = (
+                "<div style='margin-top:10px;font-size:12px;color:#1f2937;'>"
+                "<b>On-road safety while driving:</b>"
+                f"<ul style='margin:6px 0 0 18px;padding:0;'>{items}</ul>"
+                "</div>"
+            )
+
+    timeline_html = (
+        "<div style='overflow-x:auto;padding:8px 0 16px;'>"
+        f"<div style='font-weight:700;color:#111827;font-size:14px;margin:2px 0 8px;'>{escape(heading)}</div>"
+        f"<div style='position:relative;min-width:{min_width}px;padding:0 10px;'>"
+        f"<div style='position:absolute;left:34px;right:34px;top:97px;height:4px;background:{line_color};border-radius:999px;opacity:0.35;'></div>"
+        "<div style='display:flex;justify-content:space-between;gap:10px;position:relative;'>"
+        + "".join(node_html)
+        + "</div>"
+        + break_html
+        + safety_html
+        + "</div></div>"
+    )
+    st.markdown(timeline_html, unsafe_allow_html=True)
+
+
+def _build_trip_mode_nodes(plan: dict[str, Any]) -> dict[str, Any] | None:
+    summary = plan.get("summary", {})
+    route_label = str(summary.get("route_overview", "")).strip()
+    travel_data = plan.get("travel_options", {}) or {}
+    segments = travel_data.get("segments", [])
+    if not segments:
+        return None
+
+    safety = plan.get("safety_and_help", {}) or {}
+    traffic = plan.get("traffic_strategy", {}) or {}
+    hospital_strategy = [str(item) for item in safety.get("hospital_strategy", []) if str(item).strip()]
+    road_safety = [
+        *[str(item) for item in safety.get("vehicle_repair_strategy", []) if str(item).strip()],
+        *[str(item) for item in safety.get("avoidance_tips", []) if str(item).strip()],
+    ]
+    traffic_notes: list[str] = []
+    peak_windows = traffic.get("avoid_peak_windows", [])
+    if peak_windows:
+        traffic_notes.append(f"Avoid peak windows: {', '.join([str(item) for item in peak_windows])}")
+    traffic_notes.extend([str(item) for item in traffic.get("if_stuck_then", []) if str(item).strip()])
+    car_safety_notes = [*hospital_strategy[:2], *road_safety[:2], *traffic_notes[:2]]
+
+    stay_lookup = _city_stay_lookup(plan)
+    selected_days = int(summary.get("selected_trip_days", summary.get("estimated_trip_days", 0)) or 0)
+    recommended_days = int(summary.get("recommended_trip_days", summary.get("estimated_trip_days", 0)) or 0)
+    fit_message = str(summary.get("day_fit_message", "")).strip()
+
+    car_nodes: list[dict[str, str]] = []
+    train_nodes: list[dict[str, str]] = []
+    first_city = str(segments[0].get("from_city", "Start")).strip() or "Start"
+    trip_fit = (
+        f"Selected {selected_days} day(s), suggested {recommended_days} day(s)."
+        if selected_days and recommended_days
+        else "Trip duration is auto-balanced."
+    )
+    if fit_message:
+        trip_fit = f"{trip_fit} {fit_message}"
+
+    car_nodes.append(
+        {
+            "title": first_city,
+            "subtitle": f"Start around {summary.get('recommended_start_time', '-')}",
+            "detail": trip_fit,
+        }
+    )
+    train_nodes.append(
+        {
+            "title": first_city,
+            "subtitle": "Rail option baseline",
+            "detail": "Compare comfort and duration across legs.",
+        }
+    )
+    for segment in segments:
+        end_city = str(segment.get("to_city", "Stop")).strip() or "Stop"
+        road_option = _segment_option_for_mode(segment, "road") or {}
+        train_option = _segment_option_for_mode(segment, "train") or {}
+        stay_days = stay_lookup.get(_normalize_city(end_city).lower(), 0)
+        stay_label = f"Stay {stay_days} day(s)" if stay_days > 0 else "Transit halt"
+
+        road_duration = str(road_option.get("duration_text") or segment.get("road_duration_text") or "-")
+        road_pickup = str(road_option.get("pickup_point") or f"Start from {segment.get('from_city', '-')}")
+        car_nodes.append(
+            {
+                "title": end_city,
+                "subtitle": f"Car | {road_duration}",
+                "detail": f"{stay_label}. {road_pickup}",
+            }
+        )
+
+        if train_option:
+            train_duration = str(train_option.get("duration_text") or "-")
+            pickup = str(train_option.get("pickup_point") or f"{segment.get('from_city', '-')}")
+            drop = str(train_option.get("drop_point") or f"{end_city}")
+            train_detail = f"{pickup} -> {drop}. {stay_label}."
+        else:
+            train_duration = "No strong rail option"
+            train_detail = f"Prefer road for this leg. {stay_label}."
+        train_nodes.append(
+            {
+                "title": end_city,
+                "subtitle": f"Train | {train_duration}",
+                "detail": train_detail,
+            }
+        )
+
+    return {
+        "route_label": route_label or "Route sequence",
+        "car_nodes": car_nodes,
+        "train_nodes": train_nodes,
+        "car_safety_notes": car_safety_notes,
+        "break_markers": summary.get("recommended_breaks", []),
+    }
+
+
+def _render_trip_snapshot(plan: dict[str, Any]) -> None:
+    summary = plan.get("summary", {})
+    route_label = str(summary.get("route_overview", "")).strip()
+    st.subheader("Trip overview")
+    st.caption(route_label or "Route sequence")
+    with st.container(border=True):
+        s1, s2, s3, s4, s5, s6 = st.columns(6)
+        s1.metric("Distance", f"{summary.get('distance_km', '-')} km")
+        s2.metric("Drive Time", f"{summary.get('road_time_hr', '-')} hr")
+        s3.metric("Selected days", summary.get("selected_trip_days", summary.get("estimated_trip_days", "-")))
+        s4.metric("Recommended days", summary.get("recommended_trip_days", summary.get("estimated_trip_days", "-")))
+        s5.metric("Itinerary days", summary.get("estimated_trip_days", "-"))
+        s6.metric("Start by", summary.get("recommended_start_time", "-"))
+        st.caption(f"Pace: {str(summary.get('pace', '-')).replace('_', ' ').title()}")
+        st.caption(f"Suggested transport: {summary.get('best_transport_mode', '-')}")
+        st.caption(f"Avoid driving after: {summary.get('avoid_night_driving_after', '20:00')}")
+        st.caption(f"Night driving risk: {summary.get('night_driving_risk', '-')}")
+        if summary.get("via_cities"):
+            st.caption(f"Via cities: {', '.join(summary.get('via_cities', []))}")
+        if summary.get("optimized_via_order_applied"):
+            st.caption("Via-city order was optimized for lower travel time.")
+
+        fit_message = str(summary.get("day_fit_message", "")).strip()
+        fit_status = str(summary.get("day_fit_status", "")).strip()
+        if fit_message:
+            if fit_status == "insufficient":
+                st.warning(fit_message)
+            elif fit_status == "fewer_days_possible":
+                st.info(fit_message)
+            else:
+                st.success(fit_message)
+
+
+def _render_car_mode_timeline(plan: dict[str, Any]) -> None:
+    mode_data = _build_trip_mode_nodes(plan)
+    if not mode_data:
+        st.caption("Car timeline data is not available for this itinerary.")
+        return
+
+    _render_mode_timeline(
+        nodes=mode_data["car_nodes"],
+        line_color="#0f766e",
+        heading="Car timeline (with route breaks)",
+        break_markers=mode_data["break_markers"],
+        safety_notes=mode_data["car_safety_notes"],
+    )
+
+
+def _render_train_mode_timeline(plan: dict[str, Any]) -> None:
+    mode_data = _build_trip_mode_nodes(plan)
+    if not mode_data:
+        st.caption("Train timeline data is not available for this itinerary.")
+        return
+
+    _render_mode_timeline(
+        nodes=mode_data["train_nodes"],
+        line_color="#2563eb",
+        heading="Train timeline",
+        break_markers=None,
+    )
+
+
+def _extract_variant_rows(plan: dict[str, Any], key: str, fallback_days: int) -> list[dict[str, Any]]:
+    rows = plan.get(key, [])
+    if isinstance(rows, list) and rows:
+        return rows
+    fallback = plan.get("day_plan", [])
+    if not isinstance(fallback, list):
+        return []
+    return fallback[: max(1, fallback_days)] if fallback_days > 0 else fallback
+
+
+def _render_day_plan_timeline(day_rows: list[dict[str, Any]], heading: str, line_color: str, start_time_label: str) -> None:
+    if not day_rows:
+        st.caption(f"{heading}: no plan available.")
+        return
+
+    clean_start = str(start_time_label).strip() or "-"
+    nodes: list[dict[str, str]] = []
+    for day in day_rows:
+        day_num = int(day.get("day", len(nodes) + 1))
+        base_city = str(day.get("base_city", "Stop")).strip() or "Stop"
+        highlights = _day_activity_names(day, limit=1)
+        top_pick = highlights[0] if highlights else "Local exploration"
+        nodes.append(
+            {
+                "title": f"Day {day_num}",
+                "subtitle": f"{base_city} | Start {clean_start}",
+                "detail": top_pick,
+            }
+        )
+
+    _render_mode_timeline(
+        nodes=nodes,
+        line_color=line_color,
+        heading=heading,
+        break_markers=None,
+    )
+
+
+def _render_dual_day_plan_timelines(plan: dict[str, Any]) -> None:
+    summary = plan.get("summary", {})
+    start_label = str(summary.get("recommended_start_time", "-")).strip() or "-"
+    user_rows = _extract_variant_rows(
+        plan,
+        key="user_day_plan",
+        fallback_days=int(summary.get("selected_trip_days", 0) or 0),
+    )
+    recommended_rows = _extract_variant_rows(
+        plan,
+        key="recommended_day_plan",
+        fallback_days=int(summary.get("recommended_trip_days", 0) or 0),
+    )
+    st.subheader("Day-wise travel timeline")
+    _render_day_plan_timeline(user_rows, heading="Requested timeline", line_color="#f97316", start_time_label=start_label)
+    _render_day_plan_timeline(
+        recommended_rows,
+        heading="Recommended timeline",
+        line_color="#0ea5e9",
+        start_time_label=start_label,
+    )
+
+
+def _render_recommended_day_timeline(plan: dict[str, Any]) -> None:
+    summary = plan.get("summary", {})
+    start_label = str(summary.get("recommended_start_time", "-")).strip() or "-"
+    recommended_rows = _extract_variant_rows(
+        plan,
+        key="recommended_day_plan",
+        fallback_days=int(summary.get("recommended_trip_days", 0) or 0),
+    )
+    _render_day_plan_timeline(
+        recommended_rows,
+        heading="Recommended timeline",
+        line_color="#0ea5e9",
+        start_time_label=start_label,
+    )
+
+
+def _friendly_warning_text(message: str) -> str:
+    text = str(message or "").strip()
+    lowered = text.lower()
+    if "onnx" in lowered or "gemma" in lowered or "llm" in lowered or "planner model" in lowered:
+        return "Planning engine fallback was used to keep results fast and available."
+    if "timeout" in lowered or "temporarily unavailable" in lowered:
+        return "Some live map providers were slow, so partial recommendations are shown."
+    return text
+
+
+def _day_activity_names(day: dict[str, Any], limit: int = 5) -> list[str]:
+    values: list[str] = []
+    seen = set()
+    for section in ("morning", "afternoon", "evening"):
+        for item in day.get(section, []):
+            text = str(item).strip()
+            if not text:
+                continue
+            key = text.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            values.append(text)
+            if len(values) >= limit:
+                return values
+    return values
+
+
+def _day_video_topic(day: dict[str, Any], fallback_destination: str) -> str:
+    activities = _day_activity_names(day, limit=4)
+    for item in activities:
+        value = str(item).strip()
+        if value and len(value) >= 4:
+            return value
+    return fallback_destination
+
+
+def _shift_clock_label(start_label: str, offset_hours: float) -> str:
+    text = str(start_label).strip()
+    match = re.match(r"^(\d{1,2}):(\d{2})$", text)
+    if not match:
+        return "-"
+    base_h = int(match.group(1))
+    base_m = int(match.group(2))
+    total_minutes = (base_h * 60) + base_m + int(round(offset_hours * 60))
+    total_minutes %= 24 * 60
+    out_h = total_minutes // 60
+    out_m = total_minutes % 60
+    return f"{out_h:02d}:{out_m:02d}"
+
+
+def _render_day_plans_with_media(
+    plan: dict[str, Any],
+    interests: list[str],
+    month_key: str,
+    fallback_destination: str,
+) -> None:
+    summary = plan.get("summary", {})
+    user_rows = _extract_variant_rows(
+        plan,
+        key="user_day_plan",
+        fallback_days=int(summary.get("selected_trip_days", 0) or 0),
+    )
+    recommended_rows = _extract_variant_rows(
+        plan,
+        key="recommended_day_plan",
+        fallback_days=int(summary.get("recommended_trip_days", 0) or 0),
+    )
+
+    if not user_rows and not recommended_rows:
+        st.caption("No day plan available.")
+        return
+
+    suggested_start = str(summary.get("recommended_start_time", "-")).strip() or "-"
+
+    def _render_day_schedule_timeline(day: dict[str, Any], start_label: str) -> None:
+        slots = [
+            (_shift_clock_label(start_label, 0.0), "Morning", day.get("morning", []), "#f59e0b"),
+            (_shift_clock_label(start_label, 4.0), "Afternoon", day.get("afternoon", []), "#fb7185"),
+            (_shift_clock_label(start_label, 8.0), "Evening", day.get("evening", []), "#0ea5e9"),
+        ]
+        rows: list[str] = []
+        for idx, (time_label, label, tasks, color) in enumerate(slots):
+            task_items = [str(item).strip() for item in tasks if str(item).strip()]
+            task_html = "".join([f"<li>{escape(text)}</li>" for text in task_items[:3]]) or "<li>Explore local highlights</li>"
+            connector = "<div style='height:24px;width:2px;background:#cbd5e1;'></div>" if idx < len(slots) - 1 else ""
+            rows.append(
+                "<div style='display:flex;gap:12px;align-items:flex-start;margin-bottom:4px;'>"
+                "<div style='width:74px;text-align:right;padding-top:2px;'>"
+                f"<span style='font-size:12px;color:#1f2937;font-weight:700;'>{time_label}</span>"
+                "</div>"
+                "<div style='display:flex;flex-direction:column;align-items:center;'>"
+                f"<div style='width:14px;height:14px;border-radius:50%;background:{color};box-shadow:0 0 0 2px {color};border:2px solid #fff;'></div>"
+                f"{connector}"
+                "</div>"
+                "<div style='flex:1;background:#ffffff;border:1px solid #d1d5db;border-radius:10px;padding:8px 10px;"
+                "box-shadow:0 4px 10px rgba(15,23,42,0.06);'>"
+                f"<div style='font-weight:700;color:#111827;font-size:13px;'>{label}</div>"
+                f"<ul style='margin:6px 0 0 16px;padding:0;color:#374151;font-size:12px;line-height:1.35;'>{task_html}</ul>"
+                "</div></div>"
+            )
+        st.markdown(
+            "<div style='padding:8px 6px;'>"
+            f"<div style='font-size:12px;color:#374151;margin-bottom:8px;'><b>Suggested day start:</b> {escape(start_label)}</div>"
+            + "".join(rows)
+            + "</div>",
+            unsafe_allow_html=True,
+        )
+
+    def _render_variant_plan(day_rows: list[dict[str, Any]], variant_label: str) -> None:
+        if not day_rows:
+            st.caption(f"{variant_label}: no plan available.")
+            return
+
+        day_tabs = st.tabs([f"Day {int(row.get('day', idx + 1))}" for idx, row in enumerate(day_rows)])
+        for idx, day in enumerate(day_rows):
+            with day_tabs[idx]:
+                left, right = st.columns([1.65, 1.0])
+                with left:
+                    st.markdown(f"**Base city:** {day.get('base_city', '-')}")
+                    _render_day_schedule_timeline(day, suggested_start)
+                    notes = [str(item).strip() for item in day.get("notes", []) if str(item).strip()]
+                    if notes:
+                        st.caption("Notes")
+                        for item in notes[:3]:
+                            st.write(f"- {item}")
+
+                with right:
+                    media_city = _normalize_city(str(day.get("base_city", ""))) or fallback_destination
+                    topic_hint = _day_video_topic(day, media_city)
+                    video_rows, _ = _embedded_video_rows(media_city, interests, topic_hint=topic_hint, limit=1)
+                    st.markdown("**Inspiration**")
+                    if video_rows:
+                        st.video(str(video_rows[0].get("url", "")))
+                        st.caption(str(video_rows[0].get("title", "Travel video")))
+                    else:
+                        st.caption("No embeddable video available for this day.")
+
+                    place_rows = _cached_place_cards(
+                        media_city,
+                        _join_key(_day_activity_names(day)),
+                        month_key=month_key,
+                        limit=1,
+                    )
+                    if place_rows:
+                        card = place_rows[0]
+                        if card.get("image_url"):
+                            st.image(str(card["image_url"]), use_container_width=True)
+                        st.caption(f"{card.get('place', media_city)} | Best time: {card.get('best_time', '-')}")
+
+    tabs = st.tabs(["User plan", "Recommended plan"])
+    with tabs[0]:
+        _render_variant_plan(user_rows, variant_label="User plan")
+    with tabs[1]:
+        _render_variant_plan(recommended_rows, variant_label="Recommended plan")
+
+
 def _render_city_recommendations(plan: dict[str, Any], filters: dict[str, Any]) -> None:
     city_rows = plan.get("city_recommendations", [])
     if not city_rows:
@@ -761,132 +1443,96 @@ def _render_itinerary_tab(
     filters: dict[str, Any],
     destination_for_listings: str | None,
     month_key: str,
+    interests: list[str],
 ) -> None:
     summary = plan.get("summary", {})
     recommendations = plan.get("destination_recommendations", {})
     tourist_spots = _curate_items(recommendations.get("tourist_spots", []), limit=CURATED_DISPLAY_LIMIT)
     stops_for_display = _select_stops_for_display(plan, filters.get("facility_keys", list(FACILITY_LABELS.keys())))
     spot_names = [str(row.get("name", "")) for row in tourist_spots if isinstance(row.get("name"), str)]
+    destination_name = destination_for_listings or _route_destination(summary.get("route_overview", ""))
     if has_pro:
         st.caption("Pro active. Results are still curated to top 5 for better readability.")
 
-    st.subheader("Trip snapshot")
-    m1, m2, m3, m4, m5, m6 = st.columns(6)
-    m1.metric("Distance", f"{summary.get('distance_km', '-')} km")
-    m2.metric("Drive Time", f"{summary.get('road_time_hr', '-')} hr")
-    m3.metric("Selected days", summary.get("selected_trip_days", summary.get("estimated_trip_days", "-")))
-    m4.metric("Recommended days", summary.get("recommended_trip_days", summary.get("estimated_trip_days", "-")))
-    m5.metric("Itinerary days", summary.get("estimated_trip_days", "-"))
-    m6.metric("Start by", summary.get("recommended_start_time", "-"))
-    st.caption(f"Pace: {str(summary.get('pace', '-')).replace('_', ' ').title()}")
-    st.caption(f"Suggested transport: {summary.get('best_transport_mode', '-')}")
-    if summary.get("planner_model"):
-        st.caption(f"Planner model: {summary.get('planner_model')}")
-    if summary.get("via_cities"):
-        st.caption(f"Via cities used: {', '.join(summary.get('via_cities', []))}")
-    if summary.get("optimized_via_order_applied"):
-        st.caption("Via-city order was optimized for shorter travel time.")
+    sections = st.tabs(["Overview", "Day Plans", "Map", "Services"])
 
-    fit_message = str(summary.get("day_fit_message", "")).strip()
-    fit_status = str(summary.get("day_fit_status", "")).strip()
-    if fit_message:
-        if fit_status == "insufficient":
-            st.warning(fit_message)
-        elif fit_status == "fewer_days_possible":
-            st.info(fit_message)
-        else:
-            st.success(fit_message)
+    with sections[0]:
+        if summary.get("cache_hit"):
+            st.success("Loaded from response cache for faster turnaround.")
 
-    with st.container(border=True):
-        g1, g2, g3 = st.columns(3)
-        g1.metric("Avoid driving after", summary.get("avoid_night_driving_after", "20:00"))
-        g2.metric("Night driving risk", summary.get("night_driving_risk", "-"))
-        g3.metric("Curated results", f"Top {CURATED_DISPLAY_LIMIT}")
-        break_rows = summary.get("recommended_breaks", [])
-        if break_rows:
-            st.write("Recommended breaks:")
-            for item in break_rows[:CURATED_DISPLAY_LIMIT]:
-                label = "Meal break" if item.get("type") == "meal_break" else "Short break"
-                st.caption(
-                    f"- {label} around {item.get('break_time')} "
-                    f"for ~{item.get('break_minutes')} min after ~{item.get('after_drive_hours')} hr drive."
+        _render_trip_snapshot(plan)
+        timeline_tabs = st.tabs(["Recommended timeline", "Car timeline", "Train timeline"])
+        with timeline_tabs[0]:
+            _render_recommended_day_timeline(plan)
+        with timeline_tabs[1]:
+            _render_car_mode_timeline(plan)
+        with timeline_tabs[2]:
+            _render_train_mode_timeline(plan)
+
+        with st.expander("Insights for this route", expanded=False):
+            _render_local_knowledge(plan, show_title=False)
+
+        warnings = plan.get("service_warnings", [])
+        if warnings:
+            st.warning("Some providers timed out. Showing itinerary with available data.")
+            shown = set()
+            for warning in warnings:
+                friendly = _friendly_warning_text(str(warning))
+                if friendly in shown:
+                    continue
+                shown.add(friendly)
+                st.caption(f"- {friendly}")
+
+        st.info("Speed mode is already optimized by default.")
+        st.divider()
+        if tourist_spots:
+            best_time_cards = _cached_place_cards(destination_name, _join_key(spot_names), month_key=month_key, limit=1)
+            if best_time_cards:
+                top = best_time_cards[0]
+                st.success(
+                    f"Best time suggestion: {top.get('place', destination_name)} is ideal in {top.get('best_time', '-')}. "
+                    f"{top.get('trip_month_note', '')}"
                 )
 
-    warnings = plan.get("service_warnings", [])
-    if warnings:
-        st.warning("Some providers timed out. Showing itinerary with available data.")
-        for warning in warnings:
-            st.caption(f"- {warning}")
+    with sections[1]:
+        _render_day_plans_with_media(plan, interests=interests, month_key=month_key, fallback_destination=destination_name)
 
-    _render_transport_sections(plan)
-    st.divider()
-    _render_city_recommendations(plan, filters)
-
-    if filters.get("inline_map", True):
-        st.subheader("Route map with service overlays")
-        _render_map_tab(
-            plan=plan,
-            has_pro=has_pro,
-            filters=filters,
-            embedded=True,
-            show_service_tables=False,
-            map_component_key="route_map_inline",
-        )
-
-    st.subheader("Day-by-day plan")
-    for day in plan.get("day_plan", []):
-        with st.expander(f"Day {day.get('day')} - {day.get('base_city', '')}", expanded=False):
-            c1, c2, c3 = st.columns(3)
-            with c1:
-                st.markdown("**Morning**")
-                for item in day.get("morning", []):
-                    st.write(f"- {item}")
-            with c2:
-                st.markdown("**Afternoon**")
-                for item in day.get("afternoon", []):
-                    st.write(f"- {item}")
-            with c3:
-                st.markdown("**Evening**")
-                for item in day.get("evening", []):
-                    st.write(f"- {item}")
-
-    st.markdown("**Visual highlights**")
-    destination_name = destination_for_listings or _route_destination(summary.get("route_overview", ""))
-    visual_cards = build_place_cards(destination_name, spot_names, month_key=month_key, limit=3)
-    if visual_cards:
-        cols = st.columns(3)
-        for idx, card in enumerate(visual_cards):
-            with cols[idx % 3]:
-                with st.container(border=True):
-                    if card.get("image_url"):
-                        st.image(card["image_url"], use_container_width=True)
-                    st.caption(card["place"])
-                    st.caption(f"Best time: {card['best_time']}")
-                    if card.get("trip_month_note"):
-                        st.caption(card["trip_month_note"])
-
-    st.subheader("Route services (top 5)")
-    _render_route_service_tables(stops_for_display)
-
-    if destination_for_listings:
-        st.subheader("Partner listings in destination")
-        listings = list_business_listings(destination_for_listings)
-        if listings:
-            st.dataframe(
-                [
-                    {
-                        "business": row["business_name"],
-                        "type": row["business_type"],
-                        "plan": row["price_plan"],
-                        "contact": row["contact_info"] if row["is_contact_public"] else "Hidden",
-                    }
-                    for row in listings
-                ],
-                use_container_width=True,
-                hide_index=True,
+    with sections[2]:
+        if filters.get("inline_map", True):
+            _render_map_tab(
+                plan=plan,
+                has_pro=has_pro,
+                filters=filters,
+                embedded=True,
+                show_service_tables=False,
+                map_component_key="route_map_inline",
             )
         else:
-            st.caption("No partner listings yet for this city.")
+            st.info("Enable 'Show route map' in filters to display the map.")
+
+    with sections[3]:
+        st.subheader("Route services (top 5)")
+        _render_route_service_tables(stops_for_display)
+
+        if destination_for_listings:
+            st.subheader("Partner listings in destination")
+            listings = list_business_listings(destination_for_listings)
+            if listings:
+                st.dataframe(
+                    [
+                        {
+                            "business": row["business_name"],
+                            "type": row["business_type"],
+                            "plan": row["price_plan"],
+                            "contact": row["contact_info"] if row["is_contact_public"] else "Hidden",
+                        }
+                        for row in listings
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.caption("No partner listings yet for this city.")
 
 
 def _render_map_tab(
@@ -918,14 +1564,25 @@ def _render_map_tab(
         st.caption("Pro active. Route map is kept curated to top 5 overlays for faster rendering.")
 
     map_obj = folium.Map(location=[20.5937, 78.9629], zoom_start=4, tiles=None, control_scale=True)
-    folium.TileLayer(
-        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        attr="Tiles &copy; Esri",
-        name="Satellite",
-        overlay=False,
-        control=True,
-    ).add_to(map_obj)
-    folium.TileLayer("OpenStreetMap", name="Street", overlay=False, control=True).add_to(map_obj)
+    if LOCAL_TILE_URL:
+        folium.TileLayer(
+            tiles=LOCAL_TILE_URL,
+            attr=LOCAL_TILE_ATTR,
+            name="Local tiles",
+            overlay=False,
+            control=True,
+        ).add_to(map_obj)
+    if not LOCAL_ONLY_MODE:
+        folium.TileLayer(
+            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            attr="Tiles &copy; Esri",
+            name="Satellite",
+            overlay=False,
+            control=True,
+        ).add_to(map_obj)
+        folium.TileLayer("OpenStreetMap", name="Street", overlay=False, control=True).add_to(map_obj)
+    elif not LOCAL_TILE_URL:
+        st.caption("Local-only mode is enabled. Set `LOCAL_TILE_URL` to render base tiles from a local tile server.")
     bounds_points: list[tuple[float, float]] = []
 
     src_lat, src_lon = source.get("lat"), source.get("lon")
@@ -960,17 +1617,53 @@ def _render_map_tab(
             _add_point(bounds_points, lat, lon)
 
     if stop_sets.get("food"):
-        _add_poi_layer(map_obj, "Restaurants", stop_sets.get("food", []), "orange", "Restaurant", bounds_points)
+        _add_poi_layer(
+            map_obj,
+            POI_LAYER_STYLES["food"]["label"],
+            stop_sets.get("food", []),
+            POI_LAYER_STYLES["food"]["color"],
+            POI_LAYER_STYLES["food"]["prefix"],
+            bounds_points,
+        )
     if stop_sets.get("hospitals"):
-        _add_poi_layer(map_obj, "Hospitals", stop_sets.get("hospitals", []), "red", "Hospital", bounds_points)
+        _add_poi_layer(
+            map_obj,
+            POI_LAYER_STYLES["hospitals"]["label"],
+            stop_sets.get("hospitals", []),
+            POI_LAYER_STYLES["hospitals"]["color"],
+            POI_LAYER_STYLES["hospitals"]["prefix"],
+            bounds_points,
+        )
     if stop_sets.get("repair_shops"):
-        _add_poi_layer(map_obj, "Repair Shops", stop_sets.get("repair_shops", []), "purple", "Repair", bounds_points)
+        _add_poi_layer(
+            map_obj,
+            POI_LAYER_STYLES["repair_shops"]["label"],
+            stop_sets.get("repair_shops", []),
+            POI_LAYER_STYLES["repair_shops"]["color"],
+            POI_LAYER_STYLES["repair_shops"]["prefix"],
+            bounds_points,
+        )
     if stop_sets.get("fuel_stations"):
-        _add_poi_layer(map_obj, "Fuel Stations", stop_sets.get("fuel_stations", []), "darkblue", "Fuel", bounds_points)
+        _add_poi_layer(
+            map_obj,
+            POI_LAYER_STYLES["fuel_stations"]["label"],
+            stop_sets.get("fuel_stations", []),
+            POI_LAYER_STYLES["fuel_stations"]["color"],
+            POI_LAYER_STYLES["fuel_stations"]["prefix"],
+            bounds_points,
+        )
     if hotel_points:
-        _add_poi_layer(map_obj, "Hotels", hotel_points, "cadetblue", "Hotel", bounds_points)
+        _add_poi_layer(
+            map_obj,
+            POI_LAYER_STYLES["hotels"]["label"],
+            hotel_points,
+            POI_LAYER_STYLES["hotels"]["color"],
+            POI_LAYER_STYLES["hotels"]["prefix"],
+            bounds_points,
+        )
 
     folium.LayerControl(collapsed=False).add_to(map_obj)
+    map_obj.get_root().html.add_child(folium.Element(_map_legend_html()))
     _fit_route_bounds(map_obj, bounds_points)
     map_height = 460 if embedded else 620
     st_folium(map_obj, width=None, height=map_height, key=_next_map_component_key(map_component_key))
@@ -986,65 +1679,90 @@ def _render_inspiration_tab(
     interests: list[str],
     month_key: str,
 ) -> None:
-    recommendations = plan.get("destination_recommendations", {})
-    spot_names = []
-    for row in recommendations.get("tourist_spots", []):
-        name = row.get("name")
-        if isinstance(name, str):
-            spot_names.append(name)
+    city_rows: list[dict[str, Any]] = []
+    seen = set()
+
+    for row in plan.get("city_recommendations", []) or []:
+        city_name = _normalize_city(str(row.get("city", "")))
+        if not city_name:
+            continue
+        key = city_name.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        city_rows.append(
+            {
+                "city": city_name,
+                "tourist_spots": row.get("tourist_spots", []),
+            }
+        )
 
     destination_name = destination or _route_destination(plan.get("summary", {}).get("route_overview", ""))
-    if not destination_name:
-        st.info("Generate a trip first to see videos and visual place cards.")
+    if not city_rows and destination_name:
+        city_rows.append(
+            {
+                "city": destination_name,
+                "tourist_spots": (plan.get("destination_recommendations", {}) or {}).get("tourist_spots", []),
+            }
+        )
+
+    if not city_rows:
+        st.info("Generate a trip first to see city-wise inspiration.")
         return
 
-    st.subheader("Video guides")
-    video_rows, video_note = build_video_cards(destination_name, interests, limit=4)
-    st.caption(video_note)
-    embed_videos = st.toggle("Embed videos", value=True, help="Play available YouTube videos directly inside the app.")
+    st.subheader("City-wise inspiration")
+    city_tabs = st.tabs([row["city"] for row in city_rows])
+    for idx, city_row in enumerate(city_rows):
+        with city_tabs[idx]:
+            city_name = city_row["city"]
+            spot_names = []
+            for row in city_row.get("tourist_spots", []):
+                name = row.get("name")
+                if isinstance(name, str) and name.strip():
+                    spot_names.append(name.strip())
 
-    if not video_rows:
-        st.caption("No video suggestions available at the moment.")
-    else:
-        cols = st.columns(2)
-        for idx, row in enumerate(video_rows):
-            with cols[idx % 2]:
-                with st.container(border=True):
-                    if row.get("thumbnail"):
-                        st.image(row["thumbnail"], use_container_width=True)
-                    st.markdown(f"**{row.get('title', 'Travel video')}**")
-                    channel = row.get("channel", "")
-                    published = row.get("published_at", "")
-                    subtitle = channel if not published else f"{channel} | {published[:10]}"
-                    st.caption(subtitle)
-                    if embed_videos and row.get("source") in {"youtube_api", "youtube_web"}:
-                        st.video(row["url"])
-                    else:
-                        button_label = "Open YouTube search" if row.get("source") == "youtube_search" else "Watch on YouTube"
-                        st.link_button(button_label, row["url"], use_container_width=True)
+            st.markdown("**Video guides (embed only)**")
+            topic_hint = " ".join([name for name in spot_names[:2] if name.strip()])
+            video_rows, video_note = _embedded_video_rows(city_name, interests, topic_hint=topic_hint, limit=3)
+            st.caption(video_note)
+            if video_rows:
+                video_cols = st.columns(2)
+                for video_idx, row in enumerate(video_rows):
+                    with video_cols[video_idx % 2]:
+                        with st.container(border=True):
+                            st.markdown(f"**{row.get('title', 'Travel video')}**")
+                            channel = row.get("channel", "")
+                            published = row.get("published_at", "")
+                            subtitle = channel if not published else f"{channel} | {published[:10]}"
+                            st.caption(subtitle)
+                            st.video(str(row.get("url", "")))
+            else:
+                st.caption("No embeddable videos are available for this city right now.")
 
-    st.subheader("Place visuals and best time")
-    cards = build_place_cards(destination_name, spot_names, month_key=month_key, limit=4)
-    if not cards:
-        st.caption("No place cards available.")
-        return
+            st.markdown("**Visual highlights**")
+            cards = _cached_place_cards(city_name, _join_key(spot_names), month_key=month_key, limit=4)
+            if not cards:
+                st.caption("No visual cards available for this city.")
+                continue
 
-    cols = st.columns(3)
-    for idx, card in enumerate(cards):
-        with cols[idx % 3]:
-            with st.container(border=True):
-                if card.get("image_url"):
-                    st.image(card["image_url"], use_container_width=True)
-                else:
-                    st.info("Image not available")
-                st.markdown(f"**{card['place']}**")
-                st.caption(f"Best time: {card['best_time']}")
-                st.caption(card["trip_month_note"])
-                if card.get("best_time_reason"):
-                    st.write(card["best_time_reason"])
-                if card.get("description"):
-                    st.write(card["description"][:190] + ("..." if len(card["description"]) > 190 else ""))
-                st.link_button("Learn more", card["source_url"], use_container_width=True)
+            card_cols = st.columns(2)
+            for card_idx, card in enumerate(cards):
+                with card_cols[card_idx % 2]:
+                    with st.container(border=True):
+                        if card.get("image_url"):
+                            st.image(card["image_url"], use_container_width=True)
+                        else:
+                            st.info("Image not available")
+                        st.markdown(f"**{card['place']}**")
+                        st.caption(f"Best time: {card['best_time']}")
+                        st.caption(card["trip_month_note"])
+                        if card.get("best_time_reason"):
+                            st.write(card["best_time_reason"])
+                        if card.get("description"):
+                            st.write(card["description"][:190] + ("..." if len(card["description"]) > 190 else ""))
+                        source_url = str(card.get("source_url", "")).strip()
+                        if source_url:
+                            st.link_button("Learn more", source_url, use_container_width=True)
 
 
 def _render_feedback_tab(user_id: int) -> None:
@@ -1128,30 +1846,20 @@ def _render_reviewer_tab(user_id: int, user: dict[str, Any]) -> None:
 
 def render() -> None:
     apply_global_theme()
-    st.title("AI Travel Itinerary Planner")
+    st.title("TaraRumPum Travel Planner")
     _apply_pending_history_prefill()
     st.session_state[MAP_RENDER_COUNTER_KEY] = 0
 
     user = require_logged_in_user()
     user_id = int(user["id"])
-    identity, action = st.columns([0.76, 0.24])
-    with identity:
+    with st.sidebar:
+        st.markdown("### Planner Control Center")
         render_logged_in_caption(user)
-    with action:
         render_logout_button()
 
-    render_hero(
-        title="Design Smarter India Trips",
-        subtitle="Compact planner, route overlays, videos, and visual place guidance in one workspace.",
-        chip="Planner Workspace",
-    )
-    render_info_panel(
-        "Quick flow",
-        "<p>Set preferences, enter route, generate itinerary, then explore map and inspiration tabs.</p>",
-    )
-
-    preferences = _render_main_preferences(user_id)
-    _render_route_input_and_generate(user_id, preferences)
+    preferences = _render_main_preferences(user_id, in_sidebar=True)
+    _render_route_input_and_generate(user_id, preferences, in_sidebar=True)
+    st.caption("Use the sidebar to configure route, preferences, and generation. Main area stays results-focused.")
 
     plan = st.session_state.get("latest_plan")
     destination_for_listings = st.session_state.get("latest_destination")
@@ -1162,7 +1870,7 @@ def render() -> None:
         "inline_map": True,
     }
     if plan:
-        filters = _render_result_filters()
+        filters = _render_result_filters(in_sidebar=True)
 
     tab_labels = ["Itinerary", "Inspiration", "Feedback + Tokens", "Reviewer Connect"]
     tabs = st.tabs(tab_labels)
@@ -1177,6 +1885,7 @@ def render() -> None:
                 filters,
                 destination_for_listings,
                 preferences["month_key"],
+                preferences["interests"],
             )
 
     with tabs[1]:

@@ -1,11 +1,18 @@
+import os
+
 import streamlit as st
 
 
 def apply_global_theme() -> None:
-    st.markdown(
-        """
+    local_only_mode = os.getenv("LOCAL_ONLY_MODE", "0") == "1"
+    font_import = (
+        ""
+        if local_only_mode
+        else "@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap');"
+    )
+    css = """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap');
+        __FONT_IMPORT__
 
         :root {
             --trp-bg-a: #f6f8ef;
@@ -220,7 +227,10 @@ def apply_global_theme() -> None:
             }
         }
         </style>
-        """,
+        """
+    css = css.replace("__FONT_IMPORT__", font_import)
+    st.markdown(
+        css,
         unsafe_allow_html=True,
     )
 

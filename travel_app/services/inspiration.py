@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import re
 from functools import lru_cache
 from urllib.parse import quote, quote_plus
@@ -23,6 +24,10 @@ TOP_TRAVEL_CREATORS = [
 REQUEST_HEADERS = {
     "User-Agent": "TaraRumPum/1.0 (India Road Trip Copilot; contact: support@example.com)"
 }
+LOCAL_ONLY_MODE = os.getenv("LOCAL_ONLY_MODE", "0") == "1"
+LOCAL_MEDIA_DIR = os.getenv("LOCAL_MEDIA_DIR", "").strip()
+LOCAL_VIDEO_EXTS = {".mp4", ".webm", ".mov", ".m4v"}
+LOCAL_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def _valid_name(name: str | None) -> bool:
@@ -32,6 +37,87 @@ def _valid_name(name: str | None) -> bool:
     if not cleaned:
         return False
     return cleaned not in {"unnamed", "unnamed place", "unknown", "none", "-"}
+
+
+def _tokenize(values: list[str]) -> list[str]:
+    tokens: list[str] = []
+    for value in values:
+        for token in re.findall(r"[a-zA-Z0-9]+", value.lower()):
+            if len(token) >= 3:
+                tokens.append(token)
+    return tokens
+
+
+@lru_cache(maxsize=1)
+def _local_media_files() -> tuple[list[Path], list[Path]]:
+    if not LOCAL_MEDIA_DIR:
+        return [], []
+    root = Path(LOCAL_MEDIA_DIR)
+    if not root.is_dir():
+        return [], []
+
+    videos: list[Path] = []
+    images: list[Path] = []
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        ext = path.suffix.lower()
+        if ext in LOCAL_VIDEO_EXTS:
+            videos.append(path)
+        elif ext in LOCAL_IMAGE_EXTS:
+            images.append(path)
+    return videos, images
+
+
+def _search_local_videos(destination: str, interests: list[str], topic_hint: str | None, limit: int) -> list[dict]:
+    video_files, _ = _local_media_files()
+    if not video_files:
+        return []
+
+    tokens = _tokenize([destination, *(interests or []), str(topic_hint or "")])
+    ranked: list[tuple[int, Path]] = []
+    for path in video_files:
+        name = path.stem.lower()
+        score = sum(1 for token in tokens if token in name)
+        ranked.append((score, path))
+
+    ranked.sort(key=lambda row: (row[0], row[1].name.lower()), reverse=True)
+    selected = [row[1] for row in ranked if row[0] > 0][:limit]
+    if not selected:
+        selected = [row[1] for row in ranked[:limit]]
+
+    out: list[dict] = []
+    for path in selected:
+        out.append(
+            {
+                "title": path.stem.replace("_", " ").replace("-", " ").strip().title() or "Local travel video",
+                "channel": "Local media library",
+                "published_at": "",
+                "thumbnail": None,
+                "url": str(path.resolve()),
+                "source": "local_file",
+            }
+        )
+    return out
+
+
+def _search_local_image(place: str, destination: str) -> str | None:
+    _, image_files = _local_media_files()
+    if not image_files:
+        return None
+
+    tokens = _tokenize([place, destination])
+    best_path: Path | None = None
+    best_score = -1
+    for path in image_files:
+        name = path.stem.lower()
+        score = sum(1 for token in tokens if token in name)
+        if score > best_score:
+            best_score = score
+            best_path = path
+    if best_path is None:
+        return None
+    return str(best_path.resolve())
 
 
 @lru_cache(maxsize=256)
@@ -133,6 +219,24 @@ def build_place_cards(destination: str, place_names: list[str], month_key: str, 
 
     if not selected:
         selected = [destination]
+
+    if LOCAL_ONLY_MODE:
+        cards: list[dict] = []
+        for name in selected:
+            best_time, reason, months = _best_time_rule(name)
+            month_note = _trip_month_note(month_key, months)
+            cards.append(
+                {
+                    "place": name,
+                    "best_time": best_time,
+                    "best_time_reason": reason,
+                    "trip_month_note": month_note,
+                    "image_url": _search_local_image(name, destination),
+                    "description": f"Local-only mode: recommendation generated from local rules for {name}.",
+                    "source_url": "",
+                }
+            )
+        return cards
 
     destination_image = None
     destination_source = None
@@ -306,11 +410,12 @@ def _search_videos_from_web(query: str, max_results: int) -> list[dict]:
     return rows
 
 
-def _fallback_video_queries(destination: str, interests: list[str], limit: int = 6) -> list[dict]:
+def _fallback_video_queries(destination: str, interests: list[str], topic_hint: str | None = None, limit: int = 6) -> list[dict]:
     joined_interests = " ".join(interests[:2])
+    topic = str(topic_hint or "").strip()
     rows = []
     for creator in TOP_TRAVEL_CREATORS:
-        query = f"{destination} travel guide {joined_interests} {creator}".strip()
+        query = f"{destination} travel guide {topic} {joined_interests} {creator}".strip()
         rows.append(
             {
                 "title": f"{destination} travel guide - {creator}",
@@ -326,9 +431,21 @@ def _fallback_video_queries(destination: str, interests: list[str], limit: int =
     return rows
 
 
-def build_video_cards(destination: str, interests: list[str], limit: int = 6) -> tuple[list[dict], str]:
+def build_video_cards(
+    destination: str,
+    interests: list[str],
+    limit: int = 6,
+    topic_hint: str | None = None,
+) -> tuple[list[dict], str]:
     api_key = os.getenv("YOUTUBE_API_KEY", "").strip()
-    query = f"{destination} india travel guide {' '.join(interests[:3])}".strip()
+    topic = str(topic_hint or "").strip()
+    query = f"{destination} india travel guide {topic} {' '.join(interests[:3])}".strip()
+
+    if LOCAL_ONLY_MODE:
+        local_rows = _search_local_videos(destination, interests, topic_hint=topic_hint, limit=limit)
+        if local_rows:
+            return local_rows, "Showing local embedded videos from LOCAL_MEDIA_DIR."
+        return [], "Local-only mode is enabled. Add local `.mp4` videos to `LOCAL_MEDIA_DIR` for embedding."
 
     if api_key:
         try:
@@ -345,6 +462,6 @@ def build_video_cards(destination: str, interests: list[str], limit: int = 6) ->
     except Exception:
         pass
 
-    fallback = _fallback_video_queries(destination, interests, limit=limit)
+    fallback = _fallback_video_queries(destination, interests, topic_hint=topic_hint, limit=limit)
     note = "Could not fetch direct video IDs. Showing curated search links from popular travel creators."
     return fallback, note

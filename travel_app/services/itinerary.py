@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
+import json
 import math
+import time
 from typing import Any
 
 from travel_app.services.gemma_planner import generate_day_plan_with_gemma
 from travel_app.services.open_data import geocode_place, query_city_pois, query_pois_along_route, route_between
+from travel_app.services.rag import build_rag_context_text, retrieve_india_context
 
 PACE_MAP = {
     "Relaxed": "relaxed",
@@ -67,6 +70,8 @@ CITY_AIRPORT_HINTS = {
     "varanasi": "Lal Bahadur Shastri International Airport (VNS)",
     "visakhapatnam": "Visakhapatnam International Airport (VTZ)",
 }
+ITINERARY_CACHE_TTL_SEC = 900
+_ITINERARY_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
 def _suggest_transport(distance_km: float, pace: str) -> str:
@@ -172,6 +177,48 @@ def _parallel_fetch(specs: list[tuple[str, Any, tuple[Any, ...], dict[str, Any]]
     return results, warnings
 
 
+def _payload_signature(payload: dict[str, Any]) -> str:
+    stable_payload = {
+        "source": payload.get("source"),
+        "destination": payload.get("destination"),
+        "start_date": payload.get("start_date"),
+        "days": payload.get("days"),
+        "pace": payload.get("pace"),
+        "travel_mode": payload.get("travel_mode"),
+        "budget_tier": payload.get("budget_tier"),
+        "interests": payload.get("interests", []),
+        "dietary_preferences": payload.get("dietary_preferences", []),
+        "with_kids": payload.get("with_kids", False),
+        "senior_citizens": payload.get("senior_citizens", False),
+        "quick_mode": payload.get("quick_mode", True),
+        "enable_local_llm": payload.get("enable_local_llm", False),
+        "local_llm_model": payload.get("local_llm_model", "auto"),
+        "enable_rag_enrichment": payload.get("enable_rag_enrichment", True),
+        "enable_quality_refine": payload.get("enable_quality_refine", False),
+        "use_onnx_runtime": payload.get("use_onnx_runtime", False),
+        "via_cities": payload.get("via_cities", []),
+        "via_city_stays": payload.get("via_city_stays", []),
+        "optimize_waypoints": payload.get("optimize_waypoints", True),
+        "avoid_night_driving": payload.get("avoid_night_driving", True),
+    }
+    return json.dumps(stable_payload, sort_keys=True, default=str)
+
+
+def _itinerary_cache_get(signature: str) -> dict[str, Any] | None:
+    row = _ITINERARY_CACHE.get(signature)
+    if not row:
+        return None
+    ts, value = row
+    if (time.time() - ts) > ITINERARY_CACHE_TTL_SEC:
+        _ITINERARY_CACHE.pop(signature, None)
+        return None
+    return json.loads(json.dumps(value))
+
+
+def _itinerary_cache_set(signature: str, value: dict[str, Any]) -> None:
+    _ITINERARY_CACHE[signature] = (time.time(), json.loads(json.dumps(value)))
+
+
 def _llm_model_candidates(preference: str | None) -> list[str]:
     pref = str(preference or "").strip().lower()
     if not pref or pref == "auto":
@@ -187,6 +234,13 @@ def _llm_timeout_for_model(model_name: str, quick_mode: bool) -> int:
     if "12b" in model_name:
         return 65 if quick_mode else 95
     return 35 if quick_mode else 55
+
+
+def _quality_refine_model(preference: str | None) -> str:
+    pref = str(preference or "").strip().lower()
+    if pref in {"gemma3:1b", "1b", "fast"}:
+        return "gemma3:1b"
+    return "gemma3:12b"
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -727,7 +781,41 @@ def _build_rule_based_day_plan(
     return day_plan
 
 
+def _coerce_day_plan(base_plan: list[dict[str, Any]], target_days: int, destination: str, pace: str) -> list[dict[str, Any]]:
+    if target_days <= 0:
+        return []
+    if not base_plan:
+        return _build_rule_based_day_plan(destination=destination, days=target_days, pace=pace, tourist_pois=[])
+
+    out: list[dict[str, Any]] = []
+    for index in range(target_days):
+        source = base_plan[index % len(base_plan)] if isinstance(base_plan[index % len(base_plan)], dict) else {}
+        out.append(
+            {
+                "day": index + 1,
+                "base_city": source.get("base_city") or destination,
+                "morning": list(source.get("morning", [])) or [f"Explore {destination} highlights"],
+                "afternoon": list(source.get("afternoon", [])) or [f"{destination} local cuisine trail"],
+                "evening": list(source.get("evening", [])) or [f"{destination} evening leisure"],
+                "notes": list(source.get("notes", [])) or _pace_notes(pace),
+            }
+        )
+    return out
+
+
 def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
+    request_started = time.perf_counter()
+    enable_response_cache = bool(payload.get("enable_response_cache", False))
+    payload_sig = _payload_signature(payload) if enable_response_cache else ""
+    if enable_response_cache:
+        cached = _itinerary_cache_get(payload_sig)
+        if cached is not None:
+            summary = cached.setdefault("summary", {})
+            summary["cache_hit"] = True
+            summary["request_elapsed_sec"] = round(time.perf_counter() - request_started, 2)
+            summary.setdefault("ai_planner_elapsed_sec", 0.0)
+            return cached
+
     source = payload["source"].strip()
     destination = payload["destination"].strip()
     days = int(payload.get("days", 3))
@@ -776,6 +864,16 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
     route_service_limit = 10 if quick_mode else 14
     city_limit = 12 if quick_mode else 20
     hotel_limit = 10 if quick_mode else 12
+    enable_rag_enrichment = bool(payload.get("enable_rag_enrichment", True))
+    enable_quality_refine = bool(payload.get("enable_quality_refine", False))
+
+    month_key = ""
+    start_date = payload.get("start_date")
+    if start_date:
+        try:
+            month_key = date.fromisoformat(start_date).strftime("%Y-%m")
+        except ValueError:
+            month_key = ""
 
     drive_guidance = _build_drive_guidance(duration_hr, avoid_night_driving=bool(payload.get("avoid_night_driving", True)))
 
@@ -941,8 +1039,23 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
         },
     ]
 
+    via_city_labels = [_short_name(str(row.get("name") or "")) for row in via_geos]
+    rag_insights: list[dict[str, Any]] = []
+    rag_context = ""
+    if enable_rag_enrichment:
+        rag_insights = retrieve_india_context(
+            source=source,
+            destination=destination,
+            via_cities=via_city_labels,
+            interests=[str(item) for item in payload.get("interests", []) if str(item).strip()],
+            month_key=month_key,
+            top_k=4 if quick_mode else 6,
+        )
+        rag_context = build_rag_context_text(rag_insights, limit=4)
+
     day_plan = _build_rule_based_day_plan(destination, planned_days, pace, tourist_pois)
     planner_model = "rule-based"
+    ai_planner_elapsed_sec = 0.0
     if via_city_recommendations:
         day_plan = _build_multicity_day_plan(
             source=source,
@@ -956,28 +1069,111 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
         if bool(payload.get("enable_local_llm", False)):
             warnings.append("Gemma planner currently optimizes destination-only day plans. Used deterministic multi-city planner.")
     elif bool(payload.get("enable_local_llm", False)):
-        model_candidates = _llm_model_candidates(str(payload.get("local_llm_model", "auto")))
-        llm_success = False
-        for idx, model_name in enumerate(model_candidates):
+        llm_started = time.perf_counter()
+        llm_pref = str(payload.get("local_llm_model", "auto"))
+        use_onnx_runtime = bool(payload.get("use_onnx_runtime", False))
+        llm_kv_key = f"{source}|{destination}|{planned_days}|{pace}|{'|'.join(via_city_labels)}|{month_key}"
+        llm_pois = tourist_pois[: (10 if quick_mode else 20)]
+
+        def _call_planner(
+            selected_model: str,
+            selected_tokens: int,
+            selected_temperature: float,
+            selected_timeout: int,
+            kv_suffix: str,
+            draft: list[dict[str, Any]] | None = None,
+        ) -> list[dict[str, Any]]:
+            nonlocal use_onnx_runtime
             try:
-                day_plan = generate_day_plan_with_gemma(
+                return generate_day_plan_with_gemma(
                     payload=payload,
                     destination=destination,
                     days=planned_days,
                     pace=pace,
-                    tourist_pois=tourist_pois,
-                    model_name=model_name,
-                    timeout_sec=_llm_timeout_for_model(model_name, quick_mode=quick_mode),
+                    tourist_pois=llm_pois,
+                    rag_context=rag_context,
+                    draft_day_plan=draft,
+                    model_name=selected_model,
+                    timeout_sec=selected_timeout,
+                    kv_cache_key=f"{llm_kv_key}|{kv_suffix}",
+                    max_tokens=selected_tokens,
+                    temperature=selected_temperature,
+                    use_onnx_runtime=use_onnx_runtime,
                 )
-                planner_model = model_name
-                llm_success = True
-                if idx > 0:
-                    warnings.append(f"Primary LLM unavailable; used fallback model {model_name}.")
-                break
             except Exception:
-                continue
-        if not llm_success:
-            warnings.append("Gemma planner unavailable. Used deterministic planner as fallback.")
+                if not use_onnx_runtime:
+                    raise
+                # Keep ONNX optional: if unavailable or misconfigured, retry on Ollama immediately.
+                warnings.append("ONNX runtime backend unavailable. Retrying with Ollama backend.")
+                use_onnx_runtime = False
+                return generate_day_plan_with_gemma(
+                    payload=payload,
+                    destination=destination,
+                    days=planned_days,
+                    pace=pace,
+                    tourist_pois=llm_pois,
+                    rag_context=rag_context,
+                    draft_day_plan=draft,
+                    model_name=selected_model,
+                    timeout_sec=selected_timeout,
+                    kv_cache_key=f"{llm_kv_key}|{kv_suffix}",
+                    max_tokens=selected_tokens,
+                    temperature=selected_temperature,
+                    use_onnx_runtime=False,
+                )
+
+        if enable_quality_refine:
+            fast_model = "gemma3:1b"
+            quality_model = _quality_refine_model(llm_pref)
+            try:
+                day_plan = _call_planner(
+                    selected_model=fast_model,
+                    selected_tokens=170 if quick_mode else 220,
+                    selected_temperature=0.2,
+                    selected_timeout=_llm_timeout_for_model(fast_model, quick_mode=True),
+                    kv_suffix="fast",
+                )
+                planner_model = fast_model
+                if quality_model != fast_model:
+                    try:
+                        refined = _call_planner(
+                            selected_model=quality_model,
+                            selected_tokens=240 if quick_mode else 320,
+                            selected_temperature=0.25,
+                            selected_timeout=_llm_timeout_for_model(quality_model, quick_mode=quick_mode),
+                            kv_suffix="quality",
+                            draft=day_plan,
+                        )
+                        day_plan = refined
+                        planner_model = f"{fast_model}->{quality_model}"
+                    except Exception:
+                        warnings.append(f"Quality refinement model {quality_model} unavailable. Kept fast draft from {fast_model}.")
+            except Exception:
+                warnings.append(f"Fast planner model {fast_model} unavailable. Falling back to configured candidates.")
+                enable_quality_refine = False
+
+        if not enable_quality_refine:
+            model_candidates = _llm_model_candidates(llm_pref)
+            llm_success = False
+            for idx, model_name in enumerate(model_candidates):
+                try:
+                    day_plan = _call_planner(
+                        selected_model=model_name,
+                        selected_tokens=210 if quick_mode else 320,
+                        selected_temperature=0.25,
+                        selected_timeout=_llm_timeout_for_model(model_name, quick_mode=quick_mode),
+                        kv_suffix=model_name,
+                    )
+                    planner_model = model_name
+                    llm_success = True
+                    if idx > 0:
+                        warnings.append(f"Primary LLM unavailable; used fallback model {model_name}.")
+                    break
+                except Exception:
+                    continue
+            if not llm_success:
+                warnings.append("Gemma planner unavailable. Used deterministic planner as fallback.")
+        ai_planner_elapsed_sec = round(time.perf_counter() - llm_started, 2)
 
     if day_plan:
         day_plan[0]["notes"] = [
@@ -985,16 +1181,15 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
             f"Start road journey around {drive_guidance['recommended_start_time']} to maximize daylight.",
             f"Avoid unknown stretches after {drive_guidance['avoid_night_driving_after']}.",
         ]
+        for insight in rag_insights[:2]:
+            title = str(insight.get("title", "")).strip()
+            content = str(insight.get("content", "")).strip()
+            if title and content:
+                day_plan[0]["notes"].append(f"India insight: {title} - {content}")
 
-    month_key = ""
-    start_date = payload.get("start_date")
-    if start_date:
-        try:
-            month_key = date.fromisoformat(start_date).strftime("%Y-%m")
-        except ValueError:
-            month_key = ""
+    user_day_plan = _coerce_day_plan(day_plan, target_days=selected_days, destination=destination, pace=pace)
+    recommended_day_plan = _coerce_day_plan(day_plan, target_days=recommended_days, destination=destination, pace=pace)
 
-    via_city_labels = [_short_name(str(row.get("name") or "")) for row in via_geos]
     route_chain = " -> ".join([source, *via_city_labels, destination]) if via_city_labels else f"{source} to {destination}"
     route_points = [
         {"name": _short_name(source), "lat": source_geo["lat"], "lon": source_geo["lon"]},
@@ -1005,8 +1200,9 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
         {"name": _short_name(destination), "lat": destination_geo["lat"], "lon": destination_geo["lon"]},
     ]
     travel_options = _build_travel_options(route_points, distance_km=distance_km, duration_hr=duration_hr, pace=pace)
+    request_elapsed_sec = round(time.perf_counter() - request_started, 2)
 
-    return {
+    output = {
         "summary": {
             "route_overview": route_chain,
             "pace": pace,
@@ -1027,8 +1223,16 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
             "via_cities": via_city_labels,
             "optimized_via_order_applied": bool(route.get("optimization_used") and optimized_order_changed),
             "transport_segments": len(travel_options.get("segments", [])),
+            "rag_enabled": enable_rag_enrichment,
+            "rag_insights_count": len(rag_insights),
+            "quality_refine_enabled": enable_quality_refine,
+            "ai_planner_elapsed_sec": ai_planner_elapsed_sec,
+            "request_elapsed_sec": request_elapsed_sec,
+            "cache_hit": False,
         },
         "day_plan": day_plan,
+        "user_day_plan": user_day_plan,
+        "recommended_day_plan": recommended_day_plan,
         "travel_options": travel_options,
         "stops_between": {
             "food": food_stops,
@@ -1062,6 +1266,7 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
                 "Re-evaluate ETA and skip low-priority stops.",
             ],
         },
+        "local_knowledge": rag_insights,
         "service_warnings": warnings,
         "map": {
             "source": source_geo,
@@ -1070,3 +1275,6 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
             "route_polyline": route["polyline"],
         },
     }
+    if enable_response_cache:
+        _itinerary_cache_set(payload_sig, output)
+    return output

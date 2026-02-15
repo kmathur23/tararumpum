@@ -1,7 +1,9 @@
 import math
 import os
+import json
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 from requests import RequestException
@@ -23,10 +25,40 @@ OVERPASS_ENDPOINTS = [
     ).split(",")
     if value.strip()
 ]
+LOCAL_ONLY_MODE = os.getenv("LOCAL_ONLY_MODE", "0") == "1"
+OPEN_DATA_CACHE_TTL_SEC = int(os.getenv("OPEN_DATA_CACHE_TTL_SEC", "1200"))
+_OPEN_DATA_CACHE: dict[str, tuple[float, Any]] = {}
 
 
 def _safe_get(data: dict[str, Any], key: str, default: Any = None) -> Any:
     return data[key] if key in data and data[key] is not None else default
+
+
+def _is_local_url(url: str) -> bool:
+    try:
+        hostname = (urlparse(url).hostname or "").strip().lower()
+    except Exception:
+        return False
+    return hostname in {"localhost", "127.0.0.1", "::1"}
+
+
+def _cache_key(prefix: str, payload: dict[str, Any]) -> str:
+    return f"{prefix}:{json.dumps(payload, sort_keys=True, default=str)}"
+
+
+def _cache_get(key: str) -> Any | None:
+    row = _OPEN_DATA_CACHE.get(key)
+    if not row:
+        return None
+    ts, value = row
+    if (time.time() - ts) > OPEN_DATA_CACHE_TTL_SEC:
+        _OPEN_DATA_CACHE.pop(key, None)
+        return None
+    return json.loads(json.dumps(value))
+
+
+def _cache_set(key: str, value: Any) -> None:
+    _OPEN_DATA_CACHE[key] = (time.time(), json.loads(json.dumps(value)))
 
 
 def _post_overpass_with_failover(
@@ -36,8 +68,13 @@ def _post_overpass_with_failover(
     backoff_seconds: float = 0.6,
 ) -> dict[str, Any]:
     last_error: Exception | None = None
+    endpoints = OVERPASS_ENDPOINTS
+    if LOCAL_ONLY_MODE:
+        endpoints = [endpoint for endpoint in OVERPASS_ENDPOINTS if _is_local_url(endpoint)]
+        if not endpoints:
+            return {"elements": [], "error": "LOCAL_ONLY_MODE is enabled but no local Overpass endpoint is configured."}
 
-    for endpoint in OVERPASS_ENDPOINTS:
+    for endpoint in endpoints:
         for attempt in range(retries_per_endpoint):
             try:
                 response = requests.post(endpoint, data=query, headers=HEADERS, timeout=timeout)
@@ -58,6 +95,14 @@ def _post_overpass_with_failover(
 
 
 def geocode_place(query: str, country_code: str = "in") -> dict[str, Any] | None:
+    if LOCAL_ONLY_MODE and not _is_local_url(NOMINATIM_URL):
+        raise RuntimeError("LOCAL_ONLY_MODE is enabled. Configure a local NOMINATIM_URL.")
+
+    key = _cache_key("geocode", {"query": query, "country_code": country_code})
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+
     params = {
         "q": query,
         "format": "jsonv2",
@@ -72,12 +117,14 @@ def geocode_place(query: str, country_code: str = "in") -> dict[str, Any] | None
         return None
 
     top = rows[0]
-    return {
+    result = {
         "name": _safe_get(top, "display_name", query),
         "lat": float(top["lat"]),
         "lon": float(top["lon"]),
         "raw": top,
     }
+    _cache_set(key, result)
+    return result
 
 
 def route_between(
@@ -95,8 +142,25 @@ def route_with_waypoints(
     via_points: list[tuple[float, float]] | None = None,
     optimize_waypoints: bool = False,
 ) -> dict[str, Any]:
+    if LOCAL_ONLY_MODE and not _is_local_url(OSRM_URL):
+        raise RuntimeError("LOCAL_ONLY_MODE is enabled. Configure a local OSRM_URL.")
+
     via_points = via_points or []
     points = [src, *via_points, dst]
+    if LOCAL_ONLY_MODE and optimize_waypoints and not _is_local_url(OSRM_TRIP_URL):
+        optimize_waypoints = False
+    cache_key = _cache_key(
+        "route",
+        {
+            "src": src,
+            "dst": dst,
+            "via_points": via_points,
+            "optimize_waypoints": optimize_waypoints,
+        },
+    )
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
 
     if len(points) < 2:
         raise RuntimeError("At least source and destination are required for routing.")
@@ -126,13 +190,15 @@ def route_with_waypoints(
                 coords = trip.get("geometry", {}).get("coordinates", [])
                 waypoints = payload.get("waypoints", [])
                 waypoint_order = [idx for idx, _ in sorted(enumerate(waypoints), key=lambda row: row[1].get("waypoint_index", 0))]
-                return {
+                result = {
                     "distance_km": trip.get("distance", 0.0) / 1000.0,
                     "duration_hr": trip.get("duration", 0.0) / 3600.0,
                     "polyline": [(point[1], point[0]) for point in coords],
                     "waypoint_order": waypoint_order,
                     "optimization_used": True,
                 }
+                _cache_set(cache_key, result)
+                return result
         except RequestException:
             # Fallback to fixed waypoint order if trip optimization is not available.
             pass
@@ -149,13 +215,15 @@ def route_with_waypoints(
 
     route = routes[0]
     coords = route.get("geometry", {}).get("coordinates", [])
-    return {
+    result = {
         "distance_km": route.get("distance", 0.0) / 1000.0,
         "duration_hr": route.get("duration", 0.0) / 3600.0,
         "polyline": [(point[1], point[0]) for point in coords],
         "waypoint_order": list(range(len(points))),
         "optimization_used": False,
     }
+    _cache_set(cache_key, result)
+    return result
 
 
 def _sample_route_points(
@@ -249,12 +317,43 @@ def query_pois_along_route(
     if not centers:
         return []
 
+    key = _cache_key(
+        "route_pois",
+        {
+            "centers": centers,
+            "selector": selector,
+            "radius_m": radius_m,
+            "limit": limit,
+        },
+    )
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+
     query = _build_overpass_query(centers, radius_m=radius_m, selector=selector)
     data = _post_overpass_with_failover(query)
-    return _parse_elements(data.get("elements", []), limit=limit)
+    result = _parse_elements(data.get("elements", []), limit=limit)
+    _cache_set(key, result)
+    return result
 
 
 def query_city_pois(lat: float, lon: float, selector: str, radius_m: int = 9000, limit: int = 15) -> list[dict[str, Any]]:
+    key = _cache_key(
+        "city_pois",
+        {
+            "lat": round(float(lat), 5),
+            "lon": round(float(lon), 5),
+            "selector": selector,
+            "radius_m": radius_m,
+            "limit": limit,
+        },
+    )
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+
     query = _build_overpass_query([(lat, lon)], radius_m=radius_m, selector=selector)
     data = _post_overpass_with_failover(query)
-    return _parse_elements(data.get("elements", []), limit=limit)
+    result = _parse_elements(data.get("elements", []), limit=limit)
+    _cache_set(key, result)
+    return result

@@ -75,6 +75,55 @@ export OLLAMA_MODEL="gemma3:1b"
 export OLLAMA_TIMEOUT_SEC="55"
 ```
 
+## Inference speed tuning
+- Built-in speed features:
+  - LLM response cache (TTL-based)
+  - KV/context reuse for repeated prompts
+  - Optional ONNX runtime backend (with automatic Ollama fallback)
+  - Reduced quick-mode token budgets for first response
+- Optional env tuning:
+```bash
+export ENABLE_LLM_RESPONSE_CACHE="1"
+export LLM_RESPONSE_CACHE_TTL_SEC="900"
+export ENABLE_KV_CONTEXT_CACHE="1"
+export OLLAMA_KEEP_ALIVE="30m"
+export OLLAMA_MAX_TOKENS="260"
+export OLLAMA_NUM_CTX="2048"
+export OLLAMA_NUM_BATCH="128"
+export OLLAMA_NUM_THREAD="8"
+# set only if you want to force it (otherwise Ollama default is used)
+# export OLLAMA_NUM_GPU="1"
+```
+- ONNX backend (optional):
+```bash
+pip install onnxruntime-genai
+export ONNX_MODEL_DIR="/absolute/path/to/onnx-model"
+```
+- If ONNX runtime is unavailable or misconfigured, the app now retries automatically on Ollama.
+
+## Local-first hosting mode
+- You can run the app in local-only mode (no public web APIs from the app code paths):
+```bash
+export LOCAL_ONLY_MODE="1"
+```
+- In this mode, configure local services:
+```bash
+export NOMINATIM_URL="http://localhost:8088/search"
+export OSRM_URL="http://localhost:5000/route/v1/driving"
+export OVERPASS_ENDPOINTS="http://localhost:12345/api/interpreter"
+```
+- Optional local map tiles:
+```bash
+export LOCAL_TILE_URL="http://localhost:8080/styles/osm-bright/{z}/{x}/{y}.png"
+export LOCAL_TILE_ATTR="Local tile server"
+```
+- Optional local media for embedded day-wise videos and images:
+```bash
+export LOCAL_MEDIA_DIR="/absolute/path/to/local_media"
+```
+  - Put `.mp4/.webm/.mov/.m4v` videos and image files (`.jpg/.jpeg/.png/.webp`) in that folder.
+  - In `LOCAL_ONLY_MODE`, the app uses these local files and skips YouTube/Wikipedia calls.
+
 ## YouTube integration (optional)
 - To show direct playable YouTube videos in the Inspiration tab, set:
 ```bash
