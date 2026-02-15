@@ -44,10 +44,34 @@ def retrieve_india_context(
     month_key: str | None = None,
     top_k: int = 5,
 ) -> list[dict[str, Any]]:
+    via_key = "|||".join([str(item).strip() for item in via_cities if str(item).strip()])
+    interest_key = "|||".join([str(item).strip() for item in interests if str(item).strip()])
+    rows = _retrieve_india_context_cached(
+        source=source.strip(),
+        destination=destination.strip(),
+        via_key=via_key,
+        interest_key=interest_key,
+        month_key=str(month_key or ""),
+        top_k=max(1, int(top_k)),
+    )
+    return json.loads(json.dumps(rows))
+
+
+@lru_cache(maxsize=256)
+def _retrieve_india_context_cached(
+    source: str,
+    destination: str,
+    via_key: str,
+    interest_key: str,
+    month_key: str,
+    top_k: int,
+) -> list[dict[str, Any]]:
     docs = _load_docs()
     if not docs:
         return []
 
+    via_cities = [item for item in via_key.split("|||") if item]
+    interests = [item for item in interest_key.split("|||") if item]
     query_terms = _tokenize(" ".join([source, destination, *via_cities, *interests]))
     month_term = _month_token(month_key)
     results: list[tuple[float, dict[str, Any]]] = []

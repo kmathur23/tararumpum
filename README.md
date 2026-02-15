@@ -3,7 +3,7 @@
 ## Stack (open source)
 - Streamlit (UI)
 - SQLite (local storage)
-- Local LLM (optional): Ollama + Gemma 3 1B/12B (`gemma3:1b`, `gemma3:12b`)
+- Local LLM (optional): Ollama + Llama/Gemma (`llama3.2:1b`, `gemma3:1b`, `gemma3:12b`)
 - OpenStreetMap services:
   - Nominatim (geocoding)
   - OSRM (routing)
@@ -43,6 +43,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 # Optional local planner model:
+# ollama pull llama3.2:1b
 # ollama pull gemma3:1b
 # ollama pull gemma3:12b
 streamlit run app.py
@@ -62,17 +63,16 @@ export OSRM_URL="https://your-osrm/route/v1/driving"
 export OVERPASS_ENDPOINTS="https://your-overpass/api/interpreter,https://backup-overpass/api/interpreter"
 ```
 
-## Gemma planner configuration
-- The itinerary page includes:
-  - `Use AI day planner (Gemma)`
-  - model chooser: Auto / 1B / 12B
-  - `Quick response mode` for faster generation
-- Auto mode prefers `gemma3:1b` (fast) and falls back to `gemma3:12b`.
+## Local planner configuration
+- Technical planner options are hidden from end users in the UI and optimized by default.
+- Auto model order prefers fast local inference first (`llama3.2:1b`) with Gemma fallback.
 - Override via env vars:
 ```bash
 export OLLAMA_URL="http://localhost:11434/api/generate"
-export OLLAMA_MODEL="gemma3:1b"
-export OLLAMA_TIMEOUT_SEC="55"
+export OLLAMA_MODEL="llama3.2:1b"
+export FAST_LOCAL_LLM_MODEL="llama3.2:1b"
+export QUALITY_LOCAL_LLM_MODEL="gemma3:12b"
+export OLLAMA_TIMEOUT_SEC="40"
 ```
 
 ## Inference speed tuning
@@ -88,7 +88,7 @@ export LLM_RESPONSE_CACHE_TTL_SEC="900"
 export ENABLE_KV_CONTEXT_CACHE="1"
 export OLLAMA_KEEP_ALIVE="30m"
 export OLLAMA_MAX_TOKENS="260"
-export OLLAMA_NUM_CTX="2048"
+export OLLAMA_NUM_CTX="1536"
 export OLLAMA_NUM_BATCH="128"
 export OLLAMA_NUM_THREAD="8"
 # set only if you want to force it (otherwise Ollama default is used)
@@ -129,5 +129,13 @@ export LOCAL_MEDIA_DIR="/absolute/path/to/local_media"
 ```bash
 export YOUTUBE_API_KEY="your_google_api_key"
 ```
-- Without this key, the app shows curated YouTube search links from popular travel creators.
-- In the app, enable `Embed videos` inside the Inspiration tab to play videos inline.
+- Without this key, the app falls back to curated YouTube link discovery.
+- The app renders embeddable videos directly where available.
+
+## Android mobile package
+- Mobile packaging is available in `mobile_app/`:
+  - `mobile_app/android/`: Android WebView app shell.
+  - `mobile_app/scripts/package_backend_bundle.sh`: create deployable backend bundle.
+  - `mobile_app/scripts/build_apk.sh`: build debug APK (requires Android SDK + JDK 17+).
+- Expected APK output:
+  - `mobile_app/android/app/build/outputs/apk/debug/app-debug.apk`

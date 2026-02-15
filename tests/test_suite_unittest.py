@@ -458,7 +458,7 @@ class ItineraryEngineTests(unittest.TestCase):
             }
         )
         self.assertEqual(out["day_plan"][0]["morning"][0], "Gemma morning activity")
-        self.assertEqual(out["summary"]["planner_model"], "gemma3:1b")
+        self.assertEqual(out["summary"]["planner_model"], "llama3.2:1b")
 
     @patch("travel_app.services.itinerary.generate_day_plan_with_gemma")
     @patch("utils.itinerary_engine.query_pois_along_route")
@@ -576,7 +576,7 @@ class ItineraryEngineTests(unittest.TestCase):
                 "local_llm_model": "gemma3:12b",
             }
         )
-        self.assertEqual(out["summary"]["planner_model"], "gemma3:1b->gemma3:12b")
+        self.assertEqual(out["summary"]["planner_model"], "llama3.2:1b->gemma3:12b")
         self.assertEqual(out["day_plan"][0]["morning"][0], "Refined plan")
         self.assertEqual(mock_gemma.call_count, 2)
 

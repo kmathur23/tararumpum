@@ -1240,7 +1240,7 @@ def _render_recommended_day_timeline(plan: dict[str, Any]) -> None:
 def _friendly_warning_text(message: str) -> str:
     text = str(message or "").strip()
     lowered = text.lower()
-    if "onnx" in lowered or "gemma" in lowered or "llm" in lowered or "planner model" in lowered:
+    if "onnx" in lowered or "gemma" in lowered or "llama" in lowered or "llm" in lowered or "planner model" in lowered:
         return "Planning engine fallback was used to keep results fast and available."
     if "timeout" in lowered or "temporarily unavailable" in lowered:
         return "Some live map providers were slow, so partial recommendations are shown."

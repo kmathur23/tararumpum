@@ -1,0 +1,125 @@
+[
+  {
+    "title": "Night driving safety for Indian highways",
+    "content": "Avoid unknown two-lane stretches after 20:00. Prefer toll corridors, lit fuel stations, and city entry during daylight.",
+    "tags": ["safety", "night-driving", "highway"],
+    "source": "Internal road-safety guideline"
+  },
+  {
+    "title": "Monsoon caution for ghat roads",
+    "content": "During heavy rain, reduce speed on ghat sections, avoid aggressive overtaking, and keep extra braking distance on downhill turns.",
+    "tags": ["safety", "monsoon", "ghat-roads"],
+    "months": ["06", "07", "08", "09"],
+    "source": "India intercity road note"
+  },
+  {
+    "title": "Fuel planning for long stretches",
+    "content": "Refuel when tank drops below half on remote sections. Keep UPI and card options available because some stations have payment outages.",
+    "tags": ["fuel", "safety", "road-trip"],
+    "source": "Driver ops checklist"
+  },
+  {
+    "title": "Break cadence for safer long drives",
+    "content": "Take a 15 to 20 minute break every 2 hours. Add one 30 to 40 minute meal break around mid-route to reduce fatigue.",
+    "tags": ["safety", "breaks", "driver-fatigue"],
+    "source": "Travel health recommendation"
+  },
+  {
+    "title": "Family-friendly stop strategy",
+    "content": "Prioritize stops with clean washrooms, food courts, and nearby pharmacy access when traveling with kids and seniors.",
+    "tags": ["family", "kids", "senior", "comfort"],
+    "source": "Trip planning playbook"
+  },
+  {
+    "title": "Winter north India planning",
+    "content": "Dense fog can affect morning highway and rail schedules from December to January. Keep flexible departure windows.",
+    "tags": ["north-india", "winter", "fog", "train"],
+    "months": ["12", "01"],
+    "source": "Seasonal travel advisory"
+  },
+  {
+    "title": "Summer heat precautions",
+    "content": "For April to June drives, start early, hydrate frequently, and avoid long noon exposure at open monuments.",
+    "tags": ["summer", "health", "sightseeing"],
+    "months": ["04", "05", "06"],
+    "source": "Seasonal travel advisory"
+  },
+  {
+    "title": "South India road-food timing",
+    "content": "Popular highway breakfast spots are busiest after 08:30. Start earlier for faster service and better parking availability.",
+    "tags": ["south-india", "food", "timing"],
+    "source": "Route experience note"
+  },
+  {
+    "title": "Rail option heuristic",
+    "content": "For 200 to 700 km intercity routes, trains often balance comfort and cost better than road, especially for overnight segments.",
+    "tags": ["train", "transport", "comfort"],
+    "source": "Transport mode guideline"
+  },
+  {
+    "title": "Flight option heuristic",
+    "content": "For long intercity legs above roughly 700 km or tight schedules, flights save time but add airport transfer overhead.",
+    "tags": ["flight", "transport", "time-saving"],
+    "source": "Transport mode guideline"
+  },
+  {
+    "title": "Bengaluru to Mysuru corridor note",
+    "content": "Weekend outbound traffic from Bengaluru peaks in late morning. Early departure improves ETA and sightseeing time.",
+    "tags": ["bengaluru", "mysuru", "traffic", "weekend"],
+    "source": "Corridor travel note"
+  },
+  {
+    "title": "Jaipur and heritage city pacing",
+    "content": "Heritage circuits involve substantial walking and queue time. Plan fewer major monuments per day for better experience.",
+    "tags": ["jaipur", "heritage", "pace"],
+    "source": "Destination planning note"
+  },
+  {
+    "title": "Kochi and coastal humidity note",
+    "content": "Plan outdoor sightseeing in early morning or late afternoon to avoid peak humidity and heat fatigue.",
+    "tags": ["kochi", "coastal", "weather", "pace"],
+    "source": "Destination planning note"
+  },
+  {
+    "title": "Emergency preparedness baseline",
+    "content": "Keep digital and printed copies of IDs, vehicle papers, insurance, and emergency contacts available offline.",
+    "tags": ["emergency", "documents", "safety"],
+    "source": "Road safety checklist"
+  },
+  {
+    "title": "Vehicle readiness before intercity travel",
+    "content": "Check tire pressure, brake response, coolant, and engine oil a day before departure. Carry puncture and jump-start support.",
+    "tags": ["vehicle", "maintenance", "safety"],
+    "source": "Road safety checklist"
+  },
+  {
+    "title": "Weekend city-entry buffer",
+    "content": "Add 30 to 60 minutes of buffer for entry into large cities due to evening congestion near ring roads and junctions.",
+    "tags": ["traffic", "city-entry", "eta"],
+    "source": "Traffic handling note"
+  },
+  {
+    "title": "Spiritual circuit planning",
+    "content": "Temple and pilgrimage routes may have queue spikes on festival days; pre-book darshan slots where available.",
+    "tags": ["spiritual", "crowd", "planning"],
+    "source": "Destination operations note"
+  },
+  {
+    "title": "Road plus sightseeing balance",
+    "content": "If route drive time crosses 8 hours, include at least one stay city to avoid fatigue and preserve meaningful sightseeing time.",
+    "tags": ["itinerary", "sightseeing", "fatigue"],
+    "source": "Trip design heuristic"
+  },
+  {
+    "title": "Mountain route caution",
+    "content": "In hilly terrain, avoid late-evening ascents, keep headlights clean, and prefer experienced drivers for sharp switchbacks.",
+    "tags": ["mountain", "safety", "driving"],
+    "source": "Terrain safety note"
+  },
+  {
+    "title": "Food safety on highways",
+    "content": "Prefer busy, high-turnover restaurants with visible kitchen hygiene and filtered water options.",
+    "tags": ["food", "health", "highway"],
+    "source": "Travel health recommendation"
+  }
+]

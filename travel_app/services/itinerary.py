@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
 import json
 import math
+import os
 import time
 from typing import Any
 
@@ -72,6 +73,49 @@ CITY_AIRPORT_HINTS = {
 }
 ITINERARY_CACHE_TTL_SEC = 900
 _ITINERARY_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+FAST_LOCAL_LLM_MODEL = os.getenv("FAST_LOCAL_LLM_MODEL", "llama3.2:1b")
+QUALITY_LOCAL_LLM_MODEL = os.getenv("QUALITY_LOCAL_LLM_MODEL", "gemma3:12b")
+
+
+def _canonical_model_name(value: str | None) -> str:
+    text = str(value or "").strip().lower()
+    alias_map = {
+        "llama3-1b": "llama3.2:1b",
+        "llama3:1b": "llama3.2:1b",
+        "llama3.1:1b": "llama3.2:1b",
+        "llama3.1-1b": "llama3.2:1b",
+        "llama3.2:1b": "llama3.2:1b",
+        "llama 3 1b": "llama3.2:1b",
+        "llama 3.1 1b": "llama3.2:1b",
+        "1b": "llama3.2:1b",
+        "fast": "llama3.2:1b",
+        "gemma1b": "gemma3:1b",
+        "gemma3-1b": "gemma3:1b",
+        "gemma3:1b": "gemma3:1b",
+        "gemma3-12b": "gemma3:12b",
+        "gemma3:12b": "gemma3:12b",
+        "12b": "gemma3:12b",
+        "quality": "gemma3:12b",
+        "llama3.1:8b": "llama3.1:8b",
+        "llama3.1-8b": "llama3.1:8b",
+        "llama3:8b": "llama3.1:8b",
+    }
+    return alias_map.get(text, str(value or "").strip())
+
+
+def _dedupe_models(values: list[str]) -> list[str]:
+    out: list[str] = []
+    seen = set()
+    for value in values:
+        clean = _canonical_model_name(value).strip()
+        if not clean:
+            continue
+        key = clean.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(clean)
+    return out
 
 
 def _suggest_transport(distance_km: float, pace: str) -> str:
@@ -222,25 +266,35 @@ def _itinerary_cache_set(signature: str, value: dict[str, Any]) -> None:
 def _llm_model_candidates(preference: str | None) -> list[str]:
     pref = str(preference or "").strip().lower()
     if not pref or pref == "auto":
-        return ["gemma3:1b", "gemma3:12b"]
-    if pref in {"gemma3:1b", "1b", "fast"}:
-        return ["gemma3:1b"]
-    if pref in {"gemma3:12b", "12b", "quality"}:
-        return ["gemma3:12b", "gemma3:1b"]
-    return [str(preference), "gemma3:1b"]
+        return _dedupe_models([FAST_LOCAL_LLM_MODEL, "gemma3:1b", "llama3.1:8b", "gemma3:12b"])
+    if pref in {"1b", "fast", "llama3-1b", "llama3.2:1b", "llama3:1b", "llama3.1:1b", "gemma3:1b"}:
+        return _dedupe_models([_canonical_model_name(pref), FAST_LOCAL_LLM_MODEL, "gemma3:1b"])
+    if pref in {"12b", "quality", "gemma3:12b"}:
+        return _dedupe_models([QUALITY_LOCAL_LLM_MODEL, FAST_LOCAL_LLM_MODEL, "gemma3:1b"])
+    return _dedupe_models([_canonical_model_name(preference), FAST_LOCAL_LLM_MODEL, "gemma3:1b"])
 
 
 def _llm_timeout_for_model(model_name: str, quick_mode: bool) -> int:
-    if "12b" in model_name:
+    lower_name = str(model_name).lower()
+    if "1b" in lower_name:
+        return 22 if quick_mode else 38
+    if "8b" in lower_name or "9b" in lower_name:
+        return 45 if quick_mode else 70
+    if "12b" in lower_name or "13b" in lower_name:
         return 65 if quick_mode else 95
     return 35 if quick_mode else 55
 
 
 def _quality_refine_model(preference: str | None) -> str:
     pref = str(preference or "").strip().lower()
-    if pref in {"gemma3:1b", "1b", "fast"}:
-        return "gemma3:1b"
-    return "gemma3:12b"
+    normalized = _canonical_model_name(pref)
+    if normalized.endswith(":1b"):
+        return "llama3.1:8b"
+    if normalized.endswith(":8b"):
+        return normalized
+    if normalized.endswith(":12b"):
+        return normalized
+    return QUALITY_LOCAL_LLM_MODEL
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -1067,7 +1121,7 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
         )
         planner_model = "rule-based-multicity"
         if bool(payload.get("enable_local_llm", False)):
-            warnings.append("Gemma planner currently optimizes destination-only day plans. Used deterministic multi-city planner.")
+            warnings.append("Local LLM planner currently optimizes destination-only day plans. Used deterministic multi-city planner.")
     elif bool(payload.get("enable_local_llm", False)):
         llm_started = time.perf_counter()
         llm_pref = str(payload.get("local_llm_model", "auto"))
@@ -1123,7 +1177,7 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
                 )
 
         if enable_quality_refine:
-            fast_model = "gemma3:1b"
+            fast_model = _dedupe_models([FAST_LOCAL_LLM_MODEL, "gemma3:1b"])[0]
             quality_model = _quality_refine_model(llm_pref)
             try:
                 day_plan = _call_planner(
@@ -1172,7 +1226,7 @@ def generate_itinerary(payload: dict[str, Any]) -> dict[str, Any]:
                 except Exception:
                     continue
             if not llm_success:
-                warnings.append("Gemma planner unavailable. Used deterministic planner as fallback.")
+                warnings.append("Local LLM planner unavailable. Used deterministic planner as fallback.")
         ai_planner_elapsed_sec = round(time.perf_counter() - llm_started, 2)
 
     if day_plan:
