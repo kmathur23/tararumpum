@@ -134,7 +134,7 @@ export YOUTUBE_API_KEY="your_google_api_key"
 
 ## Android mobile package
 - Mobile packaging is available in `mobile_app/`:
-  - `mobile_app/android/`: Android WebView app shell.
+  - `mobile_app/android/`: fully native Android app (Compose + Room + OSM + local planner engine).
   - `mobile_app/scripts/package_backend_bundle.sh`: create deployable backend bundle.
   - `mobile_app/scripts/build_apk.sh`: build debug APK (requires Android SDK + JDK 17+).
 - Expected APK output:
