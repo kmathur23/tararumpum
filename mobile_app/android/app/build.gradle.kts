@@ -18,13 +18,37 @@ val defaultOllamaUrl =
         ?: "http://10.0.2.2:11434/api/generate"
 val defaultLlamaModel =
     (project.findProperty("LOCAL_LLM_MODEL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
-        ?: "llama3.2:1b"
+        ?: "gemma3:1b"
+val defaultLoraModel =
+    (project.findProperty("LOCAL_LORA_MODEL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: "tararumpum-grounded-lora:latest"
+val defaultLlamaCppBinPath =
+    (project.findProperty("LOCAL_LLAMACPP_BIN") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+val defaultLlamaCppGpuLayers =
+    (project.findProperty("LOCAL_LLAMACPP_GPU_LAYERS") as String?)?.trim()?.toIntOrNull()
+        ?: 0
+val defaultLlamaCppThreads =
+    (project.findProperty("LOCAL_LLAMACPP_THREADS") as String?)?.trim()?.toIntOrNull()
+        ?: 0
+val defaultOllamaNumCtx =
+    (project.findProperty("OLLAMA_NUM_CTX") as String?)?.trim()?.toIntOrNull()
+        ?: 1024
+val defaultOllamaNumKeep =
+    (project.findProperty("OLLAMA_NUM_KEEP") as String?)?.trim()?.toIntOrNull()
+        ?: 192
 val defaultOnDeviceModelUrl =
     (project.findProperty("ONDEVICE_MODEL_URL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
         ?: ""
 val defaultOnDeviceModelFile =
     (project.findProperty("ONDEVICE_MODEL_FILE") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
         ?: "gemma3-1b-it-int4.task"
+val defaultFastApiBaseUrl =
+    (project.findProperty("FASTAPI_BASE_URL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+val defaultInMemoryDb =
+    (project.findProperty("IN_MEMORY_DB") as String?)?.trim().takeUnless { it.isNullOrEmpty() }?.toBoolean()
+        ?: false
 
 android {
     namespace = "com.tararumpum.mobile"
@@ -43,8 +67,16 @@ android {
         buildConfigField("String", "OVERPASS_ENDPOINTS", "\"$defaultOverpassEndpoints\"")
         buildConfigField("String", "OLLAMA_URL", "\"$defaultOllamaUrl\"")
         buildConfigField("String", "LOCAL_LLM_MODEL", "\"$defaultLlamaModel\"")
+        buildConfigField("String", "LOCAL_LORA_MODEL", "\"$defaultLoraModel\"")
+        buildConfigField("String", "LOCAL_LLAMACPP_BIN", "\"$defaultLlamaCppBinPath\"")
+        buildConfigField("int", "LOCAL_LLAMACPP_GPU_LAYERS", defaultLlamaCppGpuLayers.toString())
+        buildConfigField("int", "LOCAL_LLAMACPP_THREADS", defaultLlamaCppThreads.toString())
+        buildConfigField("int", "OLLAMA_NUM_CTX", defaultOllamaNumCtx.toString())
+        buildConfigField("int", "OLLAMA_NUM_KEEP", defaultOllamaNumKeep.toString())
         buildConfigField("String", "ONDEVICE_MODEL_URL", "\"$defaultOnDeviceModelUrl\"")
         buildConfigField("String", "ONDEVICE_MODEL_FILE", "\"$defaultOnDeviceModelFile\"")
+        buildConfigField("String", "FASTAPI_BASE_URL", "\"$defaultFastApiBaseUrl\"")
+        buildConfigField("boolean", "IN_MEMORY_DB", defaultInMemoryDb.toString())
         buildConfigField("String", "APP_USER_AGENT", "\"TaraRumPumNative/2.0 (Android itinerary planner)\"")
     }
 
@@ -108,6 +140,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.biometric:biometric:1.2.0-alpha05")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
@@ -119,4 +152,8 @@ dependencies {
 
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.mediapipe:tasks-genai:0.10.27")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("org.json:json:20240303")
 }

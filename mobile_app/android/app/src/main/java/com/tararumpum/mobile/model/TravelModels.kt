@@ -13,6 +13,8 @@ data class TripRequest(
     val viaStops: List<ViaStop>,
     val startDate: LocalDate,
     val days: Int,
+    val travelers: Int = 2,
+    val preferredHotelStars: Int = 3,
     val pace: String,
     val interests: List<String>,
     val optimizeWaypoints: Boolean,
@@ -58,6 +60,8 @@ data class DayPlan(
     val baseCity: String,
     val dateIso: String = "",
     val weatherShort: String = "",
+    val temperatureC: Int? = null,
+    val rainfallMm: Int? = null,
     val morning: List<String>,
     val afternoon: List<String>,
     val evening: List<String>,
@@ -69,6 +73,22 @@ data class RagInsight(
     val content: String,
     val source: String,
     val tags: List<String> = emptyList(),
+    val factId: String = "",
+    val city: String = "",
+    val score: Double = 0.0,
+)
+
+data class PlannerTelemetry(
+    val totalMs: Long,
+    val geocodeMs: Long,
+    val routeMs: Long,
+    val poiMs: Long,
+    val ragMs: Long,
+    val llmMs: Long,
+    val weatherMs: Long,
+    val modeUsed: String,
+    val nextMode: String,
+    val cacheHit: Boolean = false,
 )
 
 data class TripSummary(
@@ -102,4 +122,5 @@ data class ItineraryPlan(
     val hotels: List<PoiPoint>,
     val touristSpots: List<PoiPoint>,
     val ragInsights: List<RagInsight>,
+    val telemetry: PlannerTelemetry? = null,
 )

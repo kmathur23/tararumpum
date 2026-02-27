@@ -9,13 +9,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.location.Geocoder
 import android.net.Uri
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -30,7 +28,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -48,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,7 +61,7 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Train
@@ -71,8 +69,8 @@ import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -101,6 +99,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -113,9 +112,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -123,6 +123,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import com.google.android.gms.location.LocationServices
 import com.tararumpum.mobile.R
 import com.tararumpum.mobile.model.DayPlan
@@ -132,18 +133,23 @@ import com.tararumpum.mobile.model.TripRequest
 import com.tararumpum.mobile.model.ViaStop
 import com.tararumpum.mobile.repo.AppContainer
 import com.tararumpum.mobile.repo.AuthUser
+import com.tararumpum.mobile.repo.PlannerRepository
+import com.tararumpum.mobile.repo.RemoteTripContext
 import com.tararumpum.mobile.repo.SearchHistoryItem
 import com.tararumpum.mobile.util.ItineraryPdfExporter
 import coil.compose.AsyncImage
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -154,7 +160,13 @@ private enum class PlannerTab(val label: String) {
     Home("Home"),
     Itinerary("Itinerary"),
     Map("Map"),
-    Profile("Profile"),
+    Booking("Booking"),
+    Feedback("Feedback"),
+}
+
+private enum class HomePlanningMode {
+    DirectRoute,
+    InterestDriven,
 }
 
 private enum class TransportMode {
@@ -174,80 +186,234 @@ private data class BreakMarker(
     val timeLabel: String,
     val minutes: Int,
     val isMeal: Boolean = false,
+    val mealLabel: String? = null,
     val afterDriveHours: Double = 0.0,
 )
 
+private data class MealWindow(
+    val label: String,
+    val startHour: Double,
+    val endHour: Double,
+    val mealMinutes: Int,
+)
+
+private data class BusyHourBucket(
+    val label: String,
+    val level: Float,
+)
+
+private data class RouteAssistantEntry(
+    val title: String,
+    val subtitle: String,
+    val phone: String? = null,
+)
+
+private data class FeedbackEntry(
+    val createdOn: String,
+    val planKey: String,
+    val overall: Int,
+    val itineraryQuality: Int,
+    val appEase: Int,
+    val wouldRecommend: Boolean,
+    val comments: String,
+    val tokensAwarded: Int = 0,
+)
+
+private data class DynamicFeedbackQuestion(
+    val id: String,
+    val label: String,
+)
+
+private data class FeedbackTripChoice(
+    val key: String,
+    val label: String,
+    val history: SearchHistoryItem? = null,
+)
+
 private val AppSpacing = 8.dp
+private val MainPlannerTabs = listOf(
+    PlannerTab.Home,
+    PlannerTab.Itinerary,
+    PlannerTab.Map,
+    PlannerTab.Booking,
+    PlannerTab.Feedback,
+)
 private val IndiaCitySuggestions = listOf(
+    "Agartala",
     "Agra",
     "Ahmedabad",
+    "Aizawl",
+    "Ajmer",
+    "Alappuzha",
+    "Allahabad (Prayagraj)",
+    "Almora",
     "Amritsar",
+    "Aurangabad",
+    "Bareilly",
+    "Belagavi",
     "Bengaluru",
+    "Bhavnagar",
     "Bhopal",
+    "Bhubaneswar",
+    "Bikaner",
+    "Bilaspur",
+    "Bodh Gaya",
+    "Chandrapur",
     "Chandigarh",
     "Chennai",
+    "Cherrapunji",
+    "Cuttack",
+    "Darjeeling",
     "Coimbatore",
+    "Deoghar",
     "Dehradun",
+    "Dharamshala",
     "Delhi",
+    "Dibrugarh",
+    "Diu",
+    "Dwarka",
+    "Ernakulam",
     "Goa",
+    "Gandhinagar",
+    "Gangtok",
+    "Gaya",
+    "Guntur",
+    "Hampi",
+    "Haridwar",
+    "Hubballi",
     "Guwahati",
+    "Hospet",
+    "Imphal",
+    "Itanagar",
+    "Jabalpur",
+    "Jaisalmer",
     "Hyderabad",
+    "Jammu",
     "Indore",
     "Jaipur",
+    "Jalandhar",
+    "Jamshedpur",
+    "Jhansi",
     "Jodhpur",
+    "Kakinada",
+    "Kalimpong",
+    "Kannur",
+    "Kanpur",
+    "Kanyakumari",
+    "Kargil",
+    "Karnal",
+    "Kasaragod",
+    "Katra",
+    "Kodaikanal",
     "Kochi",
+    "Kohima",
     "Kolkata",
+    "Kollam",
+    "Kota",
+    "Kozhikode",
+    "Kullu",
+    "Leh",
     "Lucknow",
+    "Ludhiana",
+    "Madikeri",
     "Madurai",
     "Manali",
     "Mangalore",
+    "Mathura",
+    "Meerut",
+    "Mount Abu",
     "Mumbai",
     "Munnar",
     "Mysuru",
     "Nagpur",
+    "Nainital",
     "Nashik",
+    "Noida",
     "Ooty",
+    "Panchgani",
+    "Patiala",
+    "Patna",
+    "Pondicherry",
+    "Port Blair",
+    "Prayagraj",
+    "Pudukkottai",
     "Pune",
+    "Puri",
+    "Raipur",
+    "Rajkot",
+    "Ranchi",
+    "Rameswaram",
     "Rishikesh",
+    "Rohtak",
+    "Salem",
+    "Shillong",
     "Shimla",
+    "Siliguri",
     "Srinagar",
     "Surat",
+    "Thanjavur",
+    "Thiruvananthapuram",
+    "Thrissur",
+    "Tiruchirappalli",
+    "Tirupati",
+    "Trivandrum",
     "Udaipur",
+    "Ujjain",
+    "Vadodara",
     "Varanasi",
+    "Vellore",
     "Vijayawada",
     "Visakhapatnam",
+    "Warangal"
 )
 
 private val InterestSuggestions = listOf(
-    "Food",
     "Heritage",
     "Nature",
-    "Temples",
-    "Adventure",
-    "Family",
-    "Photography",
-    "Shopping",
-    "Nightlife",
-    "Wellness",
-    "Wildlife",
+    "Pilgrimage",
+    "Mountain",
+    "Snow",
+    "Desert",
+    "Beaches",
+    "Explore",
 )
 
 @Composable
-fun TaraRumPumNativeApp(container: AppContainer) {
+fun TaraRumPumNativeApp(
+    container: AppContainer,
+    darkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit,
+) {
     val userId = container.authRepository.loggedInUserId().collectAsState(initial = null).value
     if (userId == null) {
         AuthShell(container)
     } else {
-        PlannerShell(container = container, userId = userId)
+        PlannerShell(
+            container = container,
+            userId = userId,
+            darkTheme = darkTheme,
+            onThemeChange = onThemeChange,
+        )
     }
 }
 
 @Composable
 private fun AuthShell(container: AppContainer) {
     var showRegister by rememberSaveable { mutableStateOf(false) }
+    var loginMode by rememberSaveable { mutableStateOf("Email") }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+    val biometricCandidateUserId = container.authRepository.biometricCandidateUserId().collectAsState(initial = null).value
+    val biometricStatus = remember(context) {
+        BiometricManager.from(context).canAuthenticate(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+        )
+    }
+    val biometricAvailable = biometricStatus == BiometricManager.BIOMETRIC_SUCCESS
+    val canBiometricLogin = biometricAvailable && biometricCandidateUserId != null && !showRegister
 
     Box(
         modifier = Modifier
@@ -275,7 +441,6 @@ private fun AuthShell(container: AppContainer) {
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing),
             ) {
-                BrandTitle("TaraRumPum Travel Planner")
                 Text(
                     if (showRegister) "Create your account" else "Welcome back",
                     style = MaterialTheme.typography.titleMedium,
@@ -286,15 +451,25 @@ private fun AuthShell(container: AppContainer) {
                     var fullName by rememberSaveable { mutableStateOf("") }
                     var email by rememberSaveable { mutableStateOf("") }
                     var password by rememberSaveable { mutableStateOf("") }
+                    var ageText by rememberSaveable { mutableStateOf("") }
+                    var phone by rememberSaveable { mutableStateOf("") }
                     OutlinedTextField(fullName, { fullName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") })
                     OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") })
+                    OutlinedTextField(ageText, { ageText = it.filter { ch -> ch.isDigit() }.take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Age (optional)") })
+                    OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Phone number (optional)") })
                     OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") })
                     Button(
                         onClick = {
                             loading = true
                             message = ""
                             scope.launch {
-                                val result = container.authRepository.register(fullName, email, password)
+                                val result = container.authRepository.register(
+                                    fullName = fullName,
+                                    email = email,
+                                    password = password,
+                                    age = ageText.toIntOrNull(),
+                                    phoneNumber = phone,
+                                )
                                 message = result.message
                                 loading = false
                             }
@@ -306,21 +481,97 @@ private fun AuthShell(container: AppContainer) {
                 } else {
                     var email by rememberSaveable { mutableStateOf("") }
                     var password by rememberSaveable { mutableStateOf("") }
-                    OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") })
-                    OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") })
-                    Button(
-                        onClick = {
-                            loading = true
-                            message = ""
-                            scope.launch {
-                                val result = container.authRepository.login(email, password)
-                                message = result.message
-                                loading = false
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !loading,
-                    ) { Text("Login") }
+                    var fullName by rememberSaveable { mutableStateOf("") }
+                    Text("Login method", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ToggleChip(label = "Email", active = loginMode == "Email", onToggle = { loginMode = "Email" })
+                        ToggleChip(label = "Gmail", active = loginMode == "Gmail", onToggle = { loginMode = "Gmail" })
+                        ToggleChip(label = "Apple", active = loginMode == "Apple", onToggle = { loginMode = "Apple" })
+                    }
+                    if (loginMode == "Email") {
+                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") })
+                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") })
+                        Button(
+                            onClick = {
+                                loading = true
+                                message = ""
+                                scope.launch {
+                                    val result = container.authRepository.login(email, password)
+                                    message = result.message
+                                    loading = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loading,
+                        ) { Text("Login") }
+                    } else {
+                        OutlinedTextField(fullName, { fullName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") })
+                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("${loginMode} email") })
+                        Button(
+                            onClick = {
+                                loading = true
+                                message = ""
+                                scope.launch {
+                                    val result = container.authRepository.loginWithProvider(
+                                        provider = loginMode,
+                                        fullName = fullName,
+                                        email = email,
+                                    )
+                                    message = result.message
+                                    loading = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loading,
+                        ) { Text("Continue with $loginMode") }
+                        Text(
+                            "Quick provider sign-in is enabled locally. Full OAuth token exchange can be plugged in release setup.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (canBiometricLogin) {
+                        OutlinedButton(
+                            onClick = {
+                                val host = activity
+                                if (host == null) {
+                                    message = "Biometric login unavailable on this screen."
+                                    return@OutlinedButton
+                                }
+                                val executor = ContextCompat.getMainExecutor(context)
+                                val prompt = BiometricPrompt(
+                                    host,
+                                    executor,
+                                    object : BiometricPrompt.AuthenticationCallback() {
+                                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                            loading = true
+                                            message = ""
+                                            scope.launch {
+                                                val authResult = container.authRepository.biometricLogin()
+                                                message = authResult.message
+                                                loading = false
+                                            }
+                                        }
+
+                                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                                            message = errString.toString()
+                                        }
+                                    },
+                                )
+                                val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                                    .setTitle("Biometric login")
+                                    .setSubtitle("Unlock TaraRumPum")
+                                    .setAllowedAuthenticators(
+                                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                            BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                                    )
+                                    .build()
+                                prompt.authenticate(promptInfo)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loading,
+                        ) { Text("Login with biometrics") }
+                    }
                     TextButton(onClick = { showRegister = true }) { Text("New user? Register") }
                 }
 
@@ -338,80 +589,115 @@ private fun AuthShell(container: AppContainer) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlannerShell(container: AppContainer, userId: Long) {
+private fun PlannerShell(
+    container: AppContainer,
+    userId: Long,
+    darkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val locationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
 
-    val history = container.historyRepository.recentSearches(userId, limit = 3).collectAsState(initial = emptyList()).value
-    val user = produceState<AuthUser?>(initialValue = null, userId) {
+    val history = container.historyRepository.recentSearches(userId, limit = 5).collectAsState(initial = emptyList()).value
+    var profileRefreshNonce by rememberSaveable { mutableIntStateOf(0) }
+    val user = produceState<AuthUser?>(initialValue = null, userId, profileRefreshNonce) {
         value = container.authRepository.getUserById(userId)
     }.value
+    val remoteTripContext = container.plannerRepository.remoteContext.collectAsState(initial = null).value
 
     var source by rememberSaveable { mutableStateOf("Bengaluru") }
     var destination by rememberSaveable { mutableStateOf("Mysuru") }
     var startDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var days by rememberSaveable { mutableIntStateOf(5) }
     var travelers by rememberSaveable { mutableIntStateOf(2) }
+    var preferredHotelStars by rememberSaveable { mutableIntStateOf(3) }
     var pace by rememberSaveable { mutableStateOf("Balanced") }
-    val selectedInterests = remember { mutableStateListOf("Food", "Heritage") }
-    var customInterests by rememberSaveable { mutableStateOf("") }
+    val selectedInterests = remember { mutableStateListOf("Heritage", "Nature") }
+    var homePlanningMode by rememberSaveable { mutableStateOf(HomePlanningMode.DirectRoute) }
     var optimizeWaypoints by rememberSaveable { mutableStateOf(true) }
     var avoidNight by rememberSaveable { mutableStateOf(true) }
     val viaStops = remember { mutableStateListOf<ViaStop>() }
     var nextViaCity by rememberSaveable { mutableStateOf("") }
     var nextViaDays by rememberSaveable { mutableIntStateOf(1) }
+    val interestCandidates = remember { mutableStateListOf<String>() }
+    var selectedInterestDestination by rememberSaveable { mutableStateOf("") }
 
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var loadingStage by remember { mutableStateOf("") }
     var loadingProgress by remember { mutableFloatStateOf(0f) }
     var plan by remember { mutableStateOf<ItineraryPlan?>(null) }
-    var tabIndex by rememberSaveable { mutableIntStateOf(0) }
-    val activeTab = PlannerTab.entries[tabIndex]
-
-    fun resolveCurrentCity() {
-        locationClient.lastLocation
-            .addOnSuccessListener { location ->
-                if (location == null) {
-                    message = "Current location unavailable. Enable GPS and retry."
-                    return@addOnSuccessListener
-                }
-                scope.launch {
-                    val city = withContext(Dispatchers.IO) {
-                        reverseGeocodeCity(context, location.latitude, location.longitude)
-                    }
-                    if (city.isNullOrBlank()) {
-                        message = "Could not detect city from current location."
-                    } else {
-                        source = city
-                        message = "Source set to current location: $city"
-                    }
-                }
-            }
-            .addOnFailureListener {
-                message = "Location fetch failed. Please check location settings."
-            }
+    val feedbackLog = remember { mutableStateListOf<FeedbackEntry>() }
+    var travelCoins by rememberSaveable { mutableIntStateOf(0) }
+    var premiumUntilIso by rememberSaveable { mutableStateOf<String?>(null) }
+    var feedbackLockedPlanKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var generationNonce by rememberSaveable { mutableIntStateOf(0) }
+    var planningJob by remember { mutableStateOf<Job?>(null) }
+    val paidTripKeys = remember { mutableStateListOf<String>() }
+    var activeTab by rememberSaveable { mutableStateOf(PlannerTab.Home) }
+    var showProfileMenu by remember { mutableStateOf(false) }
+    var showProfileSheet by rememberSaveable { mutableStateOf(false) }
+    val currentPlanKey = planPlanKey(plan)
+    val isProUser = remember(premiumUntilIso, paidTripKeys.size) {
+        premiumStatusLabel(premiumUntilIso, paidTripKeys.toList()) != "Free"
     }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            resolveCurrentCity()
-        } else {
-            message = "Location permission denied. Enable while-in-use permission to use current location."
-        }
+    val proStatus = remember(premiumUntilIso, paidTripKeys.size) {
+        premiumStatusLabel(premiumUntilIso, paidTripKeys.toList())
     }
 
     val onLoadFromHistory: (SearchHistoryItem) -> Unit = { row ->
+        val today = LocalDate.now()
+        val historyDate = runCatching { LocalDate.parse(row.startDateIso) }.getOrNull()
         source = row.source
         destination = row.destination
-        startDate = row.startDateIso
+        homePlanningMode = HomePlanningMode.DirectRoute
+        selectedInterestDestination = row.destination
+        interestCandidates.clear()
+        startDate = when {
+            historyDate == null -> today.toString()
+            historyDate.isBefore(today) -> today.toString()
+            else -> historyDate.toString()
+        }
         days = row.days
         viaStops.clear()
         viaStops.addAll(row.viaStops)
-        message = "Loaded previous trip draft."
+        plan = row.cachedPlan
+        feedbackLockedPlanKey = null
+        message = if (historyDate != null && historyDate.isBefore(today)) {
+            "Loaded recent trip. Start date moved to today (past dates are disabled)."
+        } else if (row.cachedPlan != null) {
+            "Loaded full itinerary from recent searches."
+        } else {
+            "Loaded previous trip draft."
+        }
+    }
+
+    val onFreshSearch: () -> Unit = {
+        planningJob?.cancel()
+        loading = false
+        source = "Bengaluru"
+        destination = "Mysuru"
+        startDate = LocalDate.now().toString()
+        days = 5
+        travelers = 2
+        preferredHotelStars = 3
+        pace = "Balanced"
+        selectedInterests.clear()
+        selectedInterests.addAll(listOf("Heritage", "Nature"))
+        homePlanningMode = HomePlanningMode.DirectRoute
+        optimizeWaypoints = true
+        avoidNight = true
+        viaStops.clear()
+        nextViaCity = ""
+        nextViaDays = 1
+        interestCandidates.clear()
+        selectedInterestDestination = ""
+        plan = null
+        feedbackLockedPlanKey = null
+        loadingProgress = 0f
+        loadingStage = ""
+        message = "Started a fresh search. Intermediate stops cleared."
+        activeTab = PlannerTab.Home
     }
 
     val onGenerate: () -> Unit = onGenerate@{
@@ -424,46 +710,118 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
             message = "Invalid date format. Use YYYY-MM-DD."
             return@onGenerate
         }
+        if (parsedDate.isBefore(LocalDate.now())) {
+            message = "Past dates are not allowed. Pick today or a future date."
+            return@onGenerate
+        }
+        val effectiveDestination = when (homePlanningMode) {
+            HomePlanningMode.DirectRoute -> destination.trim()
+            HomePlanningMode.InterestDriven -> selectedInterestDestination.trim()
+        }
+        if (effectiveDestination.isBlank()) {
+            message = if (homePlanningMode == HomePlanningMode.InterestDriven) {
+                "Search places and select one destination first."
+            } else {
+                "Select a destination city first."
+            }
+            return@onGenerate
+        }
+        destination = effectiveDestination
 
+        planningJob?.cancel()
         loading = true
         message = "Planning..."
         loadingProgress = 0.08f
         loadingStage = "Starting route scan"
-        scope.launch {
+        generationNonce += 1
+        val requestNonce = generationNonce
+        planningJob = scope.launch {
             try {
                 val req = TripRequest(
                     source = source.trim(),
-                    destination = destination.trim(),
+                    destination = effectiveDestination,
                     viaStops = viaStops.toList(),
                     startDate = parsedDate,
                     days = days,
+                    travelers = travelers,
+                    preferredHotelStars = preferredHotelStars.coerceIn(2, 5),
                     pace = pace,
-                    interests = (
-                        selectedInterests +
-                            customInterests.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        ).distinct().ifEmpty { listOf("Food", "Heritage") },
+                    interests = selectedInterests.toList().ifEmpty { listOf("Heritage", "Nature") },
                     optimizeWaypoints = optimizeWaypoints,
                     avoidNightDriving = avoidNight,
                 )
                 val endpoints = container.session.endpointSettings.first()
-                val generated = withContext(Dispatchers.IO) {
-                    container.plannerRepository.generatePlan(req, endpoints)
+                val (generated, loadedFromCache) = withContext(Dispatchers.IO) {
+                    val cached = container.historyRepository.cachedPlanFor(userId = userId, request = req)
+                    if (cached != null) {
+                        cached to true
+                    } else {
+                        container.plannerRepository.generatePlan(
+                            request = req,
+                            endpointSettings = endpoints,
+                            userName = user?.fullName.orEmpty(),
+                            userEmail = user?.email.orEmpty(),
+                        ) to false
+                    }
+                }
+                if (requestNonce != generationNonce) {
+                    return@launch
                 }
                 plan = generated
-                container.historyRepository.saveSearch(userId, req)
+                feedbackLockedPlanKey = null
+                container.historyRepository.saveSearch(userId, req, generated)
                 loadingProgress = 1f
                 loadingStage = "Done"
-                message = "Trip ready. Best time: ${bestTimeForCity(generated.destination.name)}."
-                tabIndex = PlannerTab.Itinerary.ordinal
+                val backendSynced = !loadedFromCache && container.plannerRepository.remoteContext.value != null
+                val adaptiveNote = when (generated.telemetry?.nextMode) {
+                    "fast" -> " Speed optimization is active for upcoming searches."
+                    "quality" -> " Quality optimization is active for upcoming searches."
+                    else -> " Adaptive balancing is active for upcoming searches."
+                }
+                message = if (loadedFromCache) {
+                    "Loaded from recent searches cache.$adaptiveNote"
+                } else if (backendSynced) {
+                    "Trip ready (backend synced).$adaptiveNote"
+                } else {
+                    "Trip ready.$adaptiveNote"
+                }
+                activeTab = PlannerTab.Itinerary
+            } catch (_: CancellationException) {
+                if (requestNonce == generationNonce) {
+                    message = "Planning cancelled."
+                }
             } catch (t: Throwable) {
                 message = "Failed to generate itinerary: ${t.message ?: "unknown error"}"
             } finally {
+                if (requestNonce != generationNonce) {
+                    return@launch
+                }
                 delay(220)
                 loading = false
                 loadingProgress = 0f
                 loadingStage = ""
+                planningJob = null
             }
         }
+    }
+
+    val onCancelPlanning: () -> Unit = {
+        generationNonce += 1
+        planningJob?.cancel()
+        planningJob = null
+        loading = false
+        loadingProgress = 0f
+        loadingStage = ""
+        message = "Planning cancelled."
+    }
+
+    LaunchedEffect(remoteTripContext?.remoteUserId) {
+        val remoteUserId = remoteTripContext?.remoteUserId ?: return@LaunchedEffect
+        runCatching { container.plannerRepository.tokenBalance(remoteUserId) }
+            .onSuccess { balance ->
+                travelCoins = balance.balance
+                premiumUntilIso = balance.premiumUntil
+            }
     }
 
     LaunchedEffect(loading) {
@@ -521,14 +879,9 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
         val useRail = maxWidth >= 860.dp
 
         Scaffold(
-            topBar = {
-                CenterAlignedTopAppBar(
-                    title = { BrandTitle(activeTab.label) },
-                )
-            },
             bottomBar = {
                 if (!useRail) {
-                    PlannerBottomBar(selected = tabIndex, onSelected = { tabIndex = it })
+                    PlannerBottomBar(selected = activeTab, onSelected = { activeTab = it })
                 }
             },
         ) { padding ->
@@ -538,7 +891,7 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
                     .padding(padding),
             ) {
                 if (useRail) {
-                    PlannerRail(selected = tabIndex, onSelected = { tabIndex = it })
+                    PlannerRail(selected = activeTab, onSelected = { activeTab = it })
                 }
                 Box(
                     modifier = Modifier
@@ -559,13 +912,14 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
                             PlannerTab.Home -> HomeScreen(
                                 source = source,
                                 destination = destination,
+                                planningMode = homePlanningMode,
+                                interestCandidates = interestCandidates,
+                                selectedInterestDestination = selectedInterestDestination,
                                 startDate = startDate,
                                 days = days,
                                 travelers = travelers,
                                 pace = pace,
                                 selectedInterests = selectedInterests,
-                                customInterests = customInterests,
-                                optimizeWaypoints = optimizeWaypoints,
                                 avoidNight = avoidNight,
                                 viaStops = viaStops,
                                 nextViaCity = nextViaCity,
@@ -573,18 +927,6 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
                                 loading = loading,
                                 message = message,
                                 history = history,
-                                bestTimeSuggestion = plan?.destination?.name?.let { bestTimeForCity(it) },
-                                onUseCurrentLocation = {
-                                    val hasPermission = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (hasPermission) {
-                                        resolveCurrentCity()
-                                    } else {
-                                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                                    }
-                                },
                                 onSource = { source = it },
                                 onDestination = { destination = it },
                                 onStartDate = { startDate = it },
@@ -592,14 +934,13 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
                                 onTravelersDelta = { delta -> travelers = (travelers + delta).coerceIn(1, 12) },
                                 onPace = { pace = it },
                                 onToggleInterest = { interest ->
-                                    if (selectedInterests.contains(interest)) {
-                                        selectedInterests.remove(interest)
-                                    } else if (selectedInterests.size < 6) {
-                                        selectedInterests.add(interest)
-                                    }
+                                    val updated = applyInterestToggle(
+                                        selected = selectedInterests.toList(),
+                                        toggled = interest,
+                                    )
+                                    selectedInterests.clear()
+                                    selectedInterests.addAll(updated.take(6))
                                 },
-                                onCustomInterests = { customInterests = it },
-                                onToggleOptimize = { optimizeWaypoints = !optimizeWaypoints },
                                 onToggleAvoidNight = { avoidNight = !avoidNight },
                                 onNextViaCity = { nextViaCity = it },
                                 onNextViaDaysDelta = { delta -> nextViaDays = (nextViaDays + delta).coerceIn(1, 14) },
@@ -612,7 +953,36 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
                                 },
                                 onRemoveVia = { idx -> viaStops.removeAt(idx) },
                                 onLoadHistory = onLoadFromHistory,
+                                onFreshSearch = onFreshSearch,
                                 onGenerate = onGenerate,
+                                onCancelPlanning = onCancelPlanning,
+                                onPlanningModeChange = {
+                                    homePlanningMode = it
+                                    interestCandidates.clear()
+                                    selectedInterestDestination = ""
+                                },
+                                onSearchInterestPlaces = {
+                                    if (selectedInterests.isEmpty()) {
+                                        message = "Pick at least one interest to search places."
+                                    } else {
+                                        val found = suggestDestinationsByInterest(
+                                            fromCity = source,
+                                            interests = selectedInterests.toList(),
+                                        )
+                                        interestCandidates.clear()
+                                        interestCandidates.addAll(found)
+                                        selectedInterestDestination = found.firstOrNull().orEmpty()
+                                        if (found.isEmpty()) {
+                                            message = "No matching places found. Try different interests."
+                                        } else {
+                                            message = "Select one destination from suggested places."
+                                        }
+                                    }
+                                },
+                                onSelectInterestDestination = {
+                                    selectedInterestDestination = it
+                                    destination = it
+                                },
                                 loadingStage = loadingStage,
                                 loadingProgress = loadingProgress,
                             )
@@ -622,17 +992,109 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
                                 loading = loading,
                                 onDownloadPdf = onDownloadPdf,
                                 onShareWhatsapp = onShareWhatsapp,
+                                onTripPaid = { key ->
+                                    if (key != null && !paidTripKeys.contains(key)) {
+                                        paidTripKeys.add(key)
+                                        message = "Trip payment marker saved."
+                                    }
+                                },
+                                isPaid = currentPlanKey != null && paidTripKeys.contains(currentPlanKey),
                             )
 
                             PlannerTab.Map -> MapScreen(plan = plan)
 
-                            PlannerTab.Profile -> ProfileScreen(
-                                user = user,
+                            PlannerTab.Booking -> ScrollableSection {
+                                val current = plan
+                                if (current == null) {
+                                    EmptyState(
+                                        title = "No booking data",
+                                        subtitle = "Generate itinerary first to access booking partners.",
+                                    )
+                                } else {
+                                    BookingSection(
+                                        plan = current,
+                                        isPaid = currentPlanKey != null && paidTripKeys.contains(currentPlanKey),
+                                        onTripPaid = { key ->
+                                            if (key != null && !paidTripKeys.contains(key)) {
+                                                paidTripKeys.add(key)
+                                                message = "Trip payment marker saved."
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+
+                            PlannerTab.Feedback -> FeedbackScreen(
+                                travelerName = user?.fullName,
+                                plan = plan,
+                                planKey = currentPlanKey,
+                                lockedPlanKey = feedbackLockedPlanKey,
                                 history = history,
-                                onLoadHistory = onLoadFromHistory,
-                                onLogout = {
+                                feedbackLog = feedbackLog,
+                                plannerRepository = container.plannerRepository,
+                                remoteContext = remoteTripContext,
+                                paidTripKeys = paidTripKeys.toSet(),
+                                onCoinsUpdated = { travelCoins = it.coerceAtLeast(0) },
+                                onLockPlanFeedback = { feedbackLockedPlanKey = it },
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    ) {
+                        IconButton(onClick = { showProfileMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                        }
+                        DropdownMenu(
+                            expanded = showProfileMenu,
+                            onDismissRequest = { showProfileMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(if (darkTheme) "Use light theme" else "Use dark theme")
+                                },
+                                onClick = {
+                                    onThemeChange(!darkTheme)
+                                    showProfileMenu = false
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Profile") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    showProfileSheet = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Logout") },
+                                onClick = {
+                                    showProfileMenu = false
                                     scope.launch { container.authRepository.logout() }
                                 },
+                            )
+                            DropdownMenuItem(
+                                enabled = false,
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            user?.fullName?.ifBlank { "Traveler" } ?: "Traveler",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            user?.email?.ifBlank { "No email" } ?: "No email",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            "Tokens: $travelCoins • $proStatus",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                },
+                                onClick = {},
                             )
                         }
                     }
@@ -640,34 +1102,62 @@ private fun PlannerShell(container: AppContainer, userId: Long) {
             }
         }
     }
-}
-
-@Composable
-private fun PlannerBottomBar(selected: Int, onSelected: (Int) -> Unit) {
-    NavigationBar {
-        PlannerTab.entries.forEachIndexed { index, tab ->
-            NavigationBarItem(
-                selected = index == selected,
-                onClick = { onSelected(index) },
-                icon = { PlannerTabIcon(tab = tab, selected = index == selected) },
-                label = { Text(tab.label) },
+    if (showProfileSheet) {
+        ModalBottomSheet(onDismissRequest = { showProfileSheet = false }) {
+            ProfileScreen(
+                user = user,
+                tokenBalance = travelCoins,
+                isProUser = isProUser,
+                proStatus = proStatus,
+                premiumUntilIso = premiumUntilIso,
+                onSaveProfile = { fullName, age, phone ->
+                    scope.launch {
+                        val result = container.authRepository.updateProfile(
+                            userId = userId,
+                            fullName = fullName,
+                            age = age,
+                            phoneNumber = phone,
+                        )
+                        message = result.message
+                        if (result.success) {
+                            profileRefreshNonce += 1
+                        }
+                    }
+                },
+                onLogout = {
+                    scope.launch { container.authRepository.logout() }
+                },
             )
         }
     }
 }
 
 @Composable
-private fun PlannerRail(selected: Int, onSelected: (Int) -> Unit) {
+private fun PlannerBottomBar(selected: PlannerTab, onSelected: (PlannerTab) -> Unit) {
+    NavigationBar {
+        MainPlannerTabs.forEach { tab ->
+            NavigationBarItem(
+                selected = tab == selected,
+                onClick = { onSelected(tab) },
+                icon = { PlannerTabIcon(tab = tab, selected = tab == selected) },
+                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlannerRail(selected: PlannerTab, onSelected: (PlannerTab) -> Unit) {
     NavigationRail(
         modifier = Modifier.fillMaxHeight(),
     ) {
         Spacer(Modifier.height(8.dp))
-        PlannerTab.entries.forEachIndexed { index, tab ->
+        MainPlannerTabs.forEach { tab ->
             NavigationRailItem(
-                selected = index == selected,
-                onClick = { onSelected(index) },
-                icon = { PlannerTabIcon(tab = tab, selected = index == selected) },
-                label = { Text(tab.label) },
+                selected = tab == selected,
+                onClick = { onSelected(tab) },
+                icon = { PlannerTabIcon(tab = tab, selected = tab == selected) },
+                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
             )
         }
     }
@@ -680,7 +1170,8 @@ private fun PlannerTabIcon(tab: PlannerTab, selected: Boolean) {
         PlannerTab.Home -> Icons.Filled.Home
         PlannerTab.Itinerary -> Icons.Filled.TravelExplore
         PlannerTab.Map -> Icons.Filled.Map
-        PlannerTab.Profile -> Icons.Filled.Person
+        PlannerTab.Booking -> Icons.Filled.DirectionsCar
+        PlannerTab.Feedback -> Icons.Filled.Event
     }
     Icon(
         imageVector = icon,
@@ -693,13 +1184,14 @@ private fun PlannerTabIcon(tab: PlannerTab, selected: Boolean) {
 private fun HomeScreen(
     source: String,
     destination: String,
+    planningMode: HomePlanningMode,
+    interestCandidates: List<String>,
+    selectedInterestDestination: String,
     startDate: String,
     days: Int,
     travelers: Int,
     pace: String,
     selectedInterests: List<String>,
-    customInterests: String,
-    optimizeWaypoints: Boolean,
     avoidNight: Boolean,
     viaStops: List<ViaStop>,
     nextViaCity: String,
@@ -707,8 +1199,6 @@ private fun HomeScreen(
     loading: Boolean,
     message: String,
     history: List<SearchHistoryItem>,
-    bestTimeSuggestion: String?,
-    onUseCurrentLocation: () -> Unit,
     onSource: (String) -> Unit,
     onDestination: (String) -> Unit,
     onStartDate: (String) -> Unit,
@@ -716,252 +1206,330 @@ private fun HomeScreen(
     onTravelersDelta: (Int) -> Unit,
     onPace: (String) -> Unit,
     onToggleInterest: (String) -> Unit,
-    onCustomInterests: (String) -> Unit,
-    onToggleOptimize: () -> Unit,
     onToggleAvoidNight: () -> Unit,
     onNextViaCity: (String) -> Unit,
     onNextViaDaysDelta: (Int) -> Unit,
     onAddVia: () -> Unit,
     onRemoveVia: (Int) -> Unit,
     onLoadHistory: (SearchHistoryItem) -> Unit,
+    onFreshSearch: () -> Unit,
     onGenerate: () -> Unit,
+    onCancelPlanning: () -> Unit,
+    onPlanningModeChange: (HomePlanningMode) -> Unit,
+    onSearchInterestPlaces: () -> Unit,
+    onSelectInterestDestination: (String) -> Unit,
     loadingStage: String,
     loadingProgress: Float,
 ) {
-    var showStopsEditor by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
+    val compactLayout = LocalConfiguration.current.screenWidthDp < 420
+    val tinyLayout = LocalConfiguration.current.screenWidthDp < 360
+    val fieldSpacing = if (tinyLayout) 6.dp else 8.dp
+    val effectiveDestinationView = if (planningMode == HomePlanningMode.InterestDriven) {
+        selectedInterestDestination
+    } else {
+        destination
+    }
+    val distinctHistory = remember(history) {
+        history
+            .distinctBy { row ->
+                "${row.source.trim().lowercase(Locale.US)}|${row.destination.trim().lowercase(Locale.US)}"
+            }
+            .take(5)
+    }
+    Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
-            HeroCard()
-        }
-
-        item {
-            SuggestedRoutes(
-                onPick = { from, to ->
-                    onSource(from)
-                    onDestination(to)
-                },
-            )
-        }
-
-        if (!bestTimeSuggestion.isNullOrBlank()) {
+        HeroCard()
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                    Text(
-                        text = "Best season suggestion: $bestTimeSuggestion",
-                        modifier = Modifier.padding(12.dp),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing),
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 ) {
-                    Text("Search", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    CityAutoCompleteField(
-                        value = source,
-                        onValueChange = onSource,
-                        label = "From",
-                    )
-                    TextButton(onClick = onUseCurrentLocation) {
-                        Text("Use my current location")
-                    }
-                    CityAutoCompleteField(
-                        value = destination,
-                        onValueChange = onDestination,
-                        label = "To",
-                        blocked = setOf(source.trim()),
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing), modifier = Modifier.fillMaxWidth()) {
-                        TravelDateField(
-                            value = startDate,
-                            onValueChange = onStartDate,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing), modifier = Modifier.fillMaxWidth()) {
-                        CounterStepper(
-                            label = "Days",
-                            value = days,
-                            modifier = Modifier.weight(1f),
-                            onMinus = { onDaysDelta(-1) },
-                            onPlus = { onDaysDelta(1) },
-                        )
-                        CounterStepper(
-                            label = "People",
-                            value = travelers,
-                            modifier = Modifier.weight(1f),
-                            onMinus = { onTravelersDelta(-1) },
-                            onPlus = { onTravelersDelta(1) },
-                        )
-                    }
-
-                    PaceDropdown(pace = pace, onPace = onPace)
-                    Text("Interests", fontWeight = FontWeight.SemiBold)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(InterestSuggestions) { interest ->
-                            ToggleChip(
-                                label = interest,
-                                active = selectedInterests.contains(interest),
-                                onToggle = { onToggleInterest(interest) },
-                            )
-                        }
-                    }
-                    OutlinedTextField(
-                        value = customInterests,
-                        onValueChange = onCustomInterests,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("More interests (comma separated)") },
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing)) {
-                        ToggleChip("Smart route", optimizeWaypoints, onToggleOptimize)
-                        ToggleChip("No night drive", avoidNight, onToggleAvoidNight)
-                    }
-                }
-            }
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(fieldSpacing),
                     ) {
-                        Text("Intermediate stops", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { showStopsEditor = !showStopsEditor }) {
-                            Text(if (showStopsEditor) "Hide" else "Edit")
-                        }
-                    }
-
-                    if (viaStops.isEmpty()) {
-                        Text("No stops yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        viaStops.forEachIndexed { index, stop ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f), RoundedCornerShape(14.dp))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("${index + 1}. ${stop.city} • ${stop.days}d")
-                                TextButton(onClick = { onRemoveVia(index) }) { Text("Remove") }
-                            }
-                        }
-                    }
-
-                    AnimatedVisibility(showStopsEditor) {
-                        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing)) {
-                            CityAutoCompleteField(
-                                value = nextViaCity,
-                                onValueChange = onNextViaCity,
-                                label = "Intermediate city",
-                                blocked = (viaStops.map { it.city } + source + destination).toSet(),
+                        Text("Search", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ToggleChip(
+                                label = "Direct route",
+                                active = planningMode == HomePlanningMode.DirectRoute,
+                                onToggle = { onPlanningModeChange(HomePlanningMode.DirectRoute) },
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing), modifier = Modifier.fillMaxWidth()) {
+                            ToggleChip(
+                                label = "Interest based",
+                                active = planningMode == HomePlanningMode.InterestDriven,
+                                onToggle = { onPlanningModeChange(HomePlanningMode.InterestDriven) },
+                            )
+                        }
+                        if (planningMode == HomePlanningMode.DirectRoute) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(fieldSpacing),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    CityAutoCompleteField(
+                                        value = source,
+                                        onValueChange = onSource,
+                                        label = "From",
+                                        dense = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                Box(modifier = Modifier.weight(1f)) {
+                                    CityAutoCompleteField(
+                                        value = destination,
+                                        onValueChange = onDestination,
+                                        label = "To",
+                                        blocked = setOf(source.trim()),
+                                        dense = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                            PaceDropdown(
+                                pace = pace,
+                                onPace = onPace,
+                                dense = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
+                                Box(modifier = Modifier.weight(0.58f)) {
+                                    CityAutoCompleteField(
+                                        value = nextViaCity,
+                                        onValueChange = onNextViaCity,
+                                        label = "Add stop",
+                                        blocked = (viaStops.map { it.city } + source + destination).toSet(),
+                                        dense = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                                 CounterStepper(
-                                    label = "Stay days",
+                                    label = "Stop days",
                                     value = nextViaDays,
-                                    modifier = Modifier.weight(1f),
+                                    compact = true,
+                                    modifier = Modifier.weight(0.42f),
                                     onMinus = { onNextViaDaysDelta(-1) },
                                     onPlus = { onNextViaDaysDelta(1) },
                                 )
+                            }
+                            Text("Intermediate stops", fontWeight = FontWeight.SemiBold)
+                            val routeFlow = buildString {
+                                append(source.ifBlank { "A" })
+                                viaStops.forEach { stop -> append(" -> ${stop.city}") }
+                                append(" -> ${destination.ifBlank { "B" }}")
+                            }
+                            Text("Route: $routeFlow", style = MaterialTheme.typography.bodySmall)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(fieldSpacing),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 Button(
                                     onClick = onAddVia,
-                                    modifier = Modifier.align(Alignment.CenterVertically),
-                                ) { Text("Add") }
+                                    modifier = Modifier.weight(1f),
+                                ) { Text("Add", maxLines = 1) }
+                                OutlinedButton(
+                                    onClick = { if (viaStops.isNotEmpty()) onRemoveVia(viaStops.lastIndex) },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = viaStops.isNotEmpty(),
+                                ) { Text("Remove", maxLines = 1) }
                             }
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            Button(
-                onClick = onGenerate,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
-            ) {
-                Text(if (loading) "Planning..." else "Plan with AI")
-            }
-            if (loading) {
-                Spacer(Modifier.height(10.dp))
-                Text(loadingStage.ifBlank { "Planning your trip..." }, fontWeight = FontWeight.SemiBold)
-                LinearProgressIndicator(
-                    progress = { loadingProgress.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(10.dp)),
-                )
-            }
-            if (message.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(message, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing),
-                ) {
-                    Text("Recent searches", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (history.isEmpty()) {
-                        Text("No previous searches yet.")
-                    } else {
-                        history.forEach { row ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
-                                    .clickable { onLoadHistory(row) }
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("${row.source} -> ${row.destination}", fontWeight = FontWeight.SemiBold)
-                                    Text("Start: ${row.startDateIso} • ${row.days} day(s)")
+                        } else {
+                            CityAutoCompleteField(
+                                value = source,
+                                onValueChange = onSource,
+                                label = "From",
+                                dense = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            PaceDropdown(
+                                pace = pace,
+                                onPace = onPace,
+                                dense = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text("Interests", fontWeight = FontWeight.SemiBold)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(InterestSuggestions) { interest ->
+                                    ToggleChip(
+                                        label = interest,
+                                        active = selectedInterests.contains(interest),
+                                        onToggle = { onToggleInterest(interest) },
+                                    )
                                 }
-                                Text("Use", color = MaterialTheme.colorScheme.primary)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                ToggleChip(label = "No night drive", active = avoidNight, onToggle = onToggleAvoidNight)
+                            }
+                            Button(
+                                onClick = onSearchInterestPlaces,
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !loading,
+                            ) {
+                                Text("Search places")
+                            }
+                            if (interestCandidates.isNotEmpty()) {
+                                Text("Select destination", fontWeight = FontWeight.SemiBold)
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(interestCandidates) { place ->
+                                        ToggleChip(
+                                            label = place,
+                                            active = selectedInterestDestination.equals(place, ignoreCase = true),
+                                            onToggle = { onSelectInterestDestination(place) },
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "Chosen: ${effectiveDestinationView.ifBlank { "None" }}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
+                            TravelDateField(
+                                value = startDate,
+                                onValueChange = onStartDate,
+                                dense = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
+                            CounterStepper(
+                                label = "Days",
+                                value = days,
+                                compact = true,
+                                modifier = Modifier.weight(1f),
+                                onMinus = { onDaysDelta(-1) },
+                                onPlus = { onDaysDelta(1) },
+                            )
+                            CounterStepper(
+                                label = "People",
+                                value = travelers,
+                                compact = true,
+                                modifier = Modifier.weight(1f),
+                                onMinus = { onTravelersDelta(-1) },
+                                onPlus = { onTravelersDelta(1) },
+                            )
+                        }
+                        if (planningMode == HomePlanningMode.DirectRoute) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing)) {
+                                ToggleChip(label = "No night drive", active = avoidNight, onToggle = onToggleAvoidNight)
                             }
                         }
                     }
                 }
             }
-        }
 
-        item { CopyrightNotice() }
+            item {
+                if (compactLayout) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(fieldSpacing),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        OutlinedButton(
+                            onClick = onFreshSearch,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loading,
+                        ) {
+                            Text("Fresh search")
+                        }
+                        Button(
+                            onClick = onGenerate,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loading,
+                        ) {
+                            Text(if (loading) "Planning..." else "Build itinerary")
+                        }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = onFreshSearch,
+                            modifier = Modifier.weight(1f),
+                            enabled = !loading,
+                        ) {
+                            Text("Fresh search")
+                        }
+                        Button(
+                            onClick = onGenerate,
+                            modifier = Modifier.weight(1f),
+                            enabled = !loading,
+                        ) {
+                            Text(if (loading) "Planning..." else "Build itinerary")
+                        }
+                    }
+                }
+                Text(
+                    "Fresh search clears route, dates and intermediate cities for a clean plan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (loading) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onCancelPlanning, modifier = Modifier.fillMaxWidth()) {
+                        Text("Cancel planning")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(loadingStage.ifBlank { "Planning your trip..." }, fontWeight = FontWeight.SemiBold)
+                    LinearProgressIndicator(
+                        progress = { loadingProgress.coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                    )
+                }
+                if (message.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(message, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing),
+                    ) {
+                        Text("Recent searches", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        if (distinctHistory.isEmpty()) {
+                            Text("No previous searches yet.")
+                        } else {
+                            distinctHistory.forEach { row ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                                        .clickable { onLoadHistory(row) }
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${row.source} -> ${row.destination}", fontWeight = FontWeight.SemiBold)
+                                        Text("Start: ${row.startDateIso} • ${row.days} day(s)")
+                                    }
+                                    Text("Use", color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { CopyrightNotice() }
+        }
     }
 }
 
@@ -971,9 +1539,27 @@ private fun ItineraryScreen(
     loading: Boolean,
     onDownloadPdf: () -> Unit,
     onShareWhatsapp: () -> Unit,
+    onTripPaid: (String?) -> Unit,
+    isPaid: Boolean,
 ) {
     if (loading && plan == null) {
-        LoadingSkeleton()
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Text(
+                    text = "Planning in progress. Please wait for completion.",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            LoadingSkeleton()
+        }
         return
     }
     if (plan == null) {
@@ -983,37 +1569,197 @@ private fun ItineraryScreen(
         )
         return
     }
+    val context = LocalContext.current
+    val compactLayout = LocalConfiguration.current.screenWidthDp < 420
+    val tripKey = planPlanKey(plan)
+    var paymentStatus by rememberSaveable(plan.summary.routeOverview) { mutableStateOf("") }
+    var expandedSection by rememberSaveable(plan.summary.routeOverview) { mutableStateOf("summary") }
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val labels = listOf("Travel Plan", "Excursion", "Stops", "Inspire", "Booking")
+    fun toggleSection(section: String) {
+        expandedSection = if (expandedSection == section) "" else section
+    }
 
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = onDownloadPdf, modifier = Modifier.weight(1f)) { Text("Download PDF") }
-            OutlinedButton(onClick = onShareWhatsapp, modifier = Modifier.weight(1f)) { Text("Send on WhatsApp") }
-        }
-        TabRow(selectedTabIndex = tab) {
-            labels.forEachIndexed { idx, label ->
-                Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label) })
+        if (loading) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Text(
+                    text = "Planning in progress. Please wait for completion.",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            when (tab) {
-                0 -> ScrollableSection { OverviewSection(plan) }
-                1 -> DayPlansSection(plan)
-                2 -> ScrollableSection { ServicesSection(plan) }
-                3 -> ScrollableSection { InspirationSection(plan) }
-                else -> ScrollableSection { BookingSection() }
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onDownloadPdf, modifier = Modifier.weight(1f)) {
+                Text("Download PDF", maxLines = 1)
+            }
+            OutlinedButton(onClick = onShareWhatsapp, modifier = Modifier.weight(1f)) {
+                Text("Whatsapp", maxLines = 1)
+            }
+        }
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Event, contentDescription = "Best season", tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    "Best season suggestion: ${bestTimeForCity(plan.destination.name)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        if (!isPaid) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Unlock full itinerary", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Complete payment to unlock Excursion and trip feedback questions.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (compactLayout) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val started = openUpiPaymentIntent(
+                                        context = context,
+                                        upiId = "tararumpum@upi",
+                                        payeeName = "TaraRumPum",
+                                        amountInr = 49.0,
+                                        note = "Trip pass ${plan.summary.routeOverview}",
+                                    )
+                                    paymentStatus = if (started) {
+                                        "UPI app opened. Complete payment and tap Payment done."
+                                    } else {
+                                        "No UPI app found on this device."
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Payment link") }
+                            Button(
+                                onClick = {
+                                    onTripPaid(tripKey)
+                                    paymentStatus = "Payment marked done. Excursion unlocked."
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Payment done") }
+                        }
+                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val started = openUpiPaymentIntent(
+                                        context = context,
+                                        upiId = "tararumpum@upi",
+                                        payeeName = "TaraRumPum",
+                                        amountInr = 49.0,
+                                        note = "Trip pass ${plan.summary.routeOverview}",
+                                    )
+                                    paymentStatus = if (started) {
+                                        "UPI app opened. Complete payment and tap Payment done."
+                                    } else {
+                                        "No UPI app found on this device."
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Payment link") }
+                            Button(
+                                onClick = {
+                                    onTripPaid(tripKey)
+                                    paymentStatus = "Payment marked done. Excursion unlocked."
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Payment done") }
+                        }
+                    }
+                    if (paymentStatus.isNotBlank()) {
+                        Text(paymentStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        } else {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                Text(
+                    "Payment confirmed. Full itinerary unlocked.",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        ScrollableSection {
+            CollapsibleSectionCard(
+                title = "Travel summary",
+                icon = Icons.Filled.Event,
+                expanded = expandedSection == "summary",
+                onToggle = { toggleSection("summary") },
+            ) {
+                TravelSummarySection(plan = plan)
+            }
+            CollapsibleSectionCard(
+                title = "Travel itinerary",
+                icon = Icons.Filled.TravelExplore,
+                expanded = expandedSection == "itinerary",
+                onToggle = { toggleSection("itinerary") },
+            ) {
+                OverviewSection(plan = plan, includeRecommendation = false)
+            }
+            if (isPaid) {
+                CollapsibleSectionCard(
+                    title = "Excursion",
+                    icon = Icons.Filled.Event,
+                    expanded = expandedSection == "excursion",
+                    onToggle = { toggleSection("excursion") },
+                ) {
+                    DayPlansSection(plan = plan, includeRecommended = true)
+                }
+            }
+            CollapsibleSectionCard(
+                title = "Inspiration",
+                icon = Icons.Filled.Map,
+                expanded = expandedSection == "inspiration",
+                onToggle = { toggleSection("inspiration") },
+            ) {
+                InspirationSection(plan)
             }
         }
         CopyrightNotice()
+    }
+}
+
+@Composable
+private fun CompactIconTabLabel(label: String, icon: ImageVector) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1029,6 +1775,48 @@ private fun ScrollableSection(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+@Composable
+private fun CollapsibleSectionCard(
+    title: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggle() },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Text(title, fontWeight = FontWeight.SemiBold)
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.Remove else Icons.Filled.Add,
+                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            AnimatedVisibility(expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MapScreen(plan: ItineraryPlan?) {
@@ -1040,15 +1828,111 @@ private fun MapScreen(plan: ItineraryPlan?) {
         return
     }
     val context = LocalContext.current
+    val compactLayout = LocalConfiguration.current.screenWidthDp < 420
     var showStops by remember { mutableStateOf(false) }
-    LazyColumn(
+    var navigationHint by remember { mutableStateOf("") }
+    val routeWindowMinutes = remember(plan.summary.roadTimeHr) {
+        (plan.summary.roadTimeHr * 60.0).toInt().coerceAtLeast(70)
+    }
+    val routeRestaurants = remember(plan.summary.routeOverview, routeWindowMinutes) {
+        onRoutePois(curatedPois(plan.restaurants), routeWindowMinutes)
+    }
+    val routeHospitals = remember(plan.summary.routeOverview, routeWindowMinutes) {
+        onRoutePois(curatedPois(plan.hospitals), routeWindowMinutes)
+    }
+    val routeRepairs = remember(plan.summary.routeOverview, routeWindowMinutes) {
+        onRoutePois(curatedPois(plan.repairShops), routeWindowMinutes)
+    }
+    val routeFuel = remember(plan.summary.routeOverview, routeWindowMinutes) {
+        onRoutePois(curatedPois(plan.fuelStations), routeWindowMinutes)
+    }
+    val routeHotels = remember(plan.summary.routeOverview, routeWindowMinutes) {
+        onRoutePois(curatedPois(plan.hotels), routeWindowMinutes)
+    }
+    val routeAssist = remember(plan.summary.routeOverview, routeWindowMinutes) {
+        buildRouteAssistantEntries(
+            restaurants = routeRestaurants,
+            hospitals = routeHospitals,
+            repairs = routeRepairs,
+            fuels = routeFuel,
+        )
+    }
+    val locationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+    fun startSmartNavigation() {
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasPermission) {
+            navigationHint = openGoogleMapsNavigation(context, plan)
+            return
+        }
+        locationClient.lastLocation
+            .addOnSuccessListener { location ->
+                navigationHint = openGoogleMapsNavigation(
+                    context = context,
+                    plan = plan,
+                    currentLat = location?.latitude,
+                    currentLon = location?.longitude,
+                )
+            }
+            .addOnFailureListener {
+                navigationHint = openGoogleMapsNavigation(context, plan)
+            }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            startSmartNavigation()
+        } else {
+            navigationHint = "Location permission denied. Using trip source as navigation origin."
+            openGoogleMapsNavigation(context, plan)
+        }
+    }
+    Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
+        if (compactLayout) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Button(
+                    onClick = {
+                        val hasPermission = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (hasPermission) {
+                            startSmartNavigation()
+                        } else {
+                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Start navigation")
+                }
+                OutlinedButton(onClick = { showStops = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Show stops")
+                }
+            }
+        } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
-                    onClick = { openGoogleMapsNavigation(context, plan, preferCurrentLocation = true) },
+                    onClick = {
+                        val hasPermission = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (hasPermission) {
+                            startSmartNavigation()
+                        } else {
+                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                 ) {
                     Text("Start navigation")
@@ -1058,7 +1942,13 @@ private fun MapScreen(plan: ItineraryPlan?) {
                 }
             }
         }
-        item {
+        val scroll = rememberScrollState()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${plan.source.name} -> ${plan.destination.name}", fontWeight = FontWeight.SemiBold)
@@ -1066,26 +1956,110 @@ private fun MapScreen(plan: ItineraryPlan?) {
                     Text("Tap markers for source, destination and stop details.")
                 }
             }
+            if (routeAssist.isNotEmpty()) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("Route assistant", fontWeight = FontWeight.SemiBold)
+                        routeAssist.forEach { entry ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(entry.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                if (entry.phone != null) {
+                                    Text(
+                                        entry.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.clickable { openDialer(context, entry.phone) },
+                                    )
+                                } else {
+                                    Text(entry.subtitle, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        Text(
+                            "Use Show stops for all alternatives and marker-level details.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            NativeMapSection(
+                plan = plan,
+                restaurants = routeRestaurants,
+                hospitals = routeHospitals,
+                repairs = routeRepairs,
+                fuel = routeFuel,
+                hotels = routeHotels,
+            )
+            if (navigationHint.isNotBlank()) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                    Text(
+                        text = navigationHint,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Legend()
+            CopyrightNotice()
         }
-        item { NativeMapSection(plan) }
-        item { CopyrightNotice() }
     }
 
     if (showStops) {
         ModalBottomSheet(onDismissRequest = { showStops = false }) {
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Stops", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                CompactPoiList("Food", plan.restaurants)
-                CompactPoiList("Hospitals", plan.hospitals)
-                CompactPoiList("Repair", plan.repairShops)
-                CompactPoiList("Fuel", plan.fuelStations)
-                CompactPoiList("Hotels", plan.hotels)
-                Spacer(Modifier.height(6.dp))
+                item {
+                    Text("Stops", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                item {
+                    StopsCategoryCard(
+                        title = "Restaurants",
+                        icon = Icons.Filled.TravelExplore,
+                        items = routeRestaurants,
+                        includePhone = false,
+                    )
+                }
+                item {
+                    StopsCategoryCard(
+                        title = "Hospitals",
+                        icon = Icons.Filled.Event,
+                        items = routeHospitals,
+                        includePhone = true,
+                    )
+                }
+                item {
+                    StopsCategoryCard(
+                        title = "Repair shops",
+                        icon = Icons.Filled.DirectionsCar,
+                        items = routeRepairs,
+                        includePhone = false,
+                    )
+                }
+                item {
+                    StopsCategoryCard(
+                        title = "Fuel stations",
+                        icon = Icons.Filled.Map,
+                        items = routeFuel,
+                        includePhone = false,
+                    )
+                }
+                item {
+                    StopsCategoryCard(
+                        title = "Hotels",
+                        icon = Icons.Filled.Home,
+                        items = routeHotels,
+                        includePhone = true,
+                    )
+                }
+                item { Spacer(Modifier.height(6.dp)) }
             }
         }
     }
@@ -1094,10 +2068,16 @@ private fun MapScreen(plan: ItineraryPlan?) {
 @Composable
 private fun ProfileScreen(
     user: AuthUser?,
-    history: List<SearchHistoryItem>,
-    onLoadHistory: (SearchHistoryItem) -> Unit,
+    tokenBalance: Int,
+    isProUser: Boolean,
+    proStatus: String,
+    premiumUntilIso: String?,
+    onSaveProfile: (String, Int?, String) -> Unit,
     onLogout: () -> Unit,
 ) {
+    var fullName by rememberSaveable(user?.id) { mutableStateOf(user?.fullName.orEmpty()) }
+    var ageText by rememberSaveable(user?.id) { mutableStateOf(user?.age?.toString().orEmpty()) }
+    var phoneText by rememberSaveable(user?.id) { mutableStateOf(user?.phoneNumber.orEmpty()) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1112,9 +2092,48 @@ private fun ProfileScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(user?.fullName ?: "Traveler", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(user?.fullName ?: "Traveler", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Card(
+                                shape = RoundedCornerShape(999.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isProUser) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                ),
+                            ) {
+                                Text(
+                                    text = proStatus,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                        Card(
+                            shape = RoundedCornerShape(999.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        ) {
+                            Text(
+                                text = "Total tokens: $tokenBalance",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
                     Text(user?.email ?: "")
-                    Text("Tap a trip to reload.")
+                    Text("Sign-in: ${user?.authProvider?.replaceFirstChar { it.uppercaseChar() } ?: "Email"}")
+                    if (!premiumUntilIso.isNullOrBlank()) {
+                        Text(
+                            "Premium until: ${premiumUntilIso.take(10)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
                 }
             }
         }
@@ -1128,28 +2147,54 @@ private fun ProfileScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing),
                 ) {
-                    Text("Recent searches", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (history.isEmpty()) {
-                        Text("No search history available.")
-                    } else {
-                        history.forEach { row ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f))
-                                    .clickable { onLoadHistory(row) }
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("${row.source} -> ${row.destination}", fontWeight = FontWeight.SemiBold)
-                                    Text("${row.startDateIso} • ${row.days} day(s)")
-                                }
-                                Text("Load", color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
+                    Text("Profile details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = fullName,
+                        onValueChange = { fullName = it.take(80) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Name") },
+                    )
+                    OutlinedTextField(
+                        value = ageText,
+                        onValueChange = { ageText = it.filter { ch -> ch.isDigit() }.take(3) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Age") },
+                    )
+                    OutlinedTextField(
+                        value = user?.email.orEmpty(),
+                        onValueChange = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        readOnly = true,
+                        label = { Text("Email ID") },
+                    )
+                    OutlinedTextField(
+                        value = phoneText,
+                        onValueChange = { phoneText = it.take(20) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Phone number") },
+                    )
+                    Button(onClick = { onSaveProfile(fullName, ageText.toIntOrNull(), phoneText) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Save profile")
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Suggested profile add-ons", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("• Emergency contacts")
+                    Text("• Saved co-travelers")
+                    Text("• Medical preferences")
+                    Text("• Preferred meal types")
+                    Text("• Vehicle/license details")
                 }
             }
         }
@@ -1164,40 +2209,611 @@ private fun ProfileScreen(
 }
 
 @Composable
-private fun BookingSection() {
+private fun BookingSection(
+    plan: ItineraryPlan,
+    isPaid: Boolean,
+    onTripPaid: (String?) -> Unit,
+) {
     val context = LocalContext.current
-    val partners = listOf(
-        "IRCTC Trains" to "https://www.irctc.co.in/",
-        "MakeMyTrip" to "https://www.makemytrip.com/",
-        "Goibibo" to "https://www.goibibo.com/",
-        "Booking.com Hotels" to "https://www.booking.com/",
-        "Yatra" to "https://www.yatra.com/",
-    )
+    val openPartnerUrl: (String) -> Unit = { url ->
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+    var upiStatus by rememberSaveable(plan.summary.routeOverview) { mutableStateOf("") }
+    val tripKey = planPlanKey(plan)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Travel partners", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        partners.forEach { (label, url) ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        context.startActivity(intent)
-                    },
-                shape = RoundedCornerShape(14.dp),
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Text("Trip payment (UPI)", fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (isPaid) {
+                        "Payment marker available for this trip."
+                    } else {
+                        "Paying trip pass can be used as one strong travel-completion signal."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            val started = openUpiPaymentIntent(
+                                context = context,
+                                upiId = "tararumpum@upi",
+                                payeeName = "TaraRumPum",
+                                amountInr = 49.0,
+                                note = "Trip pass ${plan.summary.routeOverview}",
+                            )
+                            upiStatus = if (started) {
+                                "UPI app opened. Complete payment and mark confirmation."
+                            } else {
+                                "No UPI app found on device."
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Pay via UPI") }
+                    Button(
+                        onClick = {
+                            onTripPaid(tripKey)
+                            upiStatus = "Payment marked for this itinerary."
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Mark paid") }
+                }
+                if (upiStatus.isNotBlank()) {
+                    Text(upiStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        Text("Book by transport mode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        BookingPartnerGroup(
+            title = "Car / Road trip",
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.DirectionsCar,
+                    contentDescription = "Car booking",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            partners = listOf(
+                "Savaari Intercity" to "https://www.savaari.com/",
+                "Zoomcar Self-drive" to "https://www.zoomcar.com/",
+                "Avis India" to "https://www.avis.co.in/",
+            ),
+            onOpen = openPartnerUrl,
+        )
+        BookingPartnerGroup(
+            title = "Train",
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Train,
+                    contentDescription = "Train booking",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            partners = listOf(
+                "IRCTC" to "https://www.irctc.co.in/",
+                "ConfirmTkt" to "https://www.confirmtkt.com/",
+                "RailYatri" to "https://www.railyatri.in/",
+            ),
+            onOpen = openPartnerUrl,
+        )
+        BookingPartnerGroup(
+            title = "Flight",
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.FlightTakeoff,
+                    contentDescription = "Flight booking",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            partners = listOf(
+                "MakeMyTrip Flights" to "https://www.makemytrip.com/flights/",
+                "ixigo Flights" to "https://www.ixigo.com/flights",
+                "Cleartrip" to "https://www.cleartrip.com/flights",
+            ),
+            onOpen = openPartnerUrl,
+        )
+        BookingPartnerGroup(
+            title = "Bus",
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.TravelExplore,
+                    contentDescription = "Bus booking",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            partners = listOf(
+                "RedBus" to "https://www.redbus.in/",
+                "AbhiBus" to "https://www.abhibus.com/",
+                "Goibibo Bus" to "https://www.goibibo.com/bus/",
+            ),
+            onOpen = openPartnerUrl,
+        )
+        BookingPartnerGroup(
+            title = "Hotels",
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Home,
+                    contentDescription = "Hotel booking",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            partners = listOf(
+                "Booking.com" to "https://www.booking.com/",
+                "MakeMyTrip Hotels" to "https://www.makemytrip.com/hotels/",
+                "Goibibo Hotels" to "https://www.goibibo.com/hotels/",
+            ),
+            onOpen = openPartnerUrl,
+        )
+    }
+}
+
+@Composable
+private fun BookingPartnerGroup(
+    title: String,
+    icon: @Composable () -> Unit,
+    partners: List<Pair<String, String>>,
+    onOpen: (String) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                icon()
+                Text(title, fontWeight = FontWeight.SemiBold)
+            }
+            partners.forEach { (label, url) ->
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onOpen(url) }
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, fontWeight = FontWeight.SemiBold)
+                    Text(label, style = MaterialTheme.typography.bodyMedium)
                     Text("Open", color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FeedbackTripSelector(
+    options: List<FeedbackTripChoice>,
+    selectedKey: String,
+    onSelected: (String) -> Unit,
+) {
+    if (options.isEmpty()) return
+    var expanded by remember { mutableStateOf(false) }
+    val selected = options.firstOrNull { it.key == selectedKey } ?: options.first()
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
+        OutlinedTextField(
+            value = selected.label,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Trip to review") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(),
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        onSelected(option.key)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedbackScreen(
+    travelerName: String?,
+    plan: ItineraryPlan?,
+    planKey: String?,
+    lockedPlanKey: String?,
+    history: List<SearchHistoryItem>,
+    feedbackLog: MutableList<FeedbackEntry>,
+    plannerRepository: PlannerRepository,
+    remoteContext: RemoteTripContext?,
+    paidTripKeys: Set<String>,
+    onCoinsUpdated: (Int) -> Unit,
+    onLockPlanFeedback: (String?) -> Unit,
+) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val currentPlanKey = planKey ?: "no-plan"
+    val selectedTripOptions = remember(currentPlanKey, history) {
+        buildFeedbackTripChoices(currentPlanKey = currentPlanKey, history = history)
+    }
+    var selectedTripKey by rememberSaveable(currentPlanKey) {
+        mutableStateOf(selectedTripOptions.firstOrNull()?.key ?: currentPlanKey)
+    }
+    LaunchedEffect(selectedTripOptions) {
+        if (selectedTripOptions.none { it.key == selectedTripKey }) {
+            selectedTripKey = selectedTripOptions.firstOrNull()?.key ?: "no-plan"
+        }
+    }
+    val selectedHistory = selectedTripOptions.firstOrNull { it.key == selectedTripKey }?.history
+    val selectedPlan = if (selectedTripKey == currentPlanKey) plan else null
+    val paidSelectedTrip = paidTripKeys.contains(selectedTripKey)
+    val isLocked = lockedPlanKey == selectedTripKey && selectedTripKey != "no-plan"
+    val questions = remember(selectedTripKey, selectedPlan, selectedHistory, paidSelectedTrip) {
+        if (paidSelectedTrip) {
+            buildDynamicFeedbackQuestions(selectedPlan, selectedHistory)
+        } else {
+            emptyList()
+        }
+    }
+    val ratings = remember(selectedTripKey) {
+        mutableStateMapOf<String, Int>().apply {
+            questions.forEach { put(it.id, 4) }
+        }
+    }
+    var recommend by rememberSaveable { mutableStateOf(true) }
+    var comments by rememberSaveable(selectedTripKey) { mutableStateOf("") }
+    var formMessage by rememberSaveable { mutableStateOf("") }
+    var submitting by rememberSaveable { mutableStateOf(false) }
+    var tokenBalance by rememberSaveable { mutableIntStateOf(0) }
+    var travelEvidence by remember(selectedTripKey) {
+        mutableStateOf(
+            travelEvidenceSummary(
+                plan = selectedPlan,
+                history = selectedHistory,
+                currentLat = null,
+                currentLon = null,
+                isPaidTrip = paidTripKeys.contains(selectedTripKey),
+            ),
+        )
+    }
+    val locationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            travelEvidence = "Location permission denied. Using date-based trip signal only."
+            return@rememberLauncherForActivityResult
+        }
+        locationClient.lastLocation
+            .addOnSuccessListener { location ->
+                travelEvidence = travelEvidenceSummary(
+                    plan = selectedPlan,
+                    history = selectedHistory,
+                    currentLat = location?.latitude,
+                    currentLon = location?.longitude,
+                    isPaidTrip = paidTripKeys.contains(selectedTripKey),
+                )
+            }
+            .addOnFailureListener {
+                travelEvidence = "Location lookup failed. Using date-based trip signal only."
+            }
+    }
+
+    LaunchedEffect(selectedTripKey, paidTripKeys) {
+        travelEvidence = travelEvidenceSummary(
+            plan = selectedPlan,
+            history = selectedHistory,
+            currentLat = null,
+            currentLon = null,
+            isPaidTrip = paidTripKeys.contains(selectedTripKey),
+        )
+        formMessage = ""
+        comments = ""
+    }
+
+    LaunchedEffect(remoteContext?.remoteUserId, currentPlanKey) {
+        val remoteUserId = remoteContext?.remoteUserId ?: return@LaunchedEffect
+        runCatching { plannerRepository.tokenBalance(remoteUserId) }
+            .onSuccess { balance ->
+                tokenBalance = balance.balance
+                onCoinsUpdated(balance.balance)
+            }
+    }
+    LaunchedEffect(feedbackLog.size, currentPlanKey, remoteContext?.remoteUserId) {
+        if (remoteContext == null) {
+            val localCoins = feedbackLog.sumOf { it.tokensAwarded }
+            tokenBalance = localCoins
+            onCoinsUpdated(localCoins)
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Help us improve your trips", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text("Share quick feedback and earn travel coins.", style = MaterialTheme.typography.bodySmall)
+                    if (!travelerName.isNullOrBlank()) {
+                        Text("Traveler: $travelerName", style = MaterialTheme.typography.bodySmall)
+                    }
+                    FeedbackTripSelector(
+                        options = selectedTripOptions,
+                        selectedKey = selectedTripKey,
+                        onSelected = { selectedTripKey = it },
+                    )
+                    if (remoteContext != null) {
+                        Text("Trip sync: ${remoteContext.source} -> ${remoteContext.destination}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("Travel coins: $tokenBalance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    if (!paidSelectedTrip) {
+                        Text(
+                            "Payment pending for this trip. Complete payment in Itinerary to unlock feedback questions.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    if (isLocked) {
+                        Text(
+                            "Feedback already submitted for this itinerary. Generate a new trip to unlock.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!paidSelectedTrip) {
+                        Text("Feedback unlocks after payment confirmation for the selected trip.")
+                    } else if (selectedPlan == null && selectedHistory == null) {
+                        Text("Generate an itinerary first to enable trip-specific feedback.")
+                    } else {
+                        questions.forEach { question ->
+                            RatingSelector(
+                                label = question.label,
+                                rating = ratings[question.id] ?: 4,
+                                enabled = !isLocked,
+                                onRating = { ratings[question.id] = it },
+                            )
+                        }
+                    }
+
+                    Text("Would you recommend TaraRumPum?", fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ToggleChip(label = "Yes", active = recommend, enabled = !isLocked, onToggle = { recommend = true })
+                        ToggleChip(label = "No", active = !recommend, enabled = !isLocked, onToggle = { recommend = false })
+                    }
+
+                    OutlinedTextField(
+                        value = comments,
+                        onValueChange = { comments = it.take(320) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Comments (optional)") },
+                        minLines = 3,
+                        enabled = !isLocked,
+                    )
+
+                    Button(
+                        onClick = {
+                            if (submitting || isLocked) return@Button
+                            if (!paidSelectedTrip) {
+                                formMessage = "Complete payment first to unlock feedback."
+                                return@Button
+                            }
+                            if (selectedTripKey == "no-plan") {
+                                formMessage = "Select a trip first."
+                                return@Button
+                            }
+                            val awardedTokens = questions.size.coerceAtLeast(1)
+                            val overall = ratings["overall"] ?: ratings.values.firstOrNull() ?: 4
+                            val appEase = ratings["app_ease"] ?: 4
+                            val itineraryQuality = if (ratings.isEmpty()) {
+                                4
+                            } else {
+                                (ratings.values.sum() / ratings.values.size.toDouble()).toInt().coerceIn(1, 5)
+                            }
+                            val entry = FeedbackEntry(
+                                createdOn = LocalDate.now().toString(),
+                                planKey = selectedTripKey,
+                                overall = overall,
+                                itineraryQuality = itineraryQuality,
+                                appEase = appEase,
+                                wouldRecommend = recommend,
+                                comments = comments.trim(),
+                                tokensAwarded = awardedTokens,
+                            )
+                            feedbackLog.add(0, entry)
+                            tokenBalance += awardedTokens
+                            onCoinsUpdated(tokenBalance)
+                            submitting = true
+                            scope.launch {
+                                val remote = remoteContext
+                                val answers = questions.associate { question ->
+                                    question.id to (ratings[question.id] ?: 4).toString()
+                                } + mapOf("would_recommend" to recommend.toString())
+                                if (remote != null) {
+                                    runCatching {
+                                        plannerRepository.submitFeedback(
+                                            tripId = remote.tripId,
+                                            remoteUserId = remote.remoteUserId,
+                                            rating = overall,
+                                            answers = answers,
+                                            comments = comments.trim(),
+                                        )
+                                    }.onSuccess { result ->
+                                        tokenBalance = maxOf(tokenBalance, result.newBalance)
+                                        onCoinsUpdated(tokenBalance)
+                                        formMessage = "Feedback submitted. +$awardedTokens travel coins."
+                                        onLockPlanFeedback(selectedTripKey)
+                                    }.onFailure {
+                                        formMessage = "Saved locally. +$awardedTokens travel coins."
+                                        onLockPlanFeedback(selectedTripKey)
+                                    }
+                                } else {
+                                    formMessage = "Feedback saved locally. +$awardedTokens travel coins."
+                                    onLockPlanFeedback(selectedTripKey)
+                                }
+                                submitting = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !submitting && !isLocked && paidSelectedTrip,
+                    ) {
+                        Text(if (submitting) "Submitting..." else "Submit feedback")
+                    }
+
+                    if (formMessage.isNotBlank()) {
+                        Text(formMessage, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (remoteContext != null) {
+                        OutlinedButton(
+                            onClick = {
+                                if (submitting) return@OutlinedButton
+                                submitting = true
+                                scope.launch {
+                                    runCatching {
+                                        plannerRepository.redeemTrial(remoteContext.remoteUserId)
+                                    }.onSuccess { redeem ->
+                                        tokenBalance = redeem.balance
+                                        onCoinsUpdated(redeem.balance)
+                                        formMessage = redeem.message
+                                    }.onFailure { err ->
+                                        formMessage = "Redeem failed: ${err.message ?: "unknown error"}"
+                                    }
+                                    submitting = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !submitting,
+                        ) {
+                            Text("Redeem premium trial")
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Travel verification", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "We infer travel completion from trip dates and optional on-route location match.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(travelEvidence, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(
+                        onClick = {
+                            val hasPermission = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasPermission) {
+                                locationClient.lastLocation
+                                    .addOnSuccessListener { location ->
+                                        travelEvidence = travelEvidenceSummary(
+                                            plan = selectedPlan,
+                                            history = selectedHistory,
+                                            currentLat = location?.latitude,
+                                            currentLon = location?.longitude,
+                                            isPaidTrip = paidTripKeys.contains(selectedTripKey),
+                                        )
+                                    }
+                                    .addOnFailureListener {
+                                        travelEvidence = "Could not refresh location-based evidence."
+                                    }
+                            } else {
+                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Check travel status")
+                    }
+                }
+            }
+        }
+        if (feedbackLog.isNotEmpty()) {
+            item {
+                Text("Recent feedback", fontWeight = FontWeight.SemiBold)
+            }
+            items(feedbackLog.take(3)) { item ->
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item.createdOn, style = MaterialTheme.typography.labelSmall)
+                        Text("Overall ${item.overall}/5 • Itinerary ${item.itineraryQuality}/5 • Ease ${item.appEase}/5")
+                        Text("Tokens earned: ${item.tokensAwarded}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        Text(if (item.wouldRecommend) "Would recommend: Yes" else "Would recommend: No")
+                        if (item.comments.isNotBlank()) {
+                            Text(item.comments, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+        item { CopyrightNotice() }
+    }
+}
+
+@Composable
+private fun RatingSelector(
+    label: String,
+    rating: Int,
+    enabled: Boolean = true,
+    onRating: (Int) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..5).forEach { score ->
+                val active = score == rating
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (active) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                            },
+                        )
+                        .clickable(enabled = enabled) { onRating(score) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "$score",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactTabLabel(label: String) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -1223,44 +2839,11 @@ private fun HeroCard() {
                 .padding(20.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("India Intercity Planner", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                Text("TaraRumPum", color = Color.White, style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Route, stays, safety and map in one compact plan.",
+                    "Your smart road-trip copilot for safer, smoother India journeys.",
                     color = Color.White.copy(alpha = 0.9f),
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SuggestedRoutes(onPick: (String, String) -> Unit) {
-    val routes = listOf(
-        "Bengaluru" to "Mysuru",
-        "Mumbai" to "Goa",
-        "Delhi" to "Jaipur",
-        "Kochi" to "Munnar",
-        "Chandigarh" to "Manali",
-    )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Popular routes", fontWeight = FontWeight.SemiBold)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(routes) { (from, to) ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            .clickable { onPick(from, to) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Text("$from → $to")
-                    }
-                }
             }
         }
     }
@@ -1313,6 +2896,7 @@ private fun CityAutoCompleteField(
     onValueChange: (String) -> Unit,
     label: String,
     blocked: Set<String> = emptySet(),
+    dense: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable(label) { mutableStateOf(false) }
@@ -1338,10 +2922,12 @@ private fun CityAutoCompleteField(
                 expanded = true
             },
             modifier = modifier
+                .heightIn(min = if (dense) 50.dp else 56.dp)
                 .fillMaxWidth()
                 .menuAnchor(),
-            label = { Text(label) },
+            label = { Text(label, style = if (dense) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium) },
             singleLine = true,
+            textStyle = if (dense) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(showMenu) },
         )
         ExposedDropdownMenu(
@@ -1365,23 +2951,30 @@ private fun CityAutoCompleteField(
 private fun TravelDateField(
     value: String,
     onValueChange: (String) -> Unit,
+    dense: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var openPicker by remember { mutableStateOf(false) }
-    val parsed = remember(value) { runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now()) }
+    val today = LocalDate.now()
+    val parsed = remember(value) { runCatching { LocalDate.parse(value) }.getOrDefault(today) }
+    val safeInitialDate = if (parsed.isBefore(today)) today else parsed
 
     if (openPicker) {
-        DisposableEffect(parsed) {
+        DisposableEffect(safeInitialDate) {
             val dialog = DatePickerDialog(
                 context,
                 { _, year, month, dayOfMonth ->
                     onValueChange(LocalDate.of(year, month + 1, dayOfMonth).toString())
                 },
-                parsed.year,
-                parsed.monthValue - 1,
-                parsed.dayOfMonth,
+                safeInitialDate.year,
+                safeInitialDate.monthValue - 1,
+                safeInitialDate.dayOfMonth,
             )
+            dialog.datePicker.minDate = today
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
             dialog.setOnDismissListener { openPicker = false }
             dialog.show()
             onDispose {
@@ -1394,11 +2987,13 @@ private fun TravelDateField(
         value = value,
         onValueChange = {},
         modifier = modifier
+            .heightIn(min = if (dense) 50.dp else 56.dp)
             .fillMaxWidth()
             .clickable { openPicker = true },
         label = { Text("Start date") },
         readOnly = true,
         singleLine = true,
+        textStyle = if (dense) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
         trailingIcon = {
             IconButton(onClick = { openPicker = true }) {
                 Icon(Icons.Filled.Event, contentDescription = "Pick start date")
@@ -1413,8 +3008,12 @@ private fun CounterStepper(
     value: Int,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val iconSize = if (compact) 16.dp else 20.dp
+    val labelStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall
+    val valueStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
@@ -1423,19 +3022,19 @@ private fun CounterStepper(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 4.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconButton(onClick = onMinus) {
-                Icon(Icons.Filled.Remove, contentDescription = "Decrease $label")
+            IconButton(onClick = onMinus, modifier = Modifier.size(if (compact) 30.dp else 40.dp)) {
+                Icon(Icons.Filled.Remove, contentDescription = "Decrease $label", modifier = Modifier.size(iconSize))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, style = MaterialTheme.typography.bodySmall)
-                Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(label, style = labelStyle, maxLines = 1)
+                Text(value.toString(), style = valueStyle, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            IconButton(onClick = onPlus) {
-                Icon(Icons.Filled.Add, contentDescription = "Increase $label")
+            IconButton(onClick = onPlus, modifier = Modifier.size(if (compact) 30.dp else 40.dp)) {
+                Icon(Icons.Filled.Add, contentDescription = "Increase $label", modifier = Modifier.size(iconSize))
             }
         }
     }
@@ -1443,135 +3042,182 @@ private fun CounterStepper(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PaceDropdown(pace: String, onPace: (String) -> Unit) {
-    val options = listOf("Relaxed", "Balanced", "Cover all tourist spots")
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-        OutlinedTextField(
-            value = pace,
-            onValueChange = {},
-            modifier = Modifier
-                .menuAnchor()
-                .fillMaxWidth(),
-            readOnly = true,
-            label = { Text("Trip style") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = {
-                        onPace(option)
-                        expanded = false
-                    },
-                )
+private fun PaceDropdown(
+    pace: String,
+    onPace: (String) -> Unit,
+    dense: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val options = listOf(
+        "Relaxed" to "Relaxed",
+        "Balanced" to "Balanced",
+        "Fast" to "Cover all tourist spots",
+    )
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = if (dense) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text("Trip style", style = if (dense) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                options.forEach { (label, value) ->
+                    ToggleChip(
+                        label = label,
+                        active = pace.equals(value, ignoreCase = true),
+                        onToggle = { onPace(value) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ToggleChip(label: String, active: Boolean, onToggle: () -> Unit) {
+private fun ToggleChip(
+    label: String,
+    active: Boolean,
+    enabled: Boolean = true,
+    onToggle: () -> Unit,
+) {
     val bg = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .clickable { onToggle() }
+            .clickable(enabled = enabled) { onToggle() }
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun OverviewSection(plan: ItineraryPlan) {
-    val hasFlightSegment = plan.travelSegments.any { segment ->
-        segment.options.any { option -> option.mode.contains("flight", ignoreCase = true) }
+private fun TravelSummarySection(plan: ItineraryPlan) {
+    val summary = plan.summary
+    val season = bestTimeForCity(plan.destination.name)
+    val weatherSummary = weatherSummaryText(plan.userDayPlan.ifEmpty { plan.recommendedDayPlan })
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val recommendation = if (summary.recommendedTripDays > summary.selectedTripDays) {
+        "Add ${summary.recommendedTripDays - summary.selectedTripDays} more day(s) for a relaxed pace."
+    } else if (summary.recommendedTripDays < summary.selectedTripDays) {
+        "Trip can be completed in ${summary.recommendedTripDays} day(s) if needed."
+    } else {
+        "Selected days are aligned with the recommended duration."
     }
-    var timelineTab by rememberSaveable(plan.summary.routeOverview) { mutableIntStateOf(0) }
-    val labels = buildList {
-        add("Days")
-        add("Car")
-        add("Train")
-        if (hasFlightSegment) add("Flight")
+
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            primary.copy(alpha = 0.18f),
+                            tertiary.copy(alpha = 0.16f),
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.22f),
+                        ),
+                    ),
+                )
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(summary.routeOverview, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                SummaryPill("${summary.distanceKm} km")
+                SummaryPill("${summary.roadTimeHr} hr")
+                SummaryPill("Mode ${summary.bestTransportMode}")
+            }
+            Text("Trip style: ${summary.pace.replaceFirstChar { it.uppercaseChar() }}")
+            Text("Recommendation: $recommendation", fontWeight = FontWeight.SemiBold)
+            Text("Best season: $season")
+            if (!weatherSummary.isNullOrBlank()) {
+                Text("Forecast: $weatherSummary")
+            }
+            Text("Start ${summary.recommendedStartTime} • Avoid driving after ${summary.avoidNightDrivingAfter}")
+        }
     }
-    if (timelineTab >= labels.size) {
-        timelineTab = 0
+}
+
+@Composable
+private fun SummaryPill(text: String) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
     }
+}
+
+@Composable
+private fun OverviewSection(plan: ItineraryPlan, includeRecommendation: Boolean) {
     val bestMode = modeFromLabel(plan.summary.bestTransportMode)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(plan.summary.routeOverview, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text("${plan.summary.distanceKm} km • ${plan.summary.roadTimeHr} hr drive")
-                Text("${plan.summary.selectedTripDays}d selected • ${plan.summary.recommendedTripDays}d suggested")
-                Text("Start ${plan.summary.recommendedStartTime} • Stop by ${plan.summary.avoidNightDrivingAfter}")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TransportModeIcon(bestMode, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
-                    Text("Mode: ${plan.summary.bestTransportMode}")
-                }
-                Text(plan.summary.dayFitMessage)
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TransportModeIcon(bestMode, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                Text(
+                    "Route timeline + on-route safety/services",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
         RouteConnectivity(plan)
-
-        TabRow(selectedTabIndex = timelineTab) {
-            labels.forEachIndexed { idx, label ->
-                Tab(selected = timelineTab == idx, onClick = { timelineTab = idx }, text = { Text(label) })
-            }
+        RoundTripTimelineSection(
+            heading = "User timeline",
+            rows = plan.userDayPlan,
+            sourceName = plan.source.name,
+            destinationName = plan.destination.name,
+            mode = bestMode,
+            lineColor = MaterialTheme.colorScheme.primary,
+        )
+        if (includeRecommendation) {
+            RoundTripTimelineSection(
+                heading = "Recommended timeline",
+                rows = plan.recommendedDayPlan,
+                sourceName = plan.source.name,
+                destinationName = plan.destination.name,
+                mode = bestMode,
+                lineColor = MaterialTheme.colorScheme.secondary,
+            )
         }
-
-        when (labels[timelineTab]) {
-            "Days" -> {
-                AlternatingTimeline(
-                    heading = "Recommended day timeline",
-                    nodes = buildDayTimelineNodes(plan),
-                    lineColor = MaterialTheme.colorScheme.primary,
-                )
-            }
-
-            "Car" -> {
-                AlternatingTimeline(
-                    heading = "Car timeline",
-                    nodes = buildCarTimelineNodes(plan),
-                    lineColor = Color(0xFFFF9933),
-                    breakMarkers = buildDriveBreakMarkers(
-                        durationHr = plan.summary.roadTimeHr,
-                        recommendedStartTime = plan.summary.recommendedStartTime,
-                    ),
-                    safetyNotes = buildCarSafetyNotes(plan),
-                )
-            }
-
-            "Train" -> {
-                AlternatingTimeline(
-                    heading = "Train timeline",
-                    nodes = buildTrainTimelineNodes(plan),
-                    lineColor = Color(0xFF138808),
-                )
-            }
-
-            else -> {
-                AlternatingTimeline(
-                    heading = "Flight timeline",
-                    nodes = buildFlightTimelineNodes(plan),
-                    lineColor = Color(0xFF1F3B73),
-                )
-            }
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Text(
+                text = "Day-wise itinerary",
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
+        DayPlansSection(plan = plan, includeRecommended = false)
 
         ServiceSummaryRow(
             title = "Hospitals",
-            items = curatedPois(plan.hospitals).take(3).map { "${it.name} (${poiPhone(it) ?: "Contact at desk"})" },
+            icon = Icons.Filled.Event,
+            items = curatedPois(plan.hospitals).take(3).map { "${it.name} (${poiPhone(it) ?: "108"})" },
         )
         ServiceSummaryRow(
             title = "Repair & Fuel",
+            icon = Icons.Filled.DirectionsCar,
             items = (curatedPois(plan.repairShops).take(2) + curatedPois(plan.fuelStations).take(2))
                 .map { "${it.name} (${it.area})" },
         )
+        HotelHighlightsCard(curatedPois(plan.hotels).take(3))
 
         if (plan.ragInsights.isNotEmpty()) {
             var showInsights by rememberSaveable(plan.summary.routeOverview) { mutableStateOf(false) }
@@ -1592,7 +3238,62 @@ private fun OverviewSection(plan: ItineraryPlan) {
                 }
             }
         }
+
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Text(
+                text = "Stops & Services",
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        ServicesSection(plan)
     }
+}
+
+@Composable
+private fun HotelHighlightsCard(hotels: List<PoiPoint>) {
+    if (hotels.isEmpty()) return
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Hotel recommendations", fontWeight = FontWeight.SemiBold)
+            hotels.take(3).forEachIndexed { index, hotel ->
+                val stars = hotel.tags["star_rating"] ?: "-"
+                val rating = hotel.tags["review_rating"] ?: stars
+                val fare = hotel.tags["nightly_fare_inr"]?.let { "INR $it/night" } ?: "Fare NA"
+                val facilities = hotel.tags["facilities"]?.ifBlank { "Wi-Fi, AC, Breakfast" } ?: "Wi-Fi, AC, Breakfast"
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${index + 1}. ${hotel.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    Text("Rating $rating • $stars★ • $fare", style = MaterialTheme.typography.bodySmall)
+                    Text("Facilities: $facilities", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundTripTimelineSection(
+    heading: String,
+    rows: List<DayPlan>,
+    sourceName: String,
+    destinationName: String,
+    mode: TransportMode,
+    lineColor: Color,
+) {
+    val forwardNodes = remember(rows, sourceName, destinationName, mode) {
+        buildDayTimelineNodesFromRows(
+            rows = rows,
+            sourceName = sourceName,
+            destinationName = destinationName,
+            mode = mode,
+            reverse = false,
+        )
+    }
+    AlternatingTimeline(
+        heading = "$heading • Source -> Destination",
+        nodes = forwardNodes,
+        lineColor = lineColor,
+    )
 }
 
 @Composable
@@ -1624,11 +3325,63 @@ private fun RouteConnectivity(plan: ItineraryPlan) {
 }
 
 @Composable
-private fun ServiceSummaryRow(title: String, items: List<String>) {
+private fun DayDirectionTimeline(
+    heading: String,
+    rows: List<DayPlan>,
+    sourceName: String,
+    destinationName: String,
+    mode: TransportMode,
+    lineColor: Color,
+) {
+    var directionTab by rememberSaveable("$heading|$sourceName|$destinationName|${rows.size}") { mutableIntStateOf(0) }
+    val labels = listOf("Source -> Destination", "Destination -> Source")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TabRow(selectedTabIndex = directionTab) {
+            labels.forEachIndexed { idx, label ->
+                Tab(
+                    selected = directionTab == idx,
+                    onClick = { directionTab = idx },
+                    text = { CompactTabLabel(label) },
+                )
+            }
+        }
+        val reverse = directionTab == 1
+        val nodes = remember(rows, sourceName, destinationName, reverse, mode) {
+            buildDayTimelineNodesFromRows(
+                rows = rows,
+                sourceName = sourceName,
+                destinationName = destinationName,
+                mode = mode,
+                reverse = reverse,
+            )
+        }
+        AlternatingTimeline(
+            heading = "$heading (${if (reverse) "destination -> source" else "source -> destination"})",
+            nodes = nodes,
+            lineColor = lineColor,
+        )
+    }
+}
+
+@Composable
+private fun ServiceSummaryRow(title: String, items: List<String>, icon: ImageVector? = null) {
     if (items.isEmpty()) return
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(title, fontWeight = FontWeight.SemiBold)
+            }
             items.forEach { item ->
                 Text("• $item", style = MaterialTheme.typography.bodySmall)
             }
@@ -1649,69 +3402,51 @@ private fun AlternatingTimeline(
         return
     }
 
-    val scrollState = rememberScrollState()
-
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(heading, fontWeight = FontWeight.SemiBold)
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val nodeWidth = if (maxWidth < 420.dp) 142.dp else 156.dp
-            val requiredWidth = (nodes.size * (nodeWidth.value + 10f)).dp
-            val contentWidth = maxWidth.coerceAtLeast(requiredWidth)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(scrollState),
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Column(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(contentWidth)
-                        .height(252.dp)
-                        .padding(horizontal = 8.dp),
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val y = size.height * 0.5f
-                        drawLine(
-                            color = lineColor.copy(alpha = 0.35f),
-                            start = androidx.compose.ui.geometry.Offset(24f, y),
-                            end = androidx.compose.ui.geometry.Offset(size.width - 24f, y),
-                            strokeWidth = 8f,
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        nodes.forEachIndexed { index, node ->
-                            TimelineNodeItem(
-                                node = node,
-                                isTop = index % 2 == 0,
-                                lineColor = lineColor,
-                                nodeWidth = nodeWidth,
-                            )
-                        }
-                    }
+                nodes.forEachIndexed { index, node ->
+                    VerticalTimelineNodeRow(
+                        node = node,
+                        isLast = index == nodes.lastIndex,
+                        lineColor = lineColor,
+                    )
                 }
             }
         }
 
         if (breakMarkers.isNotEmpty()) {
-            val breaksScroll = rememberScrollState()
-            Row(
-                modifier = Modifier.horizontalScroll(breaksScroll),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                breakMarkers.take(6).forEach { marker ->
-                    val bg = if (marker.isMeal) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                    Card(
-                        shape = RoundedCornerShape(999.dp),
-                        colors = CardDefaults.cardColors(containerColor = bg),
-                    ) {
-                        Text(
-                            text = if (marker.isMeal) "Meal ${marker.timeLabel} (${marker.minutes}m)" else "Break ${marker.timeLabel} (${marker.minutes}m)",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Break plan", fontWeight = FontWeight.SemiBold)
+                    breakMarkers.take(6).forEach { marker ->
+                        val label = if (marker.isMeal) {
+                            "${marker.mealLabel ?: "Meal"} • ${marker.timeLabel} • ${marker.minutes}m"
+                        } else {
+                            "Break • ${marker.timeLabel} • ${marker.minutes}m"
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (marker.isMeal) Icons.Filled.TravelExplore else Icons.Filled.Event,
+                                contentDescription = "Break marker",
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }
@@ -1728,6 +3463,67 @@ private fun AlternatingTimeline(
                         Text("• $note", style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerticalTimelineNodeRow(
+    node: TimelineNode,
+    isLast: Boolean,
+    lineColor: Color,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(
+            modifier = Modifier.width(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(lineColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                TransportModeIcon(node.mode, tint = Color.White, size = 12.dp)
+            }
+            if (!isLast) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(72.dp)
+                        .background(lineColor.copy(alpha = 0.45f)),
+                )
+            }
+        }
+        Card(
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    node.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    node.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    node.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
@@ -1796,8 +3592,8 @@ private fun TimelineNodeItem(
 private fun TimelineMiniCard(node: TimelineNode) {
     Card(
         modifier = Modifier
-            .widthIn(min = 126.dp, max = 162.dp)
-            .defaultMinSize(minHeight = 78.dp),
+            .widthIn(min = 140.dp, max = 176.dp)
+            .defaultMinSize(minHeight = 94.dp),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
@@ -1821,7 +3617,7 @@ private fun TimelineMiniCard(node: TimelineNode) {
             Text(
                 node.detail,
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1852,28 +3648,41 @@ private fun modeFromLabel(label: String): TransportMode {
     }
 }
 
-private fun buildDayTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
-    val mode = modeFromLabel(plan.summary.bestTransportMode)
+private fun buildDayTimelineNodesFromRows(
+    rows: List<DayPlan>,
+    sourceName: String,
+    destinationName: String,
+    mode: TransportMode,
+    reverse: Boolean,
+): List<TimelineNode> {
+    val orderedRows = if (reverse) rows.asReversed() else rows
+    val startCity = if (reverse) destinationName else sourceName
+    val finishCity = if (reverse) sourceName else destinationName
     val nodes = mutableListOf(
         TimelineNode(
             title = "Start",
-            subtitle = plan.source.name,
-            detail = "Trip begins ${plan.summary.recommendedStartTime}.",
+            subtitle = startCity,
+            detail = if (reverse) {
+                "Return leg begins."
+            } else {
+                "Trip begins."
+            },
             mode = mode,
         ),
     )
-    plan.recommendedDayPlan.forEach { day ->
+    orderedRows.forEachIndexed { index, day ->
+        val dateTag = formatShortDate(day.dateIso)
         nodes += TimelineNode(
-            title = "Day ${day.day}",
+            title = "Day ${index + 1}",
             subtitle = day.baseCity,
-            detail = "M: ${compactTimelineItems(day.morning)} | A: ${compactTimelineItems(day.afternoon)}",
+            detail = "Date $dateTag • M: ${compactTimelineItems(day.morning)} | A: ${compactTimelineItems(day.afternoon)}",
             mode = mode,
         )
     }
     nodes += TimelineNode(
-        title = "Finish",
-        subtitle = plan.destination.name,
-        detail = "Journey complete with planned arrivals.",
+        title = "Trip end",
+        subtitle = finishCity,
+        detail = if (reverse) "Returned to source city." else "Reached destination city.",
         mode = mode,
     )
     return nodes
@@ -1886,10 +3695,13 @@ private fun buildCarTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
             subtitle = plan.source.name,
             detail = "Start ${plan.summary.recommendedStartTime}. ${plan.summary.dayFitMessage}",
             mode = TransportMode.Car,
-        )
+        ),
     )
-    val enrouteFood = curatedPois(plan.restaurants).take(3)
-    var foodIndex = 0
+    val enrouteFood = curatedPois(plan.restaurants)
+    val startHour = parseHourToDecimal(plan.summary.recommendedStartTime) ?: 7.0
+    val totalDriveHr = plan.summary.roadTimeHr.coerceAtLeast(1.0)
+    val mealStops = buildMealWindows(startHour, startHour + totalDriveHr)
+
     plan.travelSegments.forEach { segment ->
         out += TimelineNode(
             title = segment.toCity,
@@ -1897,17 +3709,39 @@ private fun buildCarTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
             detail = "From ${segment.fromCity} • ${segment.distanceKm} km",
             mode = TransportMode.Car,
         )
-        val food = enrouteFood.getOrNull(foodIndex)
-        if (food != null) {
+    }
+
+    mealStops.forEach { window ->
+        val options = selectTwoRestaurantOptionsForMeal(
+            restaurants = enrouteFood,
+            mealWindow = window,
+            tripStartHour = startHour,
+            totalDriveHr = totalDriveHr,
+        )
+        if (options.isNotEmpty()) {
+            val option1 = options.getOrNull(0)
+            val option2 = options.getOrNull(1)
+            val detail = buildString {
+                option1?.let { poi ->
+                    append("Option 1: ${poi.name}")
+                    poi.tags["eta_min"]?.toIntOrNull()?.let { eta -> append(" (ETA ${eta}m)") }
+                }
+                option2?.let { poi ->
+                    if (isNotBlank()) append(" | ")
+                    append("Option 2: ${poi.name}")
+                    poi.tags["eta_min"]?.toIntOrNull()?.let { eta -> append(" (ETA ${eta}m)") }
+                }
+            }
+            val subtitle = "${window.label} ${hourLabel(window.startHour)}-${hourLabel(window.endHour)}"
             out += TimelineNode(
-                title = "Food stop",
-                subtitle = food.name,
-                detail = food.tags["recommended_dishes"]?.take(70) ?: "Quick enroute meal break",
+                title = "${window.label} break",
+                subtitle = subtitle,
+                detail = detail.ifBlank { "Two enroute meal options available." },
                 mode = TransportMode.Car,
             )
-            foodIndex = (foodIndex + 1).coerceAtMost(enrouteFood.lastIndex)
         }
     }
+
     if (out.lastOrNull()?.subtitle != plan.destination.name) {
         out += TimelineNode(
             title = "Finish",
@@ -1993,12 +3827,56 @@ private fun buildFlightTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
 private fun buildCarSafetyNotes(plan: ItineraryPlan): List<String> {
     val notes = mutableListOf<String>()
     notes += "Keep a 15-20 minute break every 2 hours."
-    if (plan.summary.roadTimeHr >= 5.0) {
-        notes += "Add one 30-35 minute meal break around mid-route."
+    notes += "Meal windows: Breakfast 08:00-11:00, Lunch 12:00-14:30, Dinner 19:00-22:00."
+    plan.hospitals.firstOrNull()?.let {
+        val phone = poiPhone(it) ?: "108"
+        notes += "Nearest medical stop: ${it.name} • Phone $phone"
     }
-    plan.hospitals.firstOrNull()?.let { notes += "Nearest medical stop: ${it.name} (${it.area})" }
     plan.repairShops.firstOrNull()?.let { notes += "Repair backup: ${it.name} (${it.area})" }
     return notes.distinct().take(4)
+}
+
+private fun buildMealWindows(tripStartHour: Double, tripEndHour: Double): List<MealWindow> {
+    val windows = listOf(
+        MealWindow(label = "Breakfast", startHour = 8.0, endHour = 11.0, mealMinutes = 25),
+        MealWindow(label = "Lunch", startHour = 12.0, endHour = 14.5, mealMinutes = 35),
+        MealWindow(label = "Dinner", startHour = 19.0, endHour = 22.0, mealMinutes = 40),
+    )
+    return windows.filter { window ->
+        window.endHour >= tripStartHour && window.startHour <= tripEndHour
+    }
+}
+
+private fun selectTwoRestaurantOptionsForMeal(
+    restaurants: List<PoiPoint>,
+    mealWindow: MealWindow,
+    tripStartHour: Double,
+    totalDriveHr: Double,
+): List<PoiPoint> {
+    if (restaurants.isEmpty()) return emptyList()
+    val safeDurationMin = (totalDriveHr * 60.0).toInt().coerceAtLeast(45)
+    val targetHour = ((mealWindow.startHour + mealWindow.endHour) / 2.0)
+        .coerceIn(tripStartHour, tripStartHour + totalDriveHr)
+    val targetMin = ((targetHour - tripStartHour) * 60.0).toInt().coerceIn(0, safeDurationMin)
+    val sortedByEta = restaurants.sortedBy { poi ->
+        poi.tags["eta_min"]?.toIntOrNull() ?: Int.MAX_VALUE
+    }
+    val nearTarget = sortedByEta.sortedBy { poi ->
+        kotlin.math.abs((poi.tags["eta_min"]?.toIntOrNull() ?: safeDurationMin) - targetMin)
+    }.take(6)
+    if (nearTarget.isEmpty()) return emptyList()
+
+    val option1 = nearTarget.first()
+    val option1Eta = option1.tags["eta_min"]?.toIntOrNull() ?: targetMin
+    val option2 = nearTarget
+        .drop(1)
+        .firstOrNull { poi ->
+            val eta = poi.tags["eta_min"]?.toIntOrNull() ?: return@firstOrNull false
+            val diff = kotlin.math.abs(eta - option1Eta)
+            diff in 15..30
+        } ?: nearTarget.getOrNull(1)
+
+    return listOfNotNull(option1, option2).distinctBy { it.id }.take(2)
 }
 
 private fun buildDriveBreakMarkers(durationHr: Double, recommendedStartTime: String): List<BreakMarker> {
@@ -2018,18 +3896,22 @@ private fun buildDriveBreakMarkers(durationHr: Double, recommendedStartTime: Str
         )
         elapsed += 2.0
     }
-    if (durationHr >= 5.0) {
-        val mealAfter = minOf(durationHr * 0.55, durationHr - 1.0)
+    val tripEndHour = startHour + durationHr
+    buildMealWindows(startHour, tripEndHour).forEach { meal ->
+        val targetHour = ((meal.startHour + meal.endHour) / 2.0)
+            .coerceIn(startHour + 0.4, tripEndHour - 0.2)
+        val afterDrive = (targetHour - startHour).coerceAtLeast(0.1)
         markers += BreakMarker(
-            timeLabel = hourLabel(startHour + mealAfter),
-            minutes = 35,
+            timeLabel = hourLabel(targetHour),
+            minutes = meal.mealMinutes,
             isMeal = true,
-            afterDriveHours = mealAfter,
+            mealLabel = meal.label,
+            afterDriveHours = afterDrive,
         )
     }
     return markers
         .sortedBy { it.afterDriveHours }
-        .distinctBy { "${it.timeLabel}-${it.minutes}-${it.isMeal}" }
+        .distinctBy { "${it.timeLabel}-${it.minutes}-${it.isMeal}-${it.mealLabel.orEmpty()}" }
 }
 
 private fun parseHourToDecimal(label: String): Double? {
@@ -2051,14 +3933,54 @@ private fun hourLabel(hourValue: Double): String {
     return String.format("%02d:%02d", hour, minute)
 }
 
+private fun formatShortDate(dateIso: String): String {
+    val parsed = runCatching { LocalDate.parse(dateIso) }.getOrNull() ?: return dateIso.ifBlank { "-" }
+    return "${parsed.dayOfMonth} ${parsed.month.name.take(3)}".replaceFirstChar { it.uppercaseChar() }
+}
+
 @Composable
-private fun DayPlanVerticalTimelineCard(day: DayPlan) {
-    val stops = remember(day) {
-        buildList {
-            day.morning.forEach { add("Morning" to it) }
-            day.afternoon.forEach { add("Afternoon" to it) }
-            day.evening.forEach { add("Evening" to it) }
-        }.ifEmpty { listOf("Day plan" to "Free time") }
+private fun DayPlanVerticalTimelineCard(
+    day: DayPlan,
+    plan: ItineraryPlan,
+    showHotels: Boolean,
+) {
+    var expanded by rememberSaveable(day.day, day.baseCity, day.dateIso) { mutableStateOf(false) }
+    val hotelsForCity = remember(day.baseCity, plan.hotels) {
+        selectCityPois(day.baseCity, curatedPois(plan.hotels)).take(3)
+    }
+    val restaurantsForCity = remember(day.baseCity, plan.restaurants) {
+        selectCityPois(day.baseCity, curatedPois(plan.restaurants)).take(12)
+    }
+    val breakfastOptions = remember(restaurantsForCity) {
+        restaurantsForCity.take(3)
+    }
+    val lunchOptions = remember(restaurantsForCity) {
+        restaurantsForCity.drop(3).take(3).ifEmpty { restaurantsForCity.take(3) }
+    }
+    val dinnerOptions = remember(restaurantsForCity) {
+        restaurantsForCity.drop(6).take(3).ifEmpty { restaurantsForCity.takeLast(3).ifEmpty { restaurantsForCity.take(3) } }
+    }
+    val sightseeing = remember(day) {
+        (day.morning + day.afternoon + day.evening)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .filterNot {
+                val lower = it.lowercase(Locale.US)
+                "breakfast" in lower || "lunch" in lower || "dinner" in lower ||
+                    "hotel" in lower || "check-in" in lower || "check in" in lower ||
+                    "rest" in lower || "travel" in lower
+            }
+            .distinct()
+            .take(3)
+    }
+    val agendaRows = remember(day, breakfastOptions, lunchOptions, dinnerOptions, sightseeing) {
+        listOf(
+            "08:30" to "Breakfast: ${breakfastOptions.take(2).joinToString(" / ") { it.name }.ifBlank { "Hotel or nearby cafe" }}",
+            "10:00" to (sightseeing.getOrNull(0) ?: "Local sightseeing"),
+            "13:00" to "Lunch: ${lunchOptions.take(2).joinToString(" / ") { it.name }.ifBlank { "Local restaurant" }}",
+            "15:30" to (sightseeing.getOrNull(1) ?: "Rest or explore market"),
+            "19:30" to "Dinner: ${dinnerOptions.take(2).joinToString(" / ") { it.name }.ifBlank { "Hotel or nearby restaurant" }}",
+        )
     }
     Card(
         modifier = Modifier
@@ -2068,27 +3990,73 @@ private fun DayPlanVerticalTimelineCard(day: DayPlan) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val weatherTag = buildString {
-                if (day.dateIso.isNotBlank()) append(day.dateIso)
-                if (day.weatherShort.isNotBlank()) {
-                    if (isNotBlank()) append(" • ")
-                    append(day.weatherShort)
-                }
-            }
+            val weatherTag = buildList {
+                if (day.dateIso.isNotBlank()) add(day.dateIso)
+                if (day.weatherShort.isNotBlank()) add(day.weatherShort)
+                day.temperatureC?.let { add("${it}C") }
+                day.rainfallMm?.let { add("${it}mm rain") }
+            }.joinToString(" • ")
             val dayTitle = if (weatherTag.isBlank()) {
                 "Day ${day.day} • ${day.baseCity}"
             } else {
                 "Day ${day.day} • ${day.baseCity} ($weatherTag)"
             }
-            Text(dayTitle, fontWeight = FontWeight.SemiBold)
-            stops.forEachIndexed { index, (slot, activity) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(dayTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Less" else "More")
+                }
+            }
+            agendaRows.forEachIndexed { idx, row ->
                 DayTimelineStop(
-                    slot = slot,
-                    activity = activity,
+                    slot = row.first,
+                    activity = row.second,
                     city = day.baseCity,
-                    isLast = index == stops.lastIndex,
+                    isLast = idx == agendaRows.lastIndex && !expanded,
                 )
             }
+            if (!expanded) return@Column
+            BusyHoursHistogramCard(day = day)
+            if (sightseeing.isNotEmpty()) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Tourist spots (time-wise)", fontWeight = FontWeight.SemiBold)
+                        sightseeing.forEachIndexed { idx, spot ->
+                            val time = listOf("10:00", "15:00", "17:30").getOrElse(idx) { "16:00" }
+                            Text("$time • $spot", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            if (showHotels && hotelsForCity.isNotEmpty()) {
+                val checkIn = hotelsForCity.firstOrNull()?.tags?.get("checkin") ?: "14:00"
+                val checkOut = hotelsForCity.firstOrNull()?.tags?.get("checkout") ?: "11:00"
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Stay options", fontWeight = FontWeight.SemiBold)
+                        Text("Check-in $checkIn • Check-out $checkOut", style = MaterialTheme.typography.bodySmall)
+                        hotelsForCity.take(2).forEachIndexed { idx, hotel ->
+                            val stars = hotel.tags["star_rating"]?.ifBlank { "-" } ?: "-"
+                            val rating = hotel.tags["review_rating"] ?: stars
+                            val fare = hotel.tags["nightly_fare_inr"]?.let { "INR $it/night" } ?: "Fare NA"
+                            Text(
+                                "${idx + 1}. ${hotel.name} • ${stars}★ • Rating $rating • $fare",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                "Meals and stays are optimized around arrival/check-in windows.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -2102,27 +4070,304 @@ private fun compactTimelineItems(items: List<String>): String {
     }
 }
 
+private fun timeLabelForSlot(slot: String): String {
+    if (slot.contains(":")) return slot
+    val normalized = slot.lowercase(Locale.US)
+    return when {
+        "breakfast" in normalized -> "08:30"
+        "morning" in normalized -> "09:00"
+        "lunch" in normalized -> "13:00"
+        "afternoon" in normalized -> "14:30"
+        "dinner" in normalized -> "19:30"
+        "evening" in normalized -> "18:00"
+        else -> "10:00"
+    }
+}
+
+private fun weatherSummaryText(rows: List<DayPlan>): String? {
+    if (rows.isEmpty()) return null
+    val temps = rows.mapNotNull { it.temperatureC }
+    val rain = rows.mapNotNull { it.rainfallMm }
+    if (temps.isEmpty() && rain.isEmpty()) return null
+    val parts = mutableListOf<String>()
+    if (temps.isNotEmpty()) {
+        parts += "Temp ${temps.minOrNull() ?: 0}-${temps.maxOrNull() ?: 0}C"
+    }
+    if (rain.isNotEmpty()) {
+        parts += "Rain ${rain.minOrNull() ?: 0}-${rain.maxOrNull() ?: 0} mm/day"
+    }
+    return parts.joinToString(" • ")
+}
+
+private fun buildFeedbackTripChoices(
+    currentPlanKey: String,
+    history: List<SearchHistoryItem>,
+): List<FeedbackTripChoice> {
+    val out = mutableListOf<FeedbackTripChoice>()
+    if (currentPlanKey != "no-plan") {
+        out += FeedbackTripChoice(
+            key = currentPlanKey,
+            label = "Current itinerary",
+            history = null,
+        )
+    }
+    history.forEach { row ->
+        val key = historyTripKey(row)
+        out += FeedbackTripChoice(
+            key = key,
+            label = "${row.source} -> ${row.destination} (${row.startDateIso})",
+            history = row,
+        )
+    }
+    return out.distinctBy { it.key }
+}
+
+private fun buildDynamicFeedbackQuestions(
+    plan: ItineraryPlan?,
+    history: SearchHistoryItem?,
+): List<DynamicFeedbackQuestion> {
+    val out = mutableListOf(
+        DynamicFeedbackQuestion(id = "overall", label = "Overall trip planning"),
+        DynamicFeedbackQuestion(id = "app_ease", label = "App ease of use"),
+    )
+    if (plan == null && history == null) {
+        return out
+    }
+    if (plan?.restaurants?.isNotEmpty() == true) {
+        out += DynamicFeedbackQuestion(id = "meal_quality", label = "Meal recommendations quality")
+    } else if (history != null) {
+        out += DynamicFeedbackQuestion(id = "meal_quality", label = "Food suggestions quality")
+    }
+    if (plan?.hotels?.isNotEmpty() == true) {
+        out += DynamicFeedbackQuestion(id = "hotel_quality", label = "Hotel recommendations quality")
+    } else if (history != null) {
+        out += DynamicFeedbackQuestion(id = "hotel_quality", label = "Stay planning quality")
+    }
+    if (plan?.hospitals?.isNotEmpty() == true || plan?.repairShops?.isNotEmpty() == true) {
+        out += DynamicFeedbackQuestion(id = "safety_quality", label = "Safety/service stop coverage")
+    } else if (history != null) {
+        out += DynamicFeedbackQuestion(id = "safety_quality", label = "Safety guidance relevance")
+    }
+    if (plan?.viaPoints?.isNotEmpty() == true || (history?.viaStops?.isNotEmpty() == true)) {
+        out += DynamicFeedbackQuestion(id = "via_quality", label = "Intermediate city planning quality")
+    }
+    if (plan != null) {
+        val placeQuestions = mutableListOf<String>()
+        val poiNames = (plan.touristSpots.map { it.name } + plan.restaurants.map { it.name })
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(2)
+        poiNames.forEach { place ->
+            placeQuestions += "How was $place?"
+        }
+        plan.travelSegments.take(1).forEach { segment ->
+            placeQuestions += "Did you take any stop between ${segment.fromCity} and ${segment.toCity}?"
+        }
+        placeQuestions.forEachIndexed { index, label ->
+            out += DynamicFeedbackQuestion(
+                id = "trip_specific_$index",
+                label = label,
+            )
+        }
+    }
+    return out.distinctBy { it.id }.take(6)
+}
+
+private fun travelEvidenceSummary(
+    plan: ItineraryPlan?,
+    history: SearchHistoryItem?,
+    currentLat: Double?,
+    currentLon: Double?,
+    isPaidTrip: Boolean,
+): String {
+    val start = when {
+        plan != null -> plan.userDayPlan.firstOrNull()?.dateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        history != null -> runCatching { LocalDate.parse(history.startDateIso) }.getOrNull()
+        else -> null
+    }
+    val end = when {
+        plan != null -> plan.userDayPlan.lastOrNull()?.dateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        history != null && start != null -> start.plusDays((history.days - 1).coerceAtLeast(0).toLong())
+        else -> null
+    }
+    if (start == null || end == null) return "No itinerary selected."
+    val today = LocalDate.now()
+    val dateSignal = when {
+        else -> !today.isBefore(start) && !today.isAfter(end.plusDays(2))
+    }
+    val locationSignal = if (plan != null && currentLat != null && currentLon != null) {
+        val sampled = sampleRouteForEvidence(plan.routePolyline)
+        sampled.any { (lat, lon) ->
+            haversineKm(currentLat, currentLon, lat, lon) <= 25.0
+        }
+    } else {
+        false
+    }
+    val score = (if (dateSignal) 1 else 0) + (if (locationSignal) 1 else 0) + (if (isPaidTrip) 1 else 0)
+    return when {
+        score >= 3 -> "Likely traveled: very high confidence (payment + date + route match)."
+        score >= 2 && isPaidTrip -> "Likely traveled: high confidence (payment + trip window)."
+        score >= 2 -> "Likely traveled: high confidence (date + route proximity match)."
+        score == 1 && locationSignal -> "Likely traveled: location near route detected."
+        score == 1 && isPaidTrip -> "Likely traveled: payment marker found for this trip."
+        score == 1 && dateSignal -> "Possible travel: current date is inside trip window."
+        else -> "Travel not yet confirmed. Trip may be upcoming."
+    }
+}
+
+private fun sampleRouteForEvidence(polyline: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+    if (polyline.size <= 24) return polyline
+    val stride = (polyline.size / 24).coerceAtLeast(1)
+    return polyline.filterIndexed { idx, _ -> idx % stride == 0 } + listOf(polyline.last())
+}
+
+private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val r = 6371.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLon = Math.toRadians(lon2 - lon1)
+    val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+        kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
+        kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+    return 2 * r * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
+}
+
+private fun planPlanKey(plan: ItineraryPlan?): String? {
+    val current = plan ?: return null
+    val start = current.userDayPlan.firstOrNull()?.dateIso.orEmpty()
+    return "${current.summary.routeOverview}|$start|${current.summary.selectedTripDays}"
+}
+
+private fun historyTripKey(row: SearchHistoryItem): String =
+    "${row.source} -> ${row.destination}|${row.startDateIso}|${row.days}"
+
+private fun premiumStatusLabel(premiumUntilIso: String?, paidTripKeys: List<String>): String {
+    val premiumDate = premiumUntilIso
+        ?.takeIf { it.isNotBlank() }
+        ?.let { raw ->
+            runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
+        }
+    val hasPaidTrip = paidTripKeys.isNotEmpty()
+    return when {
+        premiumDate != null && !premiumDate.isBefore(LocalDate.now()) -> "Pro user"
+        hasPaidTrip -> "Pro access"
+        else -> "Free"
+    }
+}
+
 @Composable
-private fun DayPlansSection(plan: ItineraryPlan) {
+private fun DayPlansSection(plan: ItineraryPlan, includeRecommended: Boolean) {
+    val flightTrip = isFlightTrip(plan)
+    if (!includeRecommended) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (flightTrip) {
+                FlightTravelTimelineCard(plan = plan)
+            }
+            plan.userDayPlan.forEach { row ->
+                DayPlanVerticalTimelineCard(
+                    day = row,
+                    plan = plan,
+                    showHotels = true,
+                )
+            }
+        }
+        return
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val labels = listOf("User plan", "Recommended")
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TabRow(selectedTabIndex = tab) {
             labels.forEachIndexed { idx, label ->
-                Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label) })
+                Tab(selected = tab == idx, onClick = { tab = idx }, text = { CompactTabLabel(label) })
             }
         }
         val rows = if (tab == 0) plan.userDayPlan else plan.recommendedDayPlan
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 8.dp),
+        if (tab == 0 && flightTrip) {
+            FlightTravelTimelineCard(plan = plan)
+        }
+        rows.forEach { row ->
+            DayPlanVerticalTimelineCard(
+                day = row,
+                plan = plan,
+                showHotels = tab == 0,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FlightTravelTimelineCard(plan: ItineraryPlan) {
+    val destinationHotels = remember(plan.destination.name, plan.hotels) {
+        selectCityPois(plan.destination.name, curatedPois(plan.hotels)).take(2)
+    }
+    val destinationFood = remember(plan.destination.name, plan.restaurants) {
+        selectCityPois(plan.destination.name, curatedPois(plan.restaurants)).take(3)
+    }
+    val startTime = plan.summary.recommendedStartTime.ifBlank { "07:00" }
+    val t0Travel = shiftClock(startTime, 0.0)
+    val t0Airport = shiftClock(startTime, 1.0)
+    val t0Depart = shiftClock(startTime, 2.0)
+    val t0Land = shiftClock(startTime, 4.1)
+    val t0Checkin = destinationHotels.firstOrNull()?.tags?.get("checkin")?.ifBlank { shiftClock(startTime, 5.0) } ?: shiftClock(startTime, 5.0)
+    val mealTag = mealTagForHour(parseHourToDecimal(t0Land) ?: 13.0)
+    val returnStart = shiftClock(startTime, 10.0)
+    val returnAirport = shiftClock(startTime, 11.0)
+    val returnDepart = shiftClock(startTime, 12.0)
+    val returnLand = shiftClock(startTime, 14.1)
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Column(
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(rows) { row ->
-                DayPlanVerticalTimelineCard(row)
+            Text("Flight logistics", fontWeight = FontWeight.SemiBold)
+            Text("Day 0 • ${plan.source.name} -> ${plan.destination.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Text("$t0Travel Travel to ${plan.source.name} Airport", style = MaterialTheme.typography.bodySmall)
+            Text("$t0Airport Reach airport (check-in + security)", style = MaterialTheme.typography.bodySmall)
+            Text("$t0Depart Flight departure (estimated)", style = MaterialTheme.typography.bodySmall)
+            Text("$t0Land Land at ${plan.destination.name} Airport", style = MaterialTheme.typography.bodySmall)
+            if (destinationHotels.isNotEmpty()) {
+                Text("$t0Checkin Hotel check-in: ${destinationHotels.first().name}", style = MaterialTheme.typography.bodySmall)
             }
+            if (destinationFood.isNotEmpty()) {
+                Text("$mealTag options: ${destinationFood.joinToString(", ") { it.name }}", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Return day • ${plan.destination.name} -> ${plan.source.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Text("$returnStart Travel to ${plan.destination.name} Airport", style = MaterialTheme.typography.bodySmall)
+            Text("$returnAirport Reach airport", style = MaterialTheme.typography.bodySmall)
+            Text("$returnDepart Flight departure (estimated)", style = MaterialTheme.typography.bodySmall)
+            Text("$returnLand Land at ${plan.source.name}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Times are estimated around your selected trip start; verify final airline schedule before travel.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+    }
+}
+
+private fun isFlightTrip(plan: ItineraryPlan): Boolean {
+    if (plan.summary.bestTransportMode.contains("flight", ignoreCase = true)) return true
+    return plan.travelSegments.any { segment ->
+        segment.optimalMode.contains("flight", ignoreCase = true) ||
+            segment.options.any { it.isOptimal && it.mode.contains("flight", ignoreCase = true) }
+    }
+}
+
+private fun shiftClock(base: String, addHours: Double): String {
+    val start = parseHourToDecimal(base) ?: 7.0
+    return hourLabel(start + addHours)
+}
+
+private fun mealTagForHour(hour: Double): String {
+    val normalized = ((hour % 24.0) + 24.0) % 24.0
+    return when {
+        normalized < 11.0 -> "Breakfast nearby"
+        normalized < 15.0 -> "Lunch nearby"
+        normalized < 18.0 -> "Snack break"
+        else -> "Dinner nearby"
     }
 }
 
@@ -2133,11 +4378,26 @@ private fun DayTimelineStop(
     city: String,
     isLast: Boolean,
 ) {
+    val compactLayout = LocalConfiguration.current.screenWidthDp < 390
+    val imageSize = if (compactLayout) 58.dp else 76.dp
+    val timeLabel = remember(slot) { timeLabelForSlot(slot) }
+    val heading = if (slot.contains(":")) "Plan" else slot
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
+        Box(
+            modifier = Modifier.width(if (compactLayout) 50.dp else 60.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) {
+            Text(
+                text = timeLabel,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.width(18.dp),
@@ -2168,20 +4428,139 @@ private fun DayTimelineStop(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(slot, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    Text(activity, style = MaterialTheme.typography.bodyMedium)
+                    Text(heading, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        activity,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 AsyncImage(
                     model = cityImageUrl(city),
                     contentDescription = "$city inspiration",
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(imageSize)
                         .clip(RoundedCornerShape(10.dp)),
                     contentScale = ContentScale.Crop,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun BusyHoursHistogramCard(day: DayPlan) {
+    val buckets = remember(day) { estimateBusyHourBuckets(day) }
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("Busy hours (estimated)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                buckets.forEach { bucket ->
+                    val bucketColor = when {
+                        bucket.level < 0.45f -> Color(0xFF22C55E)
+                        bucket.level < 0.72f -> Color(0xFF3B82F6)
+                        else -> Color(0xFFEF4444)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            modifier = Modifier
+                                .width(16.dp)
+                                .height((20 + (56 * bucket.level)).dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(bucketColor.copy(alpha = 0.45f + (0.45f * bucket.level))),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(bucket.label, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun estimateBusyHourBuckets(day: DayPlan): List<BusyHourBucket> {
+    val narrative = (day.morning + day.afternoon + day.evening).joinToString(" ").lowercase(Locale.US)
+    val seed = kotlin.math.abs((day.baseCity + narrative).hashCode())
+
+    var morning = 0.40f + (seed % 18) / 100f
+    var midday = 0.46f + ((seed / 7) % 22) / 100f
+    var afternoon = 0.38f + ((seed / 11) % 20) / 100f
+    var evening = 0.44f + ((seed / 13) % 24) / 100f
+
+    if ("temple" in narrative || "palace" in narrative || "museum" in narrative || "fort" in narrative) {
+        morning += 0.20f
+        midday += 0.14f
+    }
+    if ("market" in narrative || "dinner" in narrative || "sunset" in narrative || "food" in narrative) {
+        evening += 0.22f
+    }
+    if ("lunch" in narrative || "cafe" in narrative || "restaurant" in narrative) {
+        midday += 0.18f
+    }
+    if ("rest" in narrative) {
+        afternoon -= 0.12f
+    }
+
+    fun clamp(v: Float): Float = v.coerceIn(0.15f, 1f)
+    return listOf(
+        BusyHourBucket("8-11", clamp(morning)),
+        BusyHourBucket("11-2", clamp(midday)),
+        BusyHourBucket("2-5", clamp(afternoon)),
+        BusyHourBucket("5-8", clamp(evening)),
+    )
+}
+
+@Composable
+private fun MealOptionsCard(
+    label: String,
+    options: List<PoiPoint>,
+    onView: (PoiPoint) -> Unit,
+) {
+    if (options.isEmpty()) return
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, fontWeight = FontWeight.SemiBold)
+            options.take(3).forEachIndexed { idx, poi ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("${idx + 1}. ${poi.name}", style = MaterialTheme.typography.bodySmall)
+                        val dishes = poi.tags["recommended_dishes"].orEmpty()
+                        if (dishes.isNotBlank()) {
+                            Text(dishes, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    Text(
+                        "View",
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { onView(poi) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun selectCityPois(city: String, points: List<PoiPoint>): List<PoiPoint> {
+    if (points.isEmpty()) return points
+    val cityLower = city.trim().lowercase(Locale.US)
+    if (cityLower.isBlank()) return points
+    val cityMatch = points.filter { poi ->
+        val poiCity = poi.tags["city"].orEmpty().lowercase(Locale.US)
+        poiCity.contains(cityLower) ||
+            poi.area.lowercase(Locale.US).contains(cityLower) ||
+            poi.name.lowercase(Locale.US).contains(cityLower)
+    }
+    return if (cityMatch.isNotEmpty()) cityMatch else points
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -2204,40 +4583,11 @@ private fun ServicesSection(plan: ItineraryPlan) {
 
     val selected = selectedPoi
     if (selected != null) {
-        val poi = selected.first
-        val section = selected.second
-        val phone = poiPhone(poi)
-        ModalBottomSheet(onDismissRequest = { selectedPoi = null }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(poi.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Category: ${poi.category}")
-                Text("Area: ${poi.area}")
-                if (section == "hospitals") {
-                    Text("Phone: ${phone ?: "Not listed"}")
-                }
-                if (section == "restaurants") {
-                    val dishes = poi.tags["recommended_dishes"].orEmpty()
-                    val menu = poi.tags["menu_highlights"].orEmpty()
-                    if (dishes.isNotBlank()) {
-                        Text("Popular dishes: $dishes")
-                    }
-                    if (menu.isNotBlank()) {
-                        Text("Menu highlights: $menu")
-                    }
-                }
-                if (poi.tags.isNotEmpty()) {
-                    Text("Details", fontWeight = FontWeight.SemiBold)
-                    poi.tags.entries.take(8).forEach { (key, value) ->
-                        Text("$key: $value")
-                    }
-                }
-            }
-        }
+        PoiDetailsSheet(
+            poi = selected.first,
+            section = selected.second,
+            onDismiss = { selectedPoi = null },
+        )
     }
 }
 
@@ -2248,6 +4598,7 @@ private fun ServiceList(
     sectionKey: String,
     onPoiSelected: (PoiPoint) -> Unit,
 ) {
+    val context = LocalContext.current
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold)
@@ -2255,7 +4606,11 @@ private fun ServiceList(
                 Text("No data available.")
             } else {
                 items.take(5).forEach { poi ->
-                    val phone = if (sectionKey == "hospitals") poiPhone(poi) else null
+                    val phone = when (sectionKey) {
+                        "hospitals" -> poiPhone(poi) ?: "108"
+                        "hotels" -> poiPhone(poi)
+                        else -> null
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2264,16 +4619,126 @@ private fun ServiceList(
                             .clickable { onPoiSelected(poi) }
                             .padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("${poi.name} • ${poi.area}")
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            val stars = if (sectionKey == "hotels") {
+                                " • ${poi.tags["star_rating"] ?: poi.tags["stars"] ?: "-"}★"
+                            } else {
+                                ""
+                            }
+                            Text("${poi.name} • ${poi.area}$stars")
+                            if (sectionKey == "hotels") {
+                                val fare = poi.tags["nightly_fare_inr"]?.let { "INR $it/night" } ?: "Fare NA"
+                                val rating = poi.tags["review_rating"] ?: (poi.tags["star_rating"] ?: "-")
+                                Text(
+                                    "Rating $rating • $fare",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                             if (phone != null) {
-                                Text("Phone: $phone", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    "Phone: $phone",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable { openDialer(context, phone) },
+                                )
                             }
                         }
                         Text("View", color = MaterialTheme.colorScheme.primary)
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PoiDetailsSheet(
+    poi: PoiPoint,
+    section: String,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val phone = poiPhone(poi)
+    val website = poi.tags["website"]?.takeIf { it.isNotBlank() }
+        ?: poi.tags["contact:website"]?.takeIf { it.isNotBlank() }
+        ?: poi.tags["url"]?.takeIf { it.isNotBlank() }
+    val checkIn = poi.tags["checkin"]?.takeIf { it.isNotBlank() } ?: "14:00"
+    val checkOut = poi.tags["checkout"]?.takeIf { it.isNotBlank() } ?: "11:00"
+    val star = poi.tags["star_rating"]?.takeIf { it.isNotBlank() } ?: poi.tags["stars"]?.takeIf { it.isNotBlank() } ?: "-"
+    val rating = poi.tags["review_rating"]?.takeIf { it.isNotBlank() } ?: star
+    val fare = poi.tags["nightly_fare_inr"]?.takeIf { it.isNotBlank() }?.let { "INR $it/night" } ?: "Fare NA"
+    val facilities = poi.tags["facilities"]?.takeIf { it.isNotBlank() } ?: "Wi-Fi, AC, Breakfast"
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(poi.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Category: ${poi.category}")
+            Text("Area: ${poi.area}")
+            if (section == "hospitals") {
+                val dialPhone = phone ?: "108"
+                Text(
+                    "Phone: $dialPhone",
+                    modifier = Modifier.clickable { openDialer(context, dialPhone) },
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (section == "restaurants") {
+                val dishes = poi.tags["recommended_dishes"].orEmpty()
+                val menu = poi.tags["menu_highlights"].orEmpty()
+                if (dishes.isNotBlank()) {
+                    Text("Popular dishes: $dishes")
+                }
+                if (menu.isNotBlank()) {
+                    Text("Menu highlights: $menu")
+                }
+            }
+            if (section == "hotels") {
+                Text("Star class: $star")
+                Text("Guest rating: $rating")
+                Text("Room fare: $fare")
+                Text("Facilities: $facilities")
+                Text("Check-in: $checkIn • Check-out: $checkOut")
+                phone?.let {
+                    Text(
+                        "Phone: $it",
+                        modifier = Modifier.clickable { openDialer(context, it) },
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } ?: Text("Phone: NA")
+                if (website != null) {
+                    Text(
+                        text = website,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            openExternalUrl(context, website)
+                        },
+                    )
+                }
+                val booking = poi.tags["booking_url"]?.takeIf { it.isNotBlank() }
+                if (booking != null) {
+                    Text(
+                        text = "Book now",
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            openExternalUrl(context, booking)
+                        },
+                    )
+                }
+            }
+            if (poi.tags.isNotEmpty()) {
+                Text("Details", fontWeight = FontWeight.SemiBold)
+                poi.tags.entries
+                    .filterNot { (key, _) -> key in setOf("recommended_dishes", "menu_highlights") }
+                    .take(10)
+                    .forEach { (key, value) ->
+                        Text("$key: $value")
+                    }
             }
         }
     }
@@ -2286,8 +4751,68 @@ private fun CompactPoiList(title: String, items: List<PoiPoint>) {
         Text("No data", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
+    val includePhone = title.contains("hospital", ignoreCase = true)
     items.take(4).forEach { poi ->
-        Text("• ${poi.name} (${poi.area})")
+        val phoneText = if (includePhone) {
+            poiPhone(poi)?.let { " • $it" } ?: " • 108"
+        } else {
+            ""
+        }
+        Text("• ${poi.name} (${poi.area})$phoneText")
+    }
+}
+
+@Composable
+private fun StopsCategoryCard(
+    title: String,
+    icon: ImageVector,
+    items: List<PoiPoint>,
+    includePhone: Boolean,
+) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary)
+                Text(title, fontWeight = FontWeight.SemiBold)
+            }
+            if (items.isEmpty()) {
+                Text("No data", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                return@Column
+            }
+            items.take(5).forEach { poi ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            poi.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            if (poi.area.isNotBlank() && poi.area != "-") poi.area else "Area unavailable",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (includePhone) {
+                            Text(
+                                "Phone: ${poiPhone(poi) ?: if (title.contains("Hospital", ignoreCase = true)) "108" else "NA"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -2295,6 +4820,8 @@ private fun poiPhone(poi: PoiPoint): String? {
     return poi.tags["phone"]
         ?.takeIf { it.isNotBlank() }
         ?: poi.tags["contact:phone"]?.takeIf { it.isNotBlank() }
+        ?: poi.tags["mobile"]?.takeIf { it.isNotBlank() }
+        ?: poi.tags["contact:mobile"]?.takeIf { it.isNotBlank() }
 }
 
 private fun curatedPois(items: List<PoiPoint>): List<PoiPoint> {
@@ -2305,73 +4832,73 @@ private fun curatedPois(items: List<PoiPoint>): List<PoiPoint> {
 
 @Composable
 private fun InspirationSection(plan: ItineraryPlan) {
-    val cities = (plan.viaPoints.map { it.name } + plan.destination.name).distinct()
-    if (cities.isEmpty()) {
+    val context = LocalContext.current
+    val chronology = remember(plan.summary.routeOverview) {
+        plan.userDayPlan.ifEmpty { plan.recommendedDayPlan }
+    }
+    if (chronology.isEmpty()) {
         EmptyState(title = "No inspiration yet", subtitle = "Generate a route first.")
         return
     }
-    var cityIndex by rememberSaveable { mutableIntStateOf(0) }
-    val selectedCity = cities[cityIndex.coerceIn(0, cities.lastIndex)]
-    val videoQueries = listOf(
-        "$selectedCity top attractions",
-        "$selectedCity food guide",
-        "$selectedCity things to do",
-    )
-    val cityHotels = plan.hotels.filter { hotel ->
-        hotel.area.equals("-", ignoreCase = true).not() || hotel.name.contains(selectedCity, ignoreCase = true)
-    }.take(3)
-    val citySpots = plan.touristSpots.filter { spot ->
-        spot.name.contains(selectedCity, ignoreCase = true) || spot.area.contains(selectedCity, ignoreCase = true)
-    }.take(5)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TabRow(selectedTabIndex = cityIndex) {
-            cities.forEachIndexed { idx, city ->
-                Tab(
-                    selected = cityIndex == idx,
-                    onClick = { cityIndex = idx },
-                    text = { Text(city.take(10)) },
-                )
-            }
-        }
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(selectedCity, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                AsyncImage(
-                    model = cityImageUrl(selectedCity),
-                    contentDescription = "$selectedCity highlight",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(170.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.Crop,
-                )
-                Text("Best time: ${bestTimeForCity(selectedCity)}")
-                if (citySpots.isNotEmpty()) {
-                    Text("Popular things to do", fontWeight = FontWeight.SemiBold)
-                    citySpots.forEach { spot ->
-                        Text("• ${spot.name}")
+        chronology.forEach { day ->
+            val city = day.baseCity.trim().ifBlank { plan.destination.name }
+            val videoIds = cityVideoIds(city).take(2)
+            val dayActivities = (day.morning + day.afternoon + day.evening)
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .take(3)
+            val cityHotels = selectCityPois(city, curatedPois(plan.hotels)).take(2)
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Map,
+                            contentDescription = "City stop",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        val heading = if (day.dateIso.isNotBlank()) {
+                            "Day ${day.day}: $city • ${formatShortDate(day.dateIso)}"
+                        } else {
+                            "Day ${day.day}: $city"
+                        }
+                        Text(heading, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                     }
-                }
-                Text("Video inspiration", fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(videoQueries) { query ->
-                        Card(
-                            modifier = Modifier
-                                .width(300.dp)
-                                .height(190.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            YoutubeEmbed(
-                                query = query,
-                                modifier = Modifier.fillMaxSize(),
+                    Text("Best time: ${bestTimeForCity(city)}", style = MaterialTheme.typography.bodySmall)
+                    if (dayActivities.isNotEmpty()) {
+                        Text("Planned highlights", fontWeight = FontWeight.SemiBold)
+                        dayActivities.forEach { activity ->
+                            AsyncImage(
+                                model = activityImageUrl(activity, city),
+                                contentDescription = activity,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(170.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                                contentScale = ContentScale.Crop,
                             )
+                            Text("• $activity", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                }
-                if (cityHotels.isNotEmpty()) {
-                    Text("Stay recommendations", fontWeight = FontWeight.SemiBold)
-                    cityHotels.forEach { hotel ->
-                        Text("• ${hotel.name} (${hotel.area})")
+                    Text("YouTube links", fontWeight = FontWeight.SemiBold)
+                    videoIds.forEach { videoId ->
+                        Text(
+                            text = youtubeWatchUrl(videoId),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { openExternalUrl(context, youtubeWatchUrl(videoId)) },
+                        )
+                    }
+                    if (cityHotels.isNotEmpty()) {
+                        Text("Stay recommendations", fontWeight = FontWeight.SemiBold)
+                        cityHotels.forEach { hotel ->
+                            Text("• ${hotel.name} (${hotel.area})", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -2380,56 +4907,127 @@ private fun InspirationSection(plan: ItineraryPlan) {
 }
 
 @Composable
-private fun NativeMapSection(plan: ItineraryPlan) {
+private fun NativeMapSection(
+    plan: ItineraryPlan,
+    restaurants: List<PoiPoint>,
+    hospitals: List<PoiPoint>,
+    repairs: List<PoiPoint>,
+    fuel: List<PoiPoint>,
+    hotels: List<PoiPoint>,
+) {
     val context = LocalContext.current
+    val mapHeight = (LocalConfiguration.current.screenHeightDp * 0.42f).dp.coerceIn(320.dp, 640.dp)
+    val mapView = remember {
+        MapView(context).apply {
+            setTileSource(bestOpenTileSource())
+            setMultiTouchControls(true)
+            controller.setZoom(6.0)
+        }
+    }
+    DisposableEffect(mapView) {
+        onDispose {
+            runCatching {
+                mapView.onPause()
+                mapView.onDetach()
+            }
+        }
+    }
+    var mapError by remember(plan.summary.routeOverview) { mutableStateOf<String?>(null) }
+
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         AndroidView(
-            factory = {
-                MapView(context).apply {
-                    setTileSource(TileSourceFactory.MAPNIK)
-                    setMultiTouchControls(true)
-                    controller.setZoom(6.0)
-                }
-            },
+            factory = { mapView },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(420.dp),
+                .height(mapHeight),
             update = { map ->
-                map.overlays.clear()
-                val line = Polyline().apply {
-                    outlinePaint.color = android.graphics.Color.parseColor("#0ea5e9")
-                    outlinePaint.strokeWidth = 7f
-                    setPoints(plan.routePolyline.map { GeoPoint(it.first, it.second) })
-                }
-                map.overlays.add(line)
+                runCatching {
+                    map.setTileSource(bestOpenTileSource())
+                    map.onResume()
+                    map.overlays.clear()
+                    val routePoints = sanitizeRoutePolyline(plan.routePolyline)
+                    if (routePoints.size >= 2) {
+                        val line = Polyline().apply {
+                            outlinePaint.color = android.graphics.Color.parseColor("#0ea5e9")
+                            outlinePaint.strokeWidth = 7f
+                            setPoints(routePoints)
+                        }
+                        map.overlays.add(line)
+                    }
 
-                addMarker(map, plan.source.lat, plan.source.lon, "Source: ${plan.source.name}", android.graphics.Color.parseColor("#16a34a"))
-                addMarker(map, plan.destination.lat, plan.destination.lon, "Destination: ${plan.destination.name}", android.graphics.Color.parseColor("#dc2626"))
-                plan.viaPoints.forEachIndexed { idx, point ->
-                    addMarker(map, point.lat, point.lon, "Via ${idx + 1}: ${point.name}", android.graphics.Color.parseColor("#2563eb"))
-                }
-                plan.restaurants.take(5).forEach { addMarker(map, it.lat, it.lon, "Restaurant: ${it.name}", android.graphics.Color.parseColor("#f59e0b")) }
-                plan.hospitals.take(5).forEach { addMarker(map, it.lat, it.lon, "Hospital: ${it.name}", android.graphics.Color.parseColor("#ef4444")) }
-                plan.repairShops.take(5).forEach { addMarker(map, it.lat, it.lon, "Repair: ${it.name}", android.graphics.Color.parseColor("#8b5cf6")) }
-                plan.fuelStations.take(5).forEach { addMarker(map, it.lat, it.lon, "Fuel: ${it.name}", android.graphics.Color.parseColor("#3b82f6")) }
-                plan.hotels.take(5).forEach { addMarker(map, it.lat, it.lon, "Hotel: ${it.name}", android.graphics.Color.parseColor("#14b8a6")) }
+                    addMarker(map, plan.source.lat, plan.source.lon, "Source: ${plan.source.name}", android.graphics.Color.parseColor("#16a34a"))
+                    addMarker(map, plan.destination.lat, plan.destination.lon, "Destination: ${plan.destination.name}", android.graphics.Color.parseColor("#dc2626"))
+                    plan.viaPoints.forEachIndexed { idx, point ->
+                        addMarker(map, point.lat, point.lon, "Via ${idx + 1}: ${point.name}", android.graphics.Color.parseColor("#2563eb"))
+                    }
+                    restaurants.take(5).forEach { addMarker(map, it.lat, it.lon, "Restaurant: ${it.name}", android.graphics.Color.parseColor("#f59e0b")) }
+                    hospitals.take(5).forEach {
+                        val phone = poiPhone(it) ?: "108"
+                        addMarker(map, it.lat, it.lon, "Hospital: ${it.name} ($phone)", android.graphics.Color.parseColor("#ef4444"))
+                    }
+                    repairs.take(5).forEach { addMarker(map, it.lat, it.lon, "Repair: ${it.name}", android.graphics.Color.parseColor("#8b5cf6")) }
+                    fuel.take(5).forEach { addMarker(map, it.lat, it.lon, "Fuel: ${it.name}", android.graphics.Color.parseColor("#3b82f6")) }
+                    hotels.take(5).forEach { addMarker(map, it.lat, it.lon, "Hotel: ${it.name}", android.graphics.Color.parseColor("#14b8a6")) }
 
-                val bounds = boundingBoxForPolyline(plan.routePolyline)
-                if (bounds != null) {
-                    map.zoomToBoundingBox(bounds, true, 56)
-                } else {
-                    val centerLat = (plan.source.lat + plan.destination.lat) / 2.0
-                    val centerLon = (plan.source.lon + plan.destination.lon) / 2.0
-                    map.controller.setCenter(GeoPoint(centerLat, centerLon))
-                    map.controller.setZoom(7.2)
+                    val anchorPoints = if (routePoints.isNotEmpty()) {
+                        routePoints
+                    } else {
+                        listOfNotNull(
+                            safeGeoPoint(plan.source.lat, plan.source.lon),
+                            safeGeoPoint(plan.destination.lat, plan.destination.lon),
+                        )
+                    }
+                    val bounds = boundingBoxForGeoPoints(anchorPoints)
+                    if (bounds != null) {
+                        map.post {
+                            runCatching { map.zoomToBoundingBox(bounds, true, 56) }.getOrElse {
+                                centerMapFallback(map, plan)
+                            }
+                        }
+                    } else {
+                        centerMapFallback(map, plan)
+                    }
+                    map.invalidate()
+                }.onSuccess {
+                    mapError = null
+                }.onFailure { err ->
+                    mapError = "Map preview unavailable. ${err.message ?: "Try regenerating itinerary."}"
                 }
-                map.invalidate()
             },
         )
     }
+    if (!mapError.isNullOrBlank()) {
+        Spacer(Modifier.height(8.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        ) {
+            Text(
+                text = mapError.orEmpty(),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
     Spacer(Modifier.height(8.dp))
-    Legend()
 }
+
+private fun bestOpenTileSource() =
+    XYTileSource(
+        "CartoVoyager",
+        0,
+        20,
+        256,
+        ".png",
+        arrayOf(
+            "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+            "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+            "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
+            "https://d.basemaps.cartocdn.com/rastertiles/voyager/",
+        ),
+        "© OpenStreetMap contributors © CARTO",
+    )
 
 @Composable
 private fun Legend() {
@@ -2459,45 +5057,167 @@ private fun LegendRow(label: String, color: Color) {
 }
 
 private fun addMarker(map: MapView, lat: Double, lon: Double, title: String, color: Int) {
+    val point = safeGeoPoint(lat, lon) ?: return
     val marker = Marker(map)
-    marker.position = GeoPoint(lat, lon)
+    marker.position = point
     marker.title = title
     marker.subDescription = "Tap marker for details"
-    marker.icon = markerBitmapDrawable(color)
+    marker.icon = markerBitmapDrawable(map.context, color)
     map.overlays.add(marker)
 }
 
-private fun boundingBoxForPolyline(points: List<Pair<Double, Double>>): BoundingBox? {
+private fun onRoutePois(points: List<PoiPoint>, totalDriveMinutes: Int): List<PoiPoint> {
+    if (points.isEmpty()) return points
+    val minEta = 15
+    val maxEta = (totalDriveMinutes - 15).coerceAtLeast(minEta + 10)
+    val filtered = points.filter { poi ->
+        val eta = poi.tags["eta_min"]?.toIntOrNull() ?: return@filter false
+        eta in minEta..maxEta
+    }
+    return if (filtered.isNotEmpty()) filtered else points
+}
+
+private fun buildRouteAssistantEntries(
+    restaurants: List<PoiPoint>,
+    hospitals: List<PoiPoint>,
+    repairs: List<PoiPoint>,
+    fuels: List<PoiPoint>,
+): List<RouteAssistantEntry> {
+    val entries = mutableListOf<RouteAssistantEntry>()
+    val sortedRestaurants = restaurants.sortedBy { it.tags["eta_min"]?.toIntOrNull() ?: Int.MAX_VALUE }
+    val sortedFuels = fuels.sortedBy { it.tags["eta_min"]?.toIntOrNull() ?: Int.MAX_VALUE }
+    val sortedHospitals = hospitals.sortedBy { it.tags["eta_min"]?.toIntOrNull() ?: Int.MAX_VALUE }
+    val sortedRepairs = repairs.sortedBy { it.tags["eta_min"]?.toIntOrNull() ?: Int.MAX_VALUE }
+
+    sortedRestaurants.firstOrNull()?.let { poi ->
+        entries += RouteAssistantEntry(
+            title = "Next meal stop",
+            subtitle = "${poi.name} • ${etaText(poi)}",
+        )
+    }
+    sortedFuels.firstOrNull()?.let { poi ->
+        entries += RouteAssistantEntry(
+            title = "Fuel backup",
+            subtitle = "${poi.name} • ${etaText(poi)}",
+        )
+    }
+    sortedRepairs.firstOrNull()?.let { poi ->
+        entries += RouteAssistantEntry(
+            title = "Vehicle support",
+            subtitle = "${poi.name} • ${etaText(poi)}",
+        )
+    }
+    sortedHospitals.firstOrNull()?.let { poi ->
+        val phone = poiPhone(poi) ?: "108"
+        entries += RouteAssistantEntry(
+            title = "Emergency hospital",
+            subtitle = "${poi.name} • ${etaText(poi)} • $phone",
+            phone = phone,
+        )
+    }
+    return entries.take(4)
+}
+
+private fun etaText(poi: PoiPoint): String {
+    val etaMin = poi.tags["eta_min"]?.toIntOrNull() ?: return "On route"
+    if (etaMin <= 0) return "On route"
+    val hours = etaMin / 60
+    val mins = etaMin % 60
+    return if (hours > 0) {
+        "~${hours}h ${mins}m from start"
+    } else {
+        "~${mins}m from start"
+    }
+}
+
+private fun sanitizeRoutePolyline(points: List<Pair<Double, Double>>, maxPoints: Int = 700): List<GeoPoint> {
+    val valid = points.mapNotNull { (lat, lon) -> safeGeoPoint(lat, lon) }
+    if (valid.size <= maxPoints) return valid
+    val stride = (valid.size.toDouble() / maxPoints).toInt().coerceAtLeast(1)
+    val reduced = mutableListOf<GeoPoint>()
+    var index = 0
+    while (index < valid.size) {
+        reduced.add(valid[index])
+        index += stride
+    }
+    val last = valid.last()
+    val needsLast = reduced.lastOrNull()?.let { it.latitude != last.latitude || it.longitude != last.longitude } ?: true
+    if (needsLast) reduced.add(last)
+    return reduced
+}
+
+private fun boundingBoxForGeoPoints(points: List<GeoPoint>): BoundingBox? {
     if (points.isEmpty()) return null
     var minLat = Double.POSITIVE_INFINITY
     var maxLat = Double.NEGATIVE_INFINITY
     var minLon = Double.POSITIVE_INFINITY
     var maxLon = Double.NEGATIVE_INFINITY
-    points.forEach { (lat, lon) ->
+    points.forEach { point ->
+        val lat = point.latitude
+        val lon = point.longitude
+        if (!lat.isFinite() || !lon.isFinite()) return@forEach
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return@forEach
         minLat = minOf(minLat, lat)
         maxLat = maxOf(maxLat, lat)
         minLon = minOf(minLon, lon)
         maxLon = maxOf(maxLon, lon)
     }
     if (minLat.isInfinite() || minLon.isInfinite()) return null
-    return BoundingBox(maxLat, maxLon, minLat, minLon)
+    if (!minLat.isFinite() || !minLon.isFinite() || !maxLat.isFinite() || !maxLon.isFinite()) return null
+    if (maxLat < minLat || maxLon < minLon) return null
+    val latPad = ((maxLat - minLat) * 0.08).coerceAtLeast(0.03)
+    val lonPad = ((maxLon - minLon) * 0.08).coerceAtLeast(0.03)
+    return BoundingBox(
+        (maxLat + latPad).coerceAtMost(90.0),
+        (maxLon + lonPad).coerceAtMost(180.0),
+        (minLat - latPad).coerceAtLeast(-90.0),
+        (minLon - lonPad).coerceAtLeast(-180.0),
+    )
 }
 
-private fun openGoogleMapsNavigation(context: Context, plan: ItineraryPlan, preferCurrentLocation: Boolean) {
+private fun centerMapFallback(map: MapView, plan: ItineraryPlan) {
+    val source = safeGeoPoint(plan.source.lat, plan.source.lon)
+    val destination = safeGeoPoint(plan.destination.lat, plan.destination.lon)
+    val center = when {
+        source != null && destination != null -> GeoPoint(
+            (source.latitude + destination.latitude) / 2.0,
+            (source.longitude + destination.longitude) / 2.0,
+        )
+        source != null -> source
+        destination != null -> destination
+        else -> GeoPoint(20.5937, 78.9629)
+    }
+    map.controller.setCenter(center)
+    map.controller.setZoom(6.8)
+}
+
+private fun openGoogleMapsNavigation(
+    context: Context,
+    plan: ItineraryPlan,
+    currentLat: Double? = null,
+    currentLon: Double? = null,
+): String {
     val waypointList = buildList {
         plan.viaPoints.forEach { add("${it.lat},${it.lon}") }
         plan.restaurants.take(2).forEach { add("${it.lat},${it.lon}") }
         plan.fuelStations.take(1).forEach { add("${it.lat},${it.lon}") }
     }.take(8)
+    val sourceDistanceKm = if (currentLat != null && currentLon != null) {
+        haversineKm(currentLat, currentLon, plan.source.lat, plan.source.lon)
+    } else {
+        Double.MAX_VALUE
+    }
+    val useCurrentAsOrigin = sourceDistanceKm.isFinite() && sourceDistanceKm <= 25.0
+    val origin = if (useCurrentAsOrigin) {
+        "$currentLat,$currentLon"
+    } else {
+        "${plan.source.lat},${plan.source.lon}"
+    }
     val uriBuilder = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
         .appendQueryParameter("api", "1")
         .appendQueryParameter("destination", "${plan.destination.lat},${plan.destination.lon}")
         .appendQueryParameter("travelmode", "driving")
-    if (!preferCurrentLocation) {
-        uriBuilder.appendQueryParameter("origin", "${plan.source.lat},${plan.source.lon}")
-    } else {
-        uriBuilder.appendQueryParameter("origin", "Current Location")
-    }
+    uriBuilder.appendQueryParameter("origin", origin)
     if (waypointList.isNotEmpty()) {
         uriBuilder.appendQueryParameter("waypoints", waypointList.joinToString("|"))
     }
@@ -2511,15 +5231,26 @@ private fun openGoogleMapsNavigation(context: Context, plan: ItineraryPlan, pref
         }
         context.startActivity(fallback)
     }
+    return if (useCurrentAsOrigin) {
+        "Navigation started from current location (close to trip source)."
+    } else {
+        "Navigation started from trip source (current location is far from source)."
+    }
 }
 
-private fun markerBitmapDrawable(color: Int): android.graphics.drawable.Drawable {
+private fun markerBitmapDrawable(context: Context, color: Int): android.graphics.drawable.Drawable {
     val size = 38
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
     canvas.drawOval(RectF(4f, 4f, (size - 4).toFloat(), (size - 4).toFloat()), paint)
-    return android.graphics.drawable.BitmapDrawable(null, bitmap)
+    return android.graphics.drawable.BitmapDrawable(context.resources, bitmap)
+}
+
+private fun safeGeoPoint(lat: Double, lon: Double): GeoPoint? {
+    if (!lat.isFinite() || !lon.isFinite()) return null
+    if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+    return GeoPoint(lat, lon)
 }
 
 private fun bestTimeForCity(city: String): String {
@@ -2531,27 +5262,82 @@ private fun bestTimeForCity(city: String): String {
     }
 }
 
-@Composable
-private fun YoutubeEmbed(query: String, modifier: Modifier = Modifier) {
-    val encoded = Uri.encode(query)
-    val embedUrl = "https://www.youtube.com/embed?listType=search&list=$encoded"
-    AndroidView(
-        factory = { context ->
-            WebView(context).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                webChromeClient = WebChromeClient()
-                webViewClient = WebViewClient()
-                loadUrl(embedUrl)
-            }
-        },
-        modifier = modifier,
-        update = { webView ->
-            if (webView.url != embedUrl) {
-                webView.loadUrl(embedUrl)
-            }
-        },
+private fun applyInterestToggle(selected: List<String>, toggled: String): List<String> {
+    val normalized = toggled.trim()
+    if (normalized.isBlank()) return selected
+    if (selected.any { it.equals(normalized, ignoreCase = true) }) {
+        val reduced = selected.filterNot { it.equals(normalized, ignoreCase = true) }.toMutableList()
+        if (reduced.any { it.equals("Explore", ignoreCase = true) } &&
+            reduced.none { !it.equals("Explore", ignoreCase = true) }
+        ) {
+            reduced += "Nature"
+        }
+        return reduced.distinctBy { it.lowercase(Locale.US) }
+    }
+    val incompatibility = mapOf(
+        "Snow" to setOf("Desert", "Beaches"),
+        "Desert" to setOf("Snow", "Beaches"),
+        "Beaches" to setOf("Snow", "Desert"),
     )
+    val next = selected
+        .filterNot { item ->
+            incompatibility[normalized]?.any { blocked -> blocked.equals(item, ignoreCase = true) } == true ||
+                incompatibility[item]?.any { blocked -> blocked.equals(normalized, ignoreCase = true) } == true
+        }
+        .toMutableList()
+    next += normalized
+    if (next.any { it.equals("Explore", ignoreCase = true) } &&
+        next.none { !it.equals("Explore", ignoreCase = true) }
+    ) {
+        next += "Nature"
+    }
+    return next.distinctBy { it.lowercase(Locale.US) }
+}
+
+private fun suggestDestinationsByInterest(fromCity: String, interests: List<String>): List<String> {
+    val pool = linkedMapOf(
+        "Heritage" to listOf("Jaipur", "Udaipur", "Varanasi", "Hampi", "Mysuru", "Khajuraho"),
+        "Nature" to listOf("Coorg", "Munnar", "Gangtok", "Shillong", "Ooty", "Rishikesh"),
+        "Pilgrimage" to listOf("Varanasi", "Tirupati", "Rameswaram", "Haridwar", "Amritsar", "Puri"),
+        "Snow" to listOf("Manali", "Gulmarg", "Auli", "Leh", "Shimla", "Tawang"),
+        "Desert" to listOf("Jaisalmer", "Bikaner", "Jodhpur", "Kutch", "Pushkar", "Barmer"),
+        "Beaches" to listOf("Goa", "Gokarna", "Kochi", "Alappuzha", "Pondicherry", "Visakhapatnam"),
+        "Mountain" to listOf("Manali", "Shimla", "Darjeeling", "Nainital", "Gangtok", "Munnar"),
+        "Explore" to listOf("Spiti", "Tawang", "Ziro", "Mawlynnong", "Gokarna", "Chopta", "Majuli"),
+    )
+    val normalized = interests.map { it.trim() }.filter { it.isNotBlank() }
+    if (normalized.isEmpty()) return emptyList()
+    val score = linkedMapOf<String, Int>()
+    normalized.forEach { interest ->
+        pool[interest].orEmpty().forEachIndexed { idx, city ->
+            score[city] = (score[city] ?: 0) + (10 - idx)
+        }
+    }
+    val ranked = score.keys
+        .sortedByDescending { score[it] ?: 0 }
+        .filterNot { it.equals(fromCity.trim(), ignoreCase = true) }
+        .toMutableList()
+    val rotated = if (normalized.any { it.equals("Explore", ignoreCase = true) }) {
+        val offbeat = pool["Explore"].orEmpty()
+        (offbeat + ranked).distinctBy { it.lowercase(Locale.US) }.toMutableList()
+    } else {
+        ranked
+    }
+    val offset = kotlin.math.abs(fromCity.trim().lowercase(Locale.US).hashCode()) % rotated.size.coerceAtLeast(1)
+    val ordered = if (rotated.isEmpty()) emptyList() else rotated.drop(offset) + rotated.take(offset)
+    return ordered.distinctBy { it.lowercase(Locale.US) }.take(7)
+}
+
+private fun cityVideoIds(city: String): List<String> {
+    val normalized = city.trim().lowercase(Locale.US)
+    return when {
+        "bengaluru" in normalized || "bangalore" in normalized -> listOf("QTIxARZFnEY", "zn7ALOMZNv0", "srTXDlFCrh4")
+        "mysuru" in normalized || "mysore" in normalized -> listOf("zn7ALOMZNv0", "srTXDlFCrh4", "QTIxARZFnEY")
+        "goa" in normalized -> listOf("srTXDlFCrh4", "zn7ALOMZNv0", "QTIxARZFnEY")
+        "delhi" in normalized || "jaipur" in normalized || "mumbai" in normalized ->
+            listOf("QTIxARZFnEY", "srTXDlFCrh4", "zn7ALOMZNv0")
+        else -> listOf("QTIxARZFnEY", "zn7ALOMZNv0", "srTXDlFCrh4")
+    }
 }
 
 private fun cityImageUrl(city: String): String {
@@ -2578,17 +5364,23 @@ private fun cityImageUrl(city: String): String {
     }
 }
 
-private fun reverseGeocodeCity(context: Context, lat: Double, lon: Double): String? {
-    return runCatching {
-        val geocoder = Geocoder(context, Locale.getDefault())
-        @Suppress("DEPRECATION")
-        val addresses = geocoder.getFromLocation(lat, lon, 1)
-        val first = addresses?.firstOrNull()
-        first?.locality
-            ?: first?.subAdminArea
-            ?: first?.adminArea
-            ?: first?.countryName
-    }.getOrNull()?.takeIf { it.isNotBlank() }
+private fun activityImageUrl(activity: String, city: String): String {
+    val normalized = activity.lowercase(Locale.US)
+    return when {
+        "chamundi" in normalized ->
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Chamundeshwari_Temple.jpg/1280px-Chamundeshwari_Temple.jpg"
+        "mysore palace" in normalized || "mysuru palace" in normalized ->
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Mysore_Palace_Morning.jpg/1280px-Mysore_Palace_Morning.jpg"
+        "palace" in normalized ->
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Mysore_Palace_Morning.jpg/1280px-Mysore_Palace_Morning.jpg"
+        "beach" in normalized ->
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Palolem_Beach%2C_Goa.jpg/1280px-Palolem_Beach%2C_Goa.jpg"
+        "temple" in normalized ->
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Chamundeshwari_Temple.jpg/1280px-Chamundeshwari_Temple.jpg"
+        "hill" in normalized || "mountain" in normalized ->
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Manali_valley.jpg/1280px-Manali_valley.jpg"
+        else -> cityImageUrl(city)
+    }
 }
 
 private fun shareViaWhatsApp(context: Context, uri: Uri): Boolean {
@@ -2624,21 +5416,52 @@ private fun shareViaWhatsApp(context: Context, uri: Uri): Boolean {
     }
 }
 
-@Composable
-private fun BrandTitle(text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_vacation_foreground),
-            contentDescription = "TaraRumPum logo",
-            modifier = Modifier.size(34.dp),
-            contentScale = ContentScale.Fit,
-        )
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+private fun openExternalUrl(context: Context, url: String) {
+    val safeUrl = when {
+        url.startsWith("http://") || url.startsWith("https://") -> url
+        else -> "https://$url"
     }
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
 }
+
+private fun openDialer(context: Context, rawPhone: String) {
+    val cleaned = rawPhone.filter { it.isDigit() || it == '+' }
+    if (cleaned.isBlank()) return
+    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleaned")).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+private fun openUpiPaymentIntent(
+    context: Context,
+    upiId: String,
+    payeeName: String,
+    amountInr: Double,
+    note: String,
+): Boolean {
+    val uri = Uri.Builder()
+        .scheme("upi")
+        .authority("pay")
+        .appendQueryParameter("pa", upiId)
+        .appendQueryParameter("pn", payeeName)
+        .appendQueryParameter("tn", note)
+        .appendQueryParameter("am", String.format(Locale.US, "%.2f", amountInr.coerceAtLeast(1.0)))
+        .appendQueryParameter("cu", "INR")
+        .build()
+    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    return runCatching {
+        context.startActivity(intent)
+        true
+    }.getOrElse { false }
+}
+
+private fun youtubeWatchUrl(videoId: String): String = "https://www.youtube.com/watch?v=$videoId"
 
 @Composable
 private fun CopyrightNotice() {

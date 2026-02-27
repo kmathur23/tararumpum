@@ -1,7 +1,6 @@
 package com.tararumpum.mobile.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -19,33 +18,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val VacationLightColors = lightColorScheme(
-    primary = androidx.compose.ui.graphics.Color(0xFFFF9933),
+    primary = androidx.compose.ui.graphics.Color(0xFFFF7A00),
     onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFFFFE4C2),
-    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF4E2600),
-    secondary = androidx.compose.ui.graphics.Color(0xFF138808),
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFFFFD5AD),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF4A2200),
+    secondary = androidx.compose.ui.graphics.Color(0xFF00983A),
     onSecondary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFFD5F2D2),
-    tertiary = androidx.compose.ui.graphics.Color(0xFF1F3B73),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFFDCE6FF),
-    background = androidx.compose.ui.graphics.Color(0xFFFFFBF5),
+    secondaryContainer = androidx.compose.ui.graphics.Color(0xFFCFF7D8),
+    tertiary = androidx.compose.ui.graphics.Color(0xFF00A5CF),
+    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFFD8F5FF),
+    background = androidx.compose.ui.graphics.Color(0xFFFFF8EE),
     surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFF6F2EA),
-    outline = androidx.compose.ui.graphics.Color(0xFFD8CFC2),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFFFF0E1),
+    outline = androidx.compose.ui.graphics.Color(0xFFE1C9AD),
 )
 
 private val VacationDarkColors = darkColorScheme(
-    primary = androidx.compose.ui.graphics.Color(0xFFFFC588),
+    primary = androidx.compose.ui.graphics.Color(0xFFFFBE74),
     onPrimary = androidx.compose.ui.graphics.Color(0xFF512400),
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFF7A3B00),
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFF8A4200),
     onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFFFDCC0),
-    secondary = androidx.compose.ui.graphics.Color(0xFF9FDB97),
+    secondary = androidx.compose.ui.graphics.Color(0xFF8EE6A2),
     onSecondary = androidx.compose.ui.graphics.Color(0xFF013A01),
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF115E08),
-    tertiary = androidx.compose.ui.graphics.Color(0xFFB6C7FF),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFF2B4A87),
-    surface = androidx.compose.ui.graphics.Color(0xFF1D1A17),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF2E2A25),
+    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF0D6E2D),
+    tertiary = androidx.compose.ui.graphics.Color(0xFF97E8FF),
+    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFF056680),
+    surface = androidx.compose.ui.graphics.Color(0xFF1F1811),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF322519),
 )
 
 private fun appTypography(scale: Float): Typography =
@@ -99,9 +98,10 @@ private val AppShapes = Shapes(
 @Composable
 fun TaraRumPumTheme(
     dynamicColor: Boolean = false,
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = darkTheme
     val context = LocalContext.current
     val widthDp = LocalConfiguration.current.screenWidthDp
     val textScale = when {
