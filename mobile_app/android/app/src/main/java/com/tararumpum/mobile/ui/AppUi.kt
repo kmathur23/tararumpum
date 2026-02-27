@@ -9,7 +9,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.location.LocationManager
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
@@ -46,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,14 +59,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.Button
@@ -131,6 +137,7 @@ import com.tararumpum.mobile.model.ItineraryPlan
 import com.tararumpum.mobile.model.PoiPoint
 import com.tararumpum.mobile.model.TripRequest
 import com.tararumpum.mobile.model.ViaStop
+import com.tararumpum.mobile.planner.OfflinePoiIndex
 import com.tararumpum.mobile.repo.AppContainer
 import com.tararumpum.mobile.repo.AuthUser
 import com.tararumpum.mobile.repo.PlannerRepository
@@ -158,6 +165,7 @@ import org.osmdroid.views.overlay.Polyline
 
 private enum class PlannerTab(val label: String) {
     Home("Home"),
+    DayExperience("Day"),
     Itinerary("Itinerary"),
     Map("Map"),
     Booking("Booking"),
@@ -174,6 +182,50 @@ private enum class TransportMode {
     Train,
     Flight,
 }
+
+private enum class DayExperienceKind(
+    val label: String,
+    val description: String,
+    val icon: ImageVector,
+) {
+    Dining("Dining", "Food-led day around your current location.", Icons.Filled.Restaurant),
+    Picnic("Picnic", "Scenic outdoor break within an easy day radius.", Icons.Filled.Landscape),
+    Heritage("Heritage", "Monuments, forts and culture-rich stops.", Icons.Filled.AccountBalance),
+    TempleTrail("Temple trail", "Pilgrimage-focused day with calm pacing.", Icons.Filled.AccountBalance),
+    NatureDrive("Nature drive", "Viewpoints, lakes and relaxed nature time.", Icons.Filled.TravelExplore),
+    Explore("Explore", "Offbeat nearby ideas that are less tourist-heavy.", Icons.Filled.Map),
+}
+
+private enum class DiningCuisine(val label: String) {
+    SouthIndian("South Indian"),
+    NorthIndian("North Indian"),
+    ChineseJapanese("Chinese / Japanese"),
+    Multicuisine("Multicuisine"),
+}
+
+private data class DayExperienceTimelineItem(
+    val time: String,
+    val title: String,
+    val detail: String,
+    val poi: PoiPoint? = null,
+    val foodMode: Boolean = false,
+)
+
+private data class DiningCuisineGroup(
+    val cuisine: DiningCuisine,
+    val venues: List<PoiPoint>,
+)
+
+private data class DayExperiencePlan(
+    val title: String,
+    val subtitle: String,
+    val dateIso: String,
+    val originLabel: String,
+    val destinationLabel: String,
+    val distanceKm: Double,
+    val driveTimeText: String,
+    val timeline: List<DayExperienceTimelineItem>,
+)
 
 private data class TimelineNode(
     val title: String,
@@ -233,6 +285,7 @@ private data class FeedbackTripChoice(
 private val AppSpacing = 8.dp
 private val MainPlannerTabs = listOf(
     PlannerTab.Home,
+    PlannerTab.DayExperience,
     PlannerTab.Itinerary,
     PlannerTab.Map,
     PlannerTab.Booking,
@@ -875,10 +928,23 @@ private fun PlannerShell(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
+                        MaterialTheme.colorScheme.background,
+                    ),
+                ),
+            ),
+    ) {
         val useRail = maxWidth >= 860.dp
 
         Scaffold(
+            containerColor = Color.Transparent,
             bottomBar = {
                 if (!useRail) {
                     PlannerBottomBar(selected = activeTab, onSelected = { activeTab = it })
@@ -986,6 +1052,8 @@ private fun PlannerShell(
                                 loadingStage = loadingStage,
                                 loadingProgress = loadingProgress,
                             )
+
+                            PlannerTab.DayExperience -> DayExperienceScreen()
 
                             PlannerTab.Itinerary -> ItineraryScreen(
                                 plan = plan,
@@ -1134,13 +1202,22 @@ private fun PlannerShell(
 
 @Composable
 private fun PlannerBottomBar(selected: PlannerTab, onSelected: (PlannerTab) -> Unit) {
-    NavigationBar {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+    ) {
         MainPlannerTabs.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onSelected(tab) },
                 icon = { PlannerTabIcon(tab = tab, selected = tab == selected) },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             )
         }
     }
@@ -1150,6 +1227,7 @@ private fun PlannerBottomBar(selected: PlannerTab, onSelected: (PlannerTab) -> U
 private fun PlannerRail(selected: PlannerTab, onSelected: (PlannerTab) -> Unit) {
     NavigationRail(
         modifier = Modifier.fillMaxHeight(),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
     ) {
         Spacer(Modifier.height(8.dp))
         MainPlannerTabs.forEach { tab ->
@@ -1158,6 +1236,13 @@ private fun PlannerRail(selected: PlannerTab, onSelected: (PlannerTab) -> Unit) 
                 onClick = { onSelected(tab) },
                 icon = { PlannerTabIcon(tab = tab, selected = tab == selected) },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+                colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             )
         }
     }
@@ -1168,6 +1253,7 @@ private fun PlannerTabIcon(tab: PlannerTab, selected: Boolean) {
     val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val icon = when (tab) {
         PlannerTab.Home -> Icons.Filled.Home
+        PlannerTab.DayExperience -> Icons.Filled.Restaurant
         PlannerTab.Itinerary -> Icons.Filled.TravelExplore
         PlannerTab.Map -> Icons.Filled.Map
         PlannerTab.Booking -> Icons.Filled.DirectionsCar
@@ -1530,6 +1616,254 @@ private fun HomeScreen(
 
             item { CopyrightNotice() }
         }
+    }
+}
+
+@Composable
+private fun DayExperienceScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val locationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+    val offlinePoiIndex = remember(context) { OfflinePoiIndex.fromSeededAsset(context) }
+    val seededCatalog = remember { dayExperienceSeedCatalog() }
+    var selectedExperience by rememberSaveable { mutableStateOf(DayExperienceKind.Dining.name) }
+    var selectedCuisine by rememberSaveable { mutableStateOf(DiningCuisine.SouthIndian.name) }
+    var currentLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var currentLon by rememberSaveable { mutableStateOf<Double?>(null) }
+    var currentArea by rememberSaveable { mutableStateOf("Current location") }
+    var statusMessage by rememberSaveable { mutableStateOf("Turn on location to build a same-day outing.") }
+    var locationRefreshNonce by rememberSaveable { mutableIntStateOf(0) }
+    var locating by remember { mutableStateOf(false) }
+    var planning by remember { mutableStateOf(false) }
+    var dayPlan by remember { mutableStateOf<DayExperiencePlan?>(null) }
+
+    val locationEnabled = remember(locationRefreshNonce) { isDeviceLocationEnabled(context) }
+    val permissionGranted = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+
+    fun loadCurrentLocation() {
+        if (!locationEnabled) {
+            statusMessage = "Location services are off. Enable them to build nearby experiences."
+            return
+        }
+        if (!permissionGranted) {
+            statusMessage = "Allow location permission to use Day Experience."
+            return
+        }
+        locating = true
+        locationClient.lastLocation
+            .addOnSuccessListener { location ->
+                locating = false
+                if (location == null) {
+                    statusMessage = "Current location unavailable. Move outdoors and retry."
+                    return@addOnSuccessListener
+                }
+                currentLat = location.latitude
+                currentLon = location.longitude
+                currentArea = inferNearbyAreaLabel(
+                    lat = location.latitude,
+                    lon = location.longitude,
+                    offlinePoiIndex = offlinePoiIndex,
+                    seededCatalog = seededCatalog,
+                )
+                statusMessage = "Using location near $currentArea."
+            }
+            .addOnFailureListener {
+                locating = false
+                statusMessage = "Location lookup failed. Retry once location settles."
+            }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            statusMessage = "Location permission granted. Fetching current location."
+            loadCurrentLocation()
+        } else {
+            statusMessage = "Location permission denied. Day Experience needs it for nearby planning."
+        }
+    }
+
+    LaunchedEffect(locationEnabled, permissionGranted, locationRefreshNonce) {
+        if (locationEnabled && permissionGranted && currentLat == null && !locating) {
+            loadCurrentLocation()
+        }
+    }
+
+    val experience = remember(selectedExperience) {
+        runCatching { DayExperienceKind.valueOf(selectedExperience) }.getOrElse { DayExperienceKind.Dining }
+    }
+    val cuisine = remember(selectedCuisine) {
+        runCatching { DiningCuisine.valueOf(selectedCuisine) }.getOrElse { DiningCuisine.SouthIndian }
+    }
+
+    ScrollableSection {
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("One-day experience", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Build a morning-to-evening plan from your current location. Results stay within 120 km and prioritize practical same-day outings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Location", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (!locationEnabled) {
+                    Text(
+                        "Device location is off. Enable location services to use nearby day plans.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { openLocationSettings(context) },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Open settings") }
+                        OutlinedButton(
+                            onClick = { locationRefreshNonce += 1 },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("I enabled it") }
+                    }
+                } else if (!permissionGranted) {
+                    Text(
+                        "Allow location once to plan from where you are right now.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(
+                        onClick = { permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Allow location") }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(currentArea, fontWeight = FontWeight.SemiBold)
+                            Text(statusMessage, style = MaterialTheme.typography.bodySmall)
+                        }
+                        OutlinedButton(onClick = {
+                            locationRefreshNonce += 1
+                            loadCurrentLocation()
+                        }) {
+                            Text(if (locating) "Locating..." else "Refresh")
+                        }
+                    }
+                }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Experience", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(DayExperienceKind.values().toList()) { option ->
+                        ToggleChip(
+                            label = option.label,
+                            active = option == experience,
+                            onToggle = {
+                                selectedExperience = option.name
+                                dayPlan = null
+                            },
+                        )
+                    }
+                }
+                Text(
+                    experience.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (experience == DayExperienceKind.Dining) {
+                    Text("Cuisine focus", fontWeight = FontWeight.SemiBold)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(DiningCuisine.values().toList()) { option ->
+                            ToggleChip(
+                                label = option.label,
+                                active = option == cuisine,
+                                onToggle = {
+                                    selectedCuisine = option.name
+                                    dayPlan = null
+                                },
+                            )
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        val lat = currentLat
+                        val lon = currentLon
+                        if (lat == null || lon == null) {
+                            statusMessage = "Fetch current location first."
+                        } else {
+                            planning = true
+                            scope.launch {
+                                val generated = withContext(Dispatchers.Default) {
+                                    buildDayExperiencePlan(
+                                        lat = lat,
+                                        lon = lon,
+                                        currentArea = currentArea,
+                                        experience = experience,
+                                        cuisine = cuisine,
+                                        offlinePoiIndex = offlinePoiIndex,
+                                        seededCatalog = seededCatalog,
+                                    )
+                                }
+                                planning = false
+                                if (generated == null) {
+                                    statusMessage = "Not enough nearby options found within 120 km. Try another experience."
+                                } else {
+                                    dayPlan = generated
+                                    statusMessage = "One-day experience ready."
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !planning && locationEnabled && permissionGranted,
+                ) {
+                    Text(if (planning) "Building..." else "Build day experience")
+                }
+            }
+        }
+
+        if (planning) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Curating a one-day plan near $currentArea.")
+                }
+            }
+        }
+
+        if (!planning && statusMessage.isNotBlank()) {
+            Text(statusMessage, style = MaterialTheme.typography.bodySmall)
+        }
+
+        dayPlan?.let { readyPlan ->
+            DayExperienceTimelineCard(plan = readyPlan)
+        }
+
+        CopyrightNotice()
     }
 }
 
@@ -2818,34 +3152,153 @@ private fun CompactTabLabel(label: String) {
 
 @Composable
 private fun HeroCard() {
+    val compactLayout = LocalConfiguration.current.screenWidthDp < 390
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(10.dp, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
+            .shadow(12.dp, RoundedCornerShape(28.dp)),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.horizontalGradient(
+                    Brush.linearGradient(
                         listOf(
                             MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.92f),
                             MaterialTheme.colorScheme.secondary,
                         ),
                     ),
                 )
-                .padding(20.dp),
+                .padding(horizontal = 18.dp, vertical = 20.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("TaraRumPum", color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Your smart road-trip copilot for safer, smoother India journeys.",
-                    color = Color.White.copy(alpha = 0.9f),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(if (compactLayout) 1f else 1.1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("TaraRumPum", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "AI trip design, route timing, food, stays and safety in one travel copilot.",
+                        color = Color.White.copy(alpha = 0.92f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HeroPill("Road")
+                        HeroPill("Rail")
+                        HeroPill("Fly")
+                    }
+                }
+                if (!compactLayout) {
+                    TravelHeroArtwork(
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .height(132.dp),
+                    )
+                }
+            }
+            if (compactLayout) {
+                TravelHeroArtwork(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(top = 110.dp)
+                        .fillMaxWidth(0.5f)
+                        .height(96.dp),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HeroPill(label: String) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.18f))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        Text(label, color = Color.White, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun TravelHeroArtwork(modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    Box(modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.10f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(28f, 28f),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.16f),
+                radius = w * 0.17f,
+                center = androidx.compose.ui.geometry.Offset(w * 0.8f, h * 0.2f),
+            )
+            val routeColor = Color.White.copy(alpha = 0.70f)
+            val routePoints = listOf(
+                androidx.compose.ui.geometry.Offset(w * 0.14f, h * 0.72f),
+                androidx.compose.ui.geometry.Offset(w * 0.34f, h * 0.52f),
+                androidx.compose.ui.geometry.Offset(w * 0.54f, h * 0.62f),
+                androidx.compose.ui.geometry.Offset(w * 0.76f, h * 0.34f),
+            )
+            routePoints.zipWithNext().forEach { (start, end) ->
+                drawLine(
+                    color = routeColor,
+                    start = start,
+                    end = end,
+                    strokeWidth = 6f,
+                )
+            }
+            routePoints.forEach { point ->
+                drawCircle(color = Color.White, radius = 10f, center = point)
+                drawCircle(color = accent.copy(alpha = 0.9f), radius = 5f, center = point)
+            }
+        }
+        Icon(
+            imageVector = Icons.Filled.DirectionsCar,
+            contentDescription = "Road trip",
+            tint = Color.White,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, bottom = 10.dp)
+                .size(24.dp),
+        )
+        Icon(
+            imageVector = Icons.Filled.Train,
+            contentDescription = "Train trip",
+            tint = Color.White.copy(alpha = 0.95f),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(x = (-8).dp, y = 6.dp)
+                .size(26.dp),
+        )
+        Icon(
+            imageVector = Icons.Filled.FlightTakeoff,
+            contentDescription = "Flight trip",
+            tint = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 10.dp, end = 14.dp)
+                .size(24.dp),
+        )
+        Icon(
+            imageVector = Icons.Filled.Map,
+            contentDescription = "Trip planner",
+            tint = Color.White.copy(alpha = 0.94f),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 18.dp, top = 12.dp)
+                .size(22.dp),
+        )
     }
 }
 
@@ -3083,7 +3536,21 @@ private fun ToggleChip(
     enabled: Boolean = true,
     onToggle: () -> Unit,
 ) {
-    val bg = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    val bg = if (active) {
+        Brush.horizontalGradient(
+            listOf(
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
+            ),
+        )
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.44f),
+            ),
+        )
+    }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
@@ -3094,7 +3561,11 @@ private fun ToggleChip(
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = when {
+                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                active -> MaterialTheme.colorScheme.onPrimaryContainer
+                else -> MaterialTheme.colorScheme.onSurface
+            },
         )
     }
 }
@@ -3152,7 +3623,7 @@ private fun SummaryPill(text: String) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
         Text(text, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
@@ -5327,6 +5798,824 @@ private fun suggestDestinationsByInterest(fromCity: String, interests: List<Stri
     val ordered = if (rotated.isEmpty()) emptyList() else rotated.drop(offset) + rotated.take(offset)
     return ordered.distinctBy { it.lowercase(Locale.US) }.take(7)
 }
+
+@Composable
+private fun DayExperienceSummaryCard(plan: DayExperiencePlan) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(plan.subtitle, style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SummaryPill(plan.originLabel)
+                SummaryPill(plan.destinationLabel)
+                SummaryPill("${formatOneDecimal(plan.distanceKm)} km")
+                SummaryPill(plan.driveTimeText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayExperienceTimelineCard(plan: DayExperiencePlan) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(plan.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "${formatDayExperienceDate(plan.dateIso)} • ${plan.originLabel} -> ${plan.destinationLabel}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            plan.timeline.forEachIndexed { index, item ->
+                DayExperienceTimelineStop(
+                    item = item,
+                    timelineCity = plan.destinationLabel,
+                    isLast = index == plan.timeline.lastIndex,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayExperienceTimelineStop(
+    item: DayExperienceTimelineItem,
+    timelineCity: String,
+    isLast: Boolean,
+) {
+    val context = LocalContext.current
+    val compactLayout = LocalConfiguration.current.screenWidthDp < 390
+    val imageSize = if (compactLayout) 58.dp else 72.dp
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier = Modifier.width(if (compactLayout) 50.dp else 60.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) {
+            Text(
+                text = item.time,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(18.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+            if (!isLast) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(if (item.foodMode) 72.dp else 56.dp)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                )
+            }
+        }
+        Card(
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                modifier = Modifier.padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            item.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    AsyncImage(
+                        model = activityImageUrl(item.title, timelineCity),
+                        contentDescription = "${item.title} inspiration",
+                        modifier = Modifier
+                            .size(imageSize)
+                            .clip(RoundedCornerShape(10.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                item.poi?.let { poi ->
+                    val mapUrl = poi.tags["map_url"] ?: googleMapsSearchUrl(poi)
+                    if (item.foodMode && compactLayout) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = { openExternalUrl(context, mapUrl) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Map") }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = { openExternalUrl(context, poi.tags["zomato_url"] ?: zomatoSearchUrl(poi)) },
+                                    modifier = Modifier.weight(1f),
+                                ) { Text("Zomato") }
+                                OutlinedButton(
+                                    onClick = { openExternalUrl(context, poi.tags["swiggy_url"] ?: swiggySearchUrl(poi)) },
+                                    modifier = Modifier.weight(1f),
+                                ) { Text("Swiggy") }
+                            }
+                        }
+                    } else if (item.foodMode) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { openExternalUrl(context, mapUrl) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Map") }
+                            Button(
+                                onClick = { openExternalUrl(context, poi.tags["zomato_url"] ?: zomatoSearchUrl(poi)) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Zomato") }
+                            OutlinedButton(
+                                onClick = { openExternalUrl(context, poi.tags["swiggy_url"] ?: swiggySearchUrl(poi)) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Swiggy") }
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { openExternalUrl(context, mapUrl) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Open in map") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatDayExperienceDate(dateIso: String): String =
+    runCatching { LocalDate.parse(dateIso) }
+        .map { "${it.dayOfMonth} ${it.month.name.lowercase(Locale.US).replaceFirstChar { ch -> ch.uppercase() }} ${it.year}" }
+        .getOrDefault(dateIso)
+
+private fun buildDayExperiencePlan(
+    lat: Double,
+    lon: Double,
+    currentArea: String,
+    experience: DayExperienceKind,
+    cuisine: DiningCuisine,
+    offlinePoiIndex: OfflinePoiIndex,
+    seededCatalog: List<PoiPoint>,
+): DayExperiencePlan? {
+    val nearbyRestaurants = mergedNearbyExperiencePois(
+        lat = lat,
+        lon = lon,
+        radiusKm = 45.0,
+        category = "restaurant",
+        offlinePoiIndex = offlinePoiIndex,
+        seededCatalog = seededCatalog,
+    )
+    val nearbyTourist = mergedNearbyExperiencePois(
+        lat = lat,
+        lon = lon,
+        radiusKm = 120.0,
+        category = "tourist",
+        offlinePoiIndex = offlinePoiIndex,
+        seededCatalog = seededCatalog,
+    )
+    return when (experience) {
+        DayExperienceKind.Dining -> buildDiningDayExperience(
+            currentArea = currentArea,
+            restaurants = nearbyRestaurants,
+            preferredCuisine = cuisine,
+        )
+        DayExperienceKind.Picnic -> buildScenicDayExperience(
+            currentArea = currentArea,
+            currentLat = lat,
+            currentLon = lon,
+            experience = experience,
+            spots = nearbyTourist,
+            restaurants = nearbyRestaurants,
+        )
+        DayExperienceKind.Heritage -> buildScenicDayExperience(
+            currentArea = currentArea,
+            currentLat = lat,
+            currentLon = lon,
+            experience = experience,
+            spots = nearbyTourist,
+            restaurants = nearbyRestaurants,
+        )
+        DayExperienceKind.TempleTrail -> buildScenicDayExperience(
+            currentArea = currentArea,
+            currentLat = lat,
+            currentLon = lon,
+            experience = experience,
+            spots = nearbyTourist,
+            restaurants = nearbyRestaurants,
+        )
+        DayExperienceKind.NatureDrive -> buildScenicDayExperience(
+            currentArea = currentArea,
+            currentLat = lat,
+            currentLon = lon,
+            experience = experience,
+            spots = nearbyTourist,
+            restaurants = nearbyRestaurants,
+        )
+        DayExperienceKind.Explore -> buildScenicDayExperience(
+            currentArea = currentArea,
+            currentLat = lat,
+            currentLon = lon,
+            experience = experience,
+            spots = nearbyTourist,
+            restaurants = nearbyRestaurants,
+        )
+    }
+}
+
+private fun buildDiningDayExperience(
+    currentArea: String,
+    restaurants: List<PoiPoint>,
+    preferredCuisine: DiningCuisine,
+): DayExperiencePlan? {
+    if (restaurants.isEmpty()) return null
+    val grouped = DiningCuisine.values().associateWith { cuisine ->
+        restaurants.filter { classifyDiningCuisine(it) == cuisine }.take(3)
+    }.filterValues { it.isNotEmpty() }
+    if (grouped.isEmpty()) return null
+    val preferredGroup = grouped[preferredCuisine].orEmpty().ifEmpty { grouped.values.first() }
+    val breakfastVenue = grouped[DiningCuisine.SouthIndian].orEmpty().firstOrNull()
+        ?: preferredGroup.firstOrNull()
+    val lunchVenue = preferredGroup.firstOrNull() ?: grouped.values.first().first()
+    val teaVenue = grouped[DiningCuisine.ChineseJapanese].orEmpty().firstOrNull()
+        ?: grouped[DiningCuisine.Multicuisine].orEmpty().firstOrNull()
+        ?: preferredGroup.getOrNull(1)
+        ?: preferredGroup.first()
+    val dinnerVenue = grouped[DiningCuisine.Multicuisine].orEmpty().firstOrNull()
+        ?: preferredGroup.getOrNull(1)
+        ?: preferredGroup.first()
+    val allPicks = grouped.values.flatten().distinctBy { it.name.lowercase(Locale.US) }
+    val maxDistanceKm = allPicks.maxOfOrNull { it.tags["distance_km"]?.toDoubleOrNull() ?: 8.0 } ?: 8.0
+    val today = LocalDate.now().toString()
+    return DayExperiencePlan(
+        title = "Dining circuit near $currentArea",
+        subtitle = "One-day food crawl with direct restaurant links.",
+        dateIso = today,
+        originLabel = currentArea,
+        destinationLabel = preferredCuisine.label,
+        distanceKm = maxDistanceKm.coerceAtMost(120.0),
+        driveTimeText = estimateDriveText(maxDistanceKm),
+        timeline = listOf(
+            DayExperienceTimelineItem(
+                "08:30",
+                "Start from $currentArea",
+                "Keep the drive local and use the day for breakfast, lunch, evening bite and dinner.",
+            ),
+            DayExperienceTimelineItem(
+                "09:15",
+                "Breakfast • ${breakfastVenue?.name ?: "Nearby breakfast stop"}",
+                buildString {
+                    append(breakfastVenue?.area?.takeIf { it != "-" } ?: currentArea)
+                    breakfastVenue?.tags?.get("menu_highlights")?.takeIf { it.isNotBlank() }?.let {
+                        append(" • Menu: $it")
+                    }
+                },
+                poi = breakfastVenue,
+                foodMode = true,
+            ),
+            DayExperienceTimelineItem(
+                "12:45",
+                "Lunch • ${lunchVenue.name}",
+                buildString {
+                    append("${preferredCuisine.label} focus")
+                    lunchVenue.tags["menu_highlights"]?.takeIf { it.isNotBlank() }?.let {
+                        append(" • Menu: $it")
+                    }
+                },
+                poi = lunchVenue,
+                foodMode = true,
+            ),
+            DayExperienceTimelineItem(
+                "16:30",
+                "Tea / light bite • ${teaVenue.name}",
+                teaVenue.tags["menu_highlights"]?.takeIf { it.isNotBlank() } ?: "Short pause before the evening leg.",
+                poi = teaVenue,
+                foodMode = true,
+            ),
+            DayExperienceTimelineItem(
+                "19:30",
+                "Dinner • ${dinnerVenue.name}",
+                buildString {
+                    append("Close the circuit here")
+                    dinnerVenue.tags["menu_highlights"]?.takeIf { it.isNotBlank() }?.let {
+                        append(" • Menu: $it")
+                    }
+                },
+                poi = dinnerVenue,
+                foodMode = true,
+            ),
+        ),
+    )
+}
+
+private fun buildScenicDayExperience(
+    currentArea: String,
+    currentLat: Double,
+    currentLon: Double,
+    experience: DayExperienceKind,
+    spots: List<PoiPoint>,
+    restaurants: List<PoiPoint>,
+): DayExperiencePlan? {
+    val filteredSpots = spots.filter { matchesDayExperience(it, experience) }.take(8)
+    val primary = filteredSpots.firstOrNull() ?: return null
+    val secondary = filteredSpots.getOrNull(1)
+    val breakfast = restaurants.firstOrNull()
+    val lunch = restaurants.firstOrNull { poi ->
+        haversineKm(primary.lat, primary.lon, poi.lat, poi.lon) <= 20.0
+    } ?: restaurants.getOrNull(1)
+    val destinationDistance = haversineKm(currentLat, currentLon, primary.lat, primary.lon).coerceAtMost(120.0)
+    val title = when (experience) {
+        DayExperienceKind.Picnic -> "Picnic day from $currentArea"
+        DayExperienceKind.Heritage -> "Heritage day from $currentArea"
+        DayExperienceKind.TempleTrail -> "Temple trail from $currentArea"
+        DayExperienceKind.NatureDrive -> "Nature drive from $currentArea"
+        DayExperienceKind.Explore -> "Offbeat day from $currentArea"
+        DayExperienceKind.Dining -> "Day trip from $currentArea"
+    }
+    val subtitle = when (experience) {
+        DayExperienceKind.Picnic -> "Keep it relaxed: breakfast, one major outdoor stop, lunch and a daylight return."
+        DayExperienceKind.Heritage -> "Use the morning for monuments and the afternoon for one smaller heritage stop."
+        DayExperienceKind.TempleTrail -> "Start early, avoid rush windows, and leave enough time for darshan plus lunch."
+        DayExperienceKind.NatureDrive -> "Prioritize the drive, one main nature halt and a comfortable return before dark."
+        DayExperienceKind.Explore -> "Offbeat nearby ideas with lighter crowds and less tourist-heavy pacing."
+        DayExperienceKind.Dining -> ""
+    }
+    val today = LocalDate.now().toString()
+    return DayExperiencePlan(
+        title = title,
+        subtitle = subtitle,
+        dateIso = today,
+        originLabel = currentArea,
+        destinationLabel = primary.name,
+        distanceKm = destinationDistance,
+        driveTimeText = estimateDriveText(destinationDistance),
+        timeline = buildList {
+            add(
+                DayExperienceTimelineItem(
+                    "08:00",
+                    "Leave $currentArea",
+                    "Start after breakfast time opens and stay inside the 120 km radius.",
+                ),
+            )
+            add(
+                DayExperienceTimelineItem(
+                    "09:00",
+                    "Breakfast stop${breakfast?.let { " • ${it.name}" } ?: ""}",
+                    breakfast?.let { "Pause at ${it.name}${it.area.takeIf { area -> area != "-" }?.let { area -> " in $area" } ?: ""} before the main outing." }
+                        ?: "Keep a short breakfast halt before the destination drive.",
+                    poi = breakfast,
+                    foodMode = breakfast != null,
+                ),
+            )
+            add(
+                DayExperienceTimelineItem(
+                    "10:30",
+                    "Main stop: ${primary.name}",
+                    primary.tags["recommended_window"] ?: "Spend the core morning here.",
+                    poi = primary,
+                ),
+            )
+            if (secondary != null) {
+                add(
+                    DayExperienceTimelineItem(
+                        "13:30",
+                        "Secondary stop: ${secondary.name}",
+                        secondary.tags["recommended_window"] ?: "Use this as the post-lunch visit.",
+                        poi = secondary,
+                    ),
+                )
+            }
+            add(
+                DayExperienceTimelineItem(
+                    "15:00",
+                    "Lunch${lunch?.let { " • ${it.name}" } ?: ""}",
+                    lunch?.let { "Choose ${it.name} for lunch before heading back." } ?: "Keep lunch flexible near the destination.",
+                    poi = lunch,
+                    foodMode = lunch != null,
+                ),
+            )
+            add(
+                DayExperienceTimelineItem(
+                    "18:30",
+                    "Return to $currentArea",
+                    "Wrap before late night driving and keep the return leg straightforward.",
+                ),
+            )
+        },
+    )
+}
+
+private fun mergedNearbyExperiencePois(
+    lat: Double,
+    lon: Double,
+    radiusKm: Double,
+    category: String,
+    offlinePoiIndex: OfflinePoiIndex,
+    seededCatalog: List<PoiPoint>,
+): List<PoiPoint> {
+    val offline = offlinePoiIndex.queryNear(
+        lat = lat,
+        lon = lon,
+        categories = setOf(category),
+        radiusM = (radiusKm * 1000).toInt(),
+        limit = 40,
+    )
+    val seeded = seededCatalog.filter { poi ->
+        poi.category.equals(category, ignoreCase = true) &&
+            haversineKm(lat, lon, poi.lat, poi.lon) <= radiusKm
+    }
+    return (seeded + offline)
+        .map { poi ->
+            val distanceKm = haversineKm(lat, lon, poi.lat, poi.lon)
+            val tags = poi.tags.toMutableMap()
+            tags["distance_km"] = formatOneDecimal(distanceKm)
+            tags["map_url"] = googleMapsSearchUrl(poi)
+            if (poi.category.equals("restaurant", ignoreCase = true)) {
+                enrichDiningPoiTags(tags, poi)
+            }
+            poi.copy(tags = tags.toMap())
+        }
+        .distinctBy { "${it.name.trim().lowercase(Locale.US)}|${it.area.trim().lowercase(Locale.US)}" }
+        .sortedBy { it.tags["distance_km"]?.toDoubleOrNull() ?: Double.MAX_VALUE }
+}
+
+private fun enrichDiningPoiTags(tags: MutableMap<String, String>, poi: PoiPoint) {
+    val cuisine = tags["cuisine"].orEmpty().ifBlank { inferCuisineFromName(poi.name) }
+    if (cuisine.isNotBlank()) {
+        tags["cuisine"] = cuisine
+    }
+    if (tags["recommended_dishes"].isNullOrBlank()) {
+        tags["recommended_dishes"] = cuisineDishHighlights(cuisine).joinToString(", ")
+    }
+    if (tags["menu_highlights"].isNullOrBlank()) {
+        tags["menu_highlights"] = cuisineMenuHighlights(cuisine).joinToString(", ")
+    }
+    tags["zomato_url"] = zomatoSearchUrl(poi)
+    tags["swiggy_url"] = swiggySearchUrl(poi)
+}
+
+private fun classifyDiningCuisine(poi: PoiPoint): DiningCuisine {
+    val text = buildString {
+        append(poi.name.lowercase(Locale.US))
+        append(' ')
+        append(poi.tags["cuisine"].orEmpty().lowercase(Locale.US))
+    }
+    return when {
+        listOf("south", "karnataka", "andhra", "idli", "dosa", "filter coffee").any { it in text } ->
+            DiningCuisine.SouthIndian
+        listOf("north", "punjabi", "mughlai", "rajasthani", "thali").any { it in text } ->
+            DiningCuisine.NorthIndian
+        listOf("chinese", "japanese", "asian", "ramen", "sushi", "pan_asian").any { it in text } ->
+            DiningCuisine.ChineseJapanese
+        else -> DiningCuisine.Multicuisine
+    }
+}
+
+private fun matchesDayExperience(poi: PoiPoint, experience: DayExperienceKind): Boolean {
+    val type = poi.tags["type"].orEmpty().lowercase(Locale.US)
+    val text = "${poi.name.lowercase(Locale.US)} $type ${poi.area.lowercase(Locale.US)}"
+    return when (experience) {
+        DayExperienceKind.Picnic -> listOf("picnic", "lake", "garden", "park", "viewpoint", "nature").any { it in text }
+        DayExperienceKind.Heritage -> listOf("heritage", "fort", "palace", "monument", "craft").any { it in text }
+        DayExperienceKind.TempleTrail -> listOf("temple", "pilgrimage", "shrine").any { it in text }
+        DayExperienceKind.NatureDrive -> listOf("nature", "hill", "viewpoint", "waterfall", "bird", "garden").any { it in text }
+        DayExperienceKind.Explore -> listOf("explore", "offbeat", "trail", "craft", "viewpoint", "trek").any { it in text }
+        DayExperienceKind.Dining -> false
+    }
+}
+
+private fun inferNearbyAreaLabel(
+    lat: Double,
+    lon: Double,
+    offlinePoiIndex: OfflinePoiIndex,
+    seededCatalog: List<PoiPoint>,
+): String {
+    val nearestOffline = offlinePoiIndex.queryNear(
+        lat = lat,
+        lon = lon,
+        categories = emptySet(),
+        radiusM = 20000,
+        limit = 3,
+    ).firstOrNull()
+    nearestOffline?.area?.takeIf { it.isNotBlank() && it != "-" }?.let { return it }
+    val nearestSeed = seededCatalog.minByOrNull { poi -> haversineKm(lat, lon, poi.lat, poi.lon) }
+    if (nearestSeed != null) {
+        nearestSeed.area.takeIf { it.isNotBlank() && it != "-" }?.let { return it }
+    }
+    return nearestExperienceHub(lat, lon)
+}
+
+private fun nearestExperienceHub(lat: Double, lon: Double): String {
+    val hubs = listOf(
+        Triple("Bengaluru", 12.9716, 77.5946),
+        Triple("Mysuru", 12.2958, 76.6394),
+        Triple("Chennai", 13.0827, 80.2707),
+        Triple("Hyderabad", 17.3850, 78.4867),
+        Triple("Mumbai", 19.0760, 72.8777),
+        Triple("Delhi", 28.6139, 77.2090),
+        Triple("Jaipur", 26.9124, 75.7873),
+        Triple("Goa", 15.2993, 74.1240),
+        Triple("Leh", 34.1526, 77.5771),
+    )
+    return hubs.minByOrNull { (_, hubLat, hubLon) -> haversineKm(lat, lon, hubLat, hubLon) }?.first ?: "Current location"
+}
+
+private fun estimateDriveText(distanceKm: Double): String {
+    val minutes = (distanceKm / 32.0 * 60.0).toInt().coerceAtLeast(20)
+    val hours = minutes / 60
+    val mins = minutes % 60
+    return when {
+        hours <= 0 -> "$mins min drive"
+        mins == 0 -> "$hours hr drive"
+        else -> "$hours hr $mins min drive"
+    }
+}
+
+private fun formatOneDecimal(value: Double): String =
+    String.format(Locale.US, "%.1f", value)
+
+private fun inferCuisineFromName(name: String): String {
+    val text = name.lowercase(Locale.US)
+    return when {
+        listOf("bhavan", "mtr", "idli", "dosa", "mylari").any { it in text } -> "south_indian"
+        listOf("punjab", "thali", "north").any { it in text } -> "north_indian"
+        listOf("harima", "ramen", "yauatcha", "sushi", "asian").any { it in text } -> "chinese_japanese"
+        else -> "multicuisine"
+    }
+}
+
+private fun cuisineDishHighlights(cuisine: String): List<String> {
+    val text = cuisine.lowercase(Locale.US)
+    return when {
+        "south" in text || "karnataka" in text || "andhra" in text ->
+            listOf("Dosa", "Idli", "Filter coffee")
+        "north" in text || "punjabi" in text || "mughlai" in text ->
+            listOf("Paneer tikka", "Butter naan", "Dal makhani")
+        "chinese" in text || "japanese" in text || "asian" in text ->
+            listOf("Dimsum", "Ramen", "Sushi rolls")
+        else -> listOf("Chef specials", "Seasonal mains", "Dessert platter")
+    }
+}
+
+private fun cuisineMenuHighlights(cuisine: String): List<String> {
+    val text = cuisine.lowercase(Locale.US)
+    return when {
+        "south" in text || "karnataka" in text || "andhra" in text ->
+            listOf("Breakfast combo", "Meals", "Coffee")
+        "north" in text || "punjabi" in text || "mughlai" in text ->
+            listOf("Starters", "Curries", "Breads")
+        "chinese" in text || "japanese" in text || "asian" in text ->
+            listOf("Small plates", "Noodles", "Rice bowl")
+        else -> listOf("Soup", "Mains", "Dessert")
+    }
+}
+
+private fun zomatoSearchUrl(poi: PoiPoint): String =
+    "https://www.zomato.com/search?q=${Uri.encode("${poi.name} ${poi.area}")}"
+
+private fun swiggySearchUrl(poi: PoiPoint): String =
+    "https://www.swiggy.com/search?query=${Uri.encode("${poi.name} ${poi.area}")}"
+
+private fun googleMapsSearchUrl(poi: PoiPoint): String =
+    "https://www.google.com/maps/search/?api=1&query=${Uri.encode("${poi.name}, ${poi.lat}, ${poi.lon}")}"
+
+private fun isDeviceLocationEnabled(context: Context): Boolean {
+    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+    return runCatching {
+        locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+            locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    }.getOrDefault(false)
+}
+
+private fun openLocationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+private fun dayExperienceSeedCatalog(): List<PoiPoint> = listOf(
+    PoiPoint(
+        id = "seed_rest_blr_vb",
+        name = "Vidyarthi Bhavan",
+        lat = 12.9416,
+        lon = 77.5737,
+        category = "restaurant",
+        area = "Basavanagudi",
+        tags = mapOf(
+            "cuisine" to "south_indian",
+            "recommended_dishes" to "Masala dosa, Vada, Filter coffee",
+            "menu_highlights" to "Breakfast combo, Dosa, Coffee",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_airlines",
+        name = "Airlines Hotel",
+        lat = 12.9718,
+        lon = 77.6008,
+        category = "restaurant",
+        area = "Lavelle Road",
+        tags = mapOf(
+            "cuisine" to "south_indian",
+            "recommended_dishes" to "Idli-vada, Benne dosa, Filter coffee",
+            "menu_highlights" to "Breakfast combo, Tiffin, Coffee",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_punjab",
+        name = "Punjab Grill Bengaluru",
+        lat = 12.9719,
+        lon = 77.6412,
+        category = "restaurant",
+        area = "Indiranagar",
+        tags = mapOf(
+            "cuisine" to "north_indian",
+            "recommended_dishes" to "Paneer tikka, Dal makhani, Butter naan",
+            "menu_highlights" to "Starters, Curries, Breads",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_rajdhani",
+        name = "Rajdhani Thali",
+        lat = 12.9716,
+        lon = 77.5950,
+        category = "restaurant",
+        area = "UB City",
+        tags = mapOf(
+            "cuisine" to "north_indian",
+            "recommended_dishes" to "Rajasthani thali, Dal baati, Chaas",
+            "menu_highlights" to "Thali, Rotis, Desserts",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_harima",
+        name = "Harima",
+        lat = 12.9752,
+        lon = 77.6031,
+        category = "restaurant",
+        area = "Residency Road",
+        tags = mapOf(
+            "cuisine" to "japanese",
+            "recommended_dishes" to "Sushi, Tempura, Ramen",
+            "menu_highlights" to "Sushi, Small plates, Noodles",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_yauatcha",
+        name = "Yauatcha Bengaluru",
+        lat = 12.9718,
+        lon = 77.5946,
+        category = "restaurant",
+        area = "MG Road",
+        tags = mapOf(
+            "cuisine" to "chinese_japanese",
+            "recommended_dishes" to "Dimsum, Bao, Noodles",
+            "menu_highlights" to "Dimsum, Small plates, Rice bowl",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_pumphouse",
+        name = "The Pump House",
+        lat = 12.9077,
+        lon = 77.5851,
+        category = "restaurant",
+        area = "JP Nagar",
+        tags = mapOf(
+            "cuisine" to "multicuisine",
+            "recommended_dishes" to "Wood-fired pizza, Grill platter, Mocktails",
+            "menu_highlights" to "Appetizers, Mains, Desserts",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_rest_blr_olive",
+        name = "Olive Beach",
+        lat = 12.9709,
+        lon = 77.6032,
+        category = "restaurant",
+        area = "Ashok Nagar",
+        tags = mapOf(
+            "cuisine" to "multicuisine",
+            "recommended_dishes" to "Pasta, Seafood, Tiramisu",
+            "menu_highlights" to "Soup, Mains, Dessert",
+        ),
+    ),
+    PoiPoint(
+        id = "seed_spot_blr_nandi",
+        name = "Nandi Hills",
+        lat = 13.3702,
+        lon = 77.6835,
+        category = "tourist",
+        area = "Chikkaballapur",
+        tags = mapOf("type" to "nature", "recommended_window" to "Reach by mid-morning for the viewpoint and cool weather."),
+    ),
+    PoiPoint(
+        id = "seed_spot_blr_skandagiri",
+        name = "Skandagiri",
+        lat = 13.3810,
+        lon = 77.7190,
+        category = "tourist",
+        area = "Chikkaballapur",
+        tags = mapOf("type" to "explore", "recommended_window" to "Keep this for a light trail and scenic ridge views."),
+    ),
+    PoiPoint(
+        id = "seed_spot_blr_savan",
+        name = "Savandurga",
+        lat = 12.9188,
+        lon = 77.2947,
+        category = "tourist",
+        area = "Magadi Road",
+        tags = mapOf("type" to "picnic", "recommended_window" to "Use the late morning for the hill base and open views."),
+    ),
+    PoiPoint(
+        id = "seed_spot_blr_shivagange",
+        name = "Shivagange",
+        lat = 13.1077,
+        lon = 77.2383,
+        category = "tourist",
+        area = "Tumakuru Road",
+        tags = mapOf("type" to "temple", "recommended_window" to "Early visit works best for darshan and the climb sections."),
+    ),
+    PoiPoint(
+        id = "seed_spot_blr_devanahalli",
+        name = "Devanahalli Fort",
+        lat = 13.2430,
+        lon = 77.7118,
+        category = "tourist",
+        area = "Devanahalli",
+        tags = mapOf("type" to "heritage", "recommended_window" to "Spend the morning here before the traffic builds up."),
+    ),
+    PoiPoint(
+        id = "seed_spot_blr_bhoga",
+        name = "Bhoga Nandeeshwara Temple",
+        lat = 13.3958,
+        lon = 77.7075,
+        category = "tourist",
+        area = "Nandi",
+        tags = mapOf("type" to "pilgrimage", "recommended_window" to "Pair this with Nandi-side breakfast and a calm temple visit."),
+    ),
+    PoiPoint(
+        id = "seed_spot_mys_brindavan",
+        name = "Brindavan Gardens",
+        lat = 12.4244,
+        lon = 76.5724,
+        category = "tourist",
+        area = "Mysuru",
+        tags = mapOf("type" to "picnic", "recommended_window" to "Good for a relaxed afternoon and early evening."),
+    ),
+    PoiPoint(
+        id = "seed_spot_mys_ranganathittu",
+        name = "Ranganathittu Bird Sanctuary",
+        lat = 12.4218,
+        lon = 76.6553,
+        category = "tourist",
+        area = "Srirangapatna",
+        tags = mapOf("type" to "nature", "recommended_window" to "Mid-morning works well for the sanctuary and boat rides."),
+    ),
+    PoiPoint(
+        id = "seed_spot_mys_somanathapura",
+        name = "Somanathapura Temple",
+        lat = 12.2761,
+        lon = 76.8814,
+        category = "tourist",
+        area = "Mysuru",
+        tags = mapOf("type" to "heritage", "recommended_window" to "Best used as a heritage-focused half-day stop."),
+    ),
+)
 
 private fun cityVideoIds(city: String): List<String> {
     val normalized = city.trim().lowercase(Locale.US)
