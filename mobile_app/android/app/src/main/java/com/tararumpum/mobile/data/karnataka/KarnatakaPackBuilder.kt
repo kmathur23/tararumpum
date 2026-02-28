@@ -10,11 +10,15 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private const val BuilderWorkerName = "KarnatakaPackBuilder"
@@ -95,26 +99,47 @@ internal data class CollectedPoi(
 internal class OverpassCollectorClient(
     private val client: OkHttpClient = OkHttpClient(),
 ) {
-    suspend fun collect(tile: DistrictTile, spec: CollectorSpec, endpoint: String): List<CollectedPoi> = withContext(Dispatchers.IO) {
+    suspend fun collect(
+        tile: DistrictTile,
+        spec: CollectorSpec,
+        endpoint: String,
+        sinceEpochMs: Long? = null,
+    ): List<CollectedPoi> = withContext(Dispatchers.IO) {
+        val newerClause = sinceEpochMs?.let {
+            val iso = Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).format(DateTimeFormatter.ISO_INSTANT)
+            "(newer:\"$iso\")"
+        }.orEmpty()
         val query = """
             [out:json][timeout:45];
             (
-              node[${spec.overpassFilter}](${tile.minLat},${tile.minLon},${tile.maxLat},${tile.maxLon});
-              way[${spec.overpassFilter}](${tile.minLat},${tile.minLon},${tile.maxLat},${tile.maxLon});
-              relation[${spec.overpassFilter}](${tile.minLat},${tile.minLon},${tile.maxLat},${tile.maxLon});
+              node$newerClause[${spec.overpassFilter}](${tile.minLat},${tile.minLon},${tile.maxLat},${tile.maxLon});
+              way$newerClause[${spec.overpassFilter}](${tile.minLat},${tile.minLon},${tile.maxLat},${tile.maxLon});
+              relation$newerClause[${spec.overpassFilter}](${tile.minLat},${tile.minLon},${tile.maxLat},${tile.maxLon});
             );
             out center tags;
         """.trimIndent()
-        val body = client.newCall(
-            Request.Builder()
-                .url(endpoint)
-                .post(okhttp3.FormBody.Builder().add("data", query).build())
-                .build(),
-        ).execute().use { response ->
-            require(response.isSuccessful) { "Overpass ${response.code}" }
-            response.body?.string().orEmpty()
+        var lastError: Throwable? = null
+        repeat(3) { attempt ->
+            runCatching {
+                client.newCall(
+                    Request.Builder()
+                        .url(endpoint)
+                        .post(okhttp3.FormBody.Builder().add("data", query).build())
+                        .build(),
+                ).execute().use { response ->
+                    require(response.isSuccessful) { "Overpass ${response.code}" }
+                    response.body?.string().orEmpty()
+                }
+            }.onSuccess { body ->
+                return@withContext parseOverpass(body, tile, spec)
+            }.onFailure {
+                lastError = it
+                if (attempt < 2) {
+                    delay((300L * (attempt + 1)).coerceAtMost(1200L))
+                }
+            }
         }
-        parseOverpass(body, tile, spec)
+        throw lastError ?: IllegalStateException("Overpass query failed")
     }
 
     private fun parseOverpass(jsonText: String, tile: DistrictTile, spec: CollectorSpec): List<CollectedPoi> {
@@ -198,7 +223,10 @@ internal class KarnatakaPackBuilder(
         CollectorSpec("fuel", "\"amenity\"=\"fuel\"", "AMENITY", "fuel_station"),
     )
 
-    suspend fun buildOrRefresh(buildId: String = "karnataka-${Instant.now().toEpochMilli()}"): ValidationStats = coroutineScope {
+    suspend fun buildOrRefresh(
+        buildId: String = "karnataka-${Instant.now().toEpochMilli()}",
+        sinceEpochMs: Long? = null,
+    ): ValidationStats = coroutineScope {
         db.packBuildStatsDao().upsert(
             PackBuildStatsEntity(
                 buildId = buildId,
@@ -213,18 +241,28 @@ internal class KarnatakaPackBuilder(
         )
         val allCollected = mutableListOf<CollectedPoi>()
         var rejectedOutside = 0
+        var mergedCount = 0
         for (collector in collectors) {
             for (tile in tiles) {
                 val checkpointKey = "${collector.key}:${tile.key}"
                 val checkpoint = db.builderCheckpointDao().find(checkpointKey)
-                if (checkpoint?.status == "done") continue
+                if (checkpoint?.status == "done" && sinceEpochMs == null) continue
                 val endpoint = overpassEndpoints[(tile.key.hashCode().absoluteValue()) % overpassEndpoints.size]
-                val collected = runCatching { overpassClient.collect(tile, collector, endpoint) }.getOrElse { emptyList() }
+                val collected = runCatching {
+                    overpassClient.collect(
+                        tile = tile,
+                        spec = collector,
+                        endpoint = endpoint,
+                        sinceEpochMs = sinceEpochMs,
+                    )
+                }.getOrElse { emptyList() }
                 val normalized = enrichAndNormalize(collected)
                 val inside = normalized.filter { boundary.contains(it.lat, it.lon) }
                 rejectedOutside += normalized.size - inside.size
-                upsertChunk(inside)
-                allCollected += inside
+                val deduped = dedupeCollectedPois(inside)
+                mergedCount += (inside.size - deduped.size).coerceAtLeast(0)
+                upsertChunk(deduped)
+                allCollected += deduped
                 db.builderCheckpointDao().upsert(
                     BuilderCheckpointEntity(
                         checkpointKey = checkpointKey,
@@ -248,7 +286,7 @@ internal class KarnatakaPackBuilder(
                 finishedAt = System.currentTimeMillis(),
                 totalCollected = allCollected.size,
                 totalInserted = validation.totalPois,
-                totalMerged = allCollected.size - validation.totalPois,
+                totalMerged = mergedCount,
                 totalRejectedOutsideBoundary = rejectedOutside,
                 manifestJson = JSONObject(
                     mapOf(
@@ -256,11 +294,12 @@ internal class KarnatakaPackBuilder(
                         "collected" to allCollected.size,
                         "inserted" to validation.totalPois,
                         "outsideBoundary" to rejectedOutside,
+                        "sinceEpochMs" to sinceEpochMs,
                     ),
                 ).toString(),
             ),
         )
-        validation
+        validation.copy(mergedPois = mergedCount)
     }
 
     suspend fun validateCurrent(): ValidationStats {
@@ -323,6 +362,41 @@ internal class KarnatakaPackBuilder(
         db.openHelper.writableDatabase.execSQL("ANALYZE")
     }
 
+    private fun dedupeCollectedPois(items: List<CollectedPoi>): List<CollectedPoi> {
+        if (items.size < 2) return items
+        val sorted = items.sortedBy { "${it.type}|${it.subtype}|${KarnatakaText.normalize(it.name)}" }
+        val out = mutableListOf<CollectedPoi>()
+        for (item in sorted) {
+            val normalizedName = KarnatakaText.normalize(item.name)
+            val existingIndex = out.indexOfFirst { existing ->
+                existing.type == item.type &&
+                    existing.subtype == item.subtype &&
+                    KarnatakaText.normalize(existing.name) == normalizedName &&
+                    KarnatakaGeo.haversineKm(existing.lat, existing.lon, item.lat, item.lon) <= 0.15
+            }
+            if (existingIndex == -1) {
+                out += item
+            } else {
+                val existing = out[existingIndex]
+                out[existingIndex] = mergeCollectedPoi(existing, item)
+            }
+        }
+        return out
+    }
+
+    private fun mergeCollectedPoi(primary: CollectedPoi, secondary: CollectedPoi): CollectedPoi {
+        val mergedTags = (primary.tags + secondary.tags).toMutableMap()
+        if (primary.tags.size >= secondary.tags.size) {
+            secondary.tags.forEach { (k, v) -> if (mergedTags[k].isNullOrBlank()) mergedTags[k] = v }
+        } else {
+            primary.tags.forEach { (k, v) -> if (mergedTags[k].isNullOrBlank()) mergedTags[k] = v }
+        }
+        return primary.copy(
+            tags = mergedTags,
+            sourceRef = listOf(primary.sourceRef, secondary.sourceRef).distinct().joinToString(","),
+        )
+    }
+
     private fun allGeoCells(): List<String> = buildList {
         for (tile in tiles) {
             add(KarnatakaGeo.geoCell(tile.minLat, tile.minLon))
@@ -369,11 +443,20 @@ class KarnatakaPackBuildWorker(
             overpassEndpoints = endpoints,
         )
         return runCatching {
-            val stats = builder.buildOrRefresh()
+            val sinceEpochMs = if (inputData.getBoolean("force_full", false)) {
+                null
+            } else {
+                val db = KarnatakaPackDatabase.get(applicationContext)
+                val latestBuild = db.packBuildStatsDao().latest()?.finishedAt
+                val latestInstall = db.packMetadataDao().latest()?.installedAt
+                listOfNotNull(latestBuild, latestInstall).maxOrNull()
+            }
+            val stats = builder.buildOrRefresh(sinceEpochMs = sinceEpochMs)
             Result.success(
                 Data.Builder()
                     .putInt("total_pois", stats.totalPois)
                     .putInt("outside_boundary", stats.outsideBoundary)
+                    .putInt("merged_pois", stats.mergedPois)
                     .build(),
             )
         }.getOrElse {

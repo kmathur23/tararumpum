@@ -3125,6 +3125,16 @@ private fun KarnatakaPackAdminScreen(
                     ) {
                         Text("Trigger background refresh")
                     }
+                    OutlinedButton(
+                        onClick = {
+                            repository.schedulePeriodicRefresh()
+                            status = "Daily Karnataka sync scheduled."
+                        },
+                        enabled = !running,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Enable daily sync")
+                    }
                     Button(
                         onClick = {
                             running = true

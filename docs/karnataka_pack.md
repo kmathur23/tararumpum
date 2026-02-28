@@ -76,11 +76,13 @@ For immediate offline coverage without CDN:
 ## On-device builder/update mode
 Optional dev/admin path:
 - schedule `KarnatakaPackRepository.scheduleBackgroundRefresh()`
+- or schedule `KarnatakaPackRepository.schedulePeriodicRefresh()`
 - runs `KarnatakaPackBuildWorker` via WorkManager
 - uses:
   - Overpass chunked by Karnataka tiles
   - optional Wikidata enrichment
   - checkpoint table for resumable progress
+  - incremental `newer:`-style refresh when prior sync metadata exists
 
 ## Search behavior
 `PoiSearchService` supports:
@@ -118,6 +120,12 @@ Default baseline attribution:
 - OpenStreetMap contributors (ODbL)
 - Wikidata (CC0)
 - app-curated metadata
+
+## Source notes
+Recommended live/update sources for Karnataka-first packs:
+- OpenStreetMap / Overpass for canonical POIs and amenities
+- Wikidata entity enrichment where `wikidata=*` tags exist
+- Karnataka tourism or government open-data catalogs for curated monuments/museums where stable machine-readable feeds are available
 
 ## Current limitations
 - The on-device builder uses coarse Karnataka tiles, not a final district-perfect production tiling set.
