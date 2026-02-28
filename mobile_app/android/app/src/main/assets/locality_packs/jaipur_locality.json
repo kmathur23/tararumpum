@@ -1,0 +1,82 @@
+[
+  {
+    "id": "jai_pack_rest_01",
+    "name": "Tapri Central",
+    "lat": 26.9047,
+    "lon": 75.7885,
+    "category": "restaurant",
+    "area": "C Scheme",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Masala chai, Bun maska",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "C Scheme"
+  },
+  {
+    "id": "jai_pack_rest_02",
+    "name": "Niros",
+    "lat": 26.917,
+    "lon": 75.8,
+    "category": "restaurant",
+    "area": "MI Road",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Lal maas, Sizzler",
+      "menu_highlights": "Starters, Mains, Dessert"
+    },
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "MI Road"
+  },
+  {
+    "id": "jai_pack_rest_03",
+    "name": "Samrat Restaurant",
+    "lat": 26.918,
+    "lon": 75.8184,
+    "category": "restaurant",
+    "area": "MI Road",
+    "tags": {
+      "cuisine": "rajasthani",
+      "recommended_dishes": "Rajasthani thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "MI Road"
+  },
+  {
+    "id": "jai_pack_rest_04",
+    "name": "Lassiwala",
+    "lat": 26.9127,
+    "lon": 75.8087,
+    "category": "restaurant",
+    "area": "MI Road",
+    "tags": {
+      "cuisine": "dessert",
+      "recommended_dishes": "Sweet lassi",
+      "menu_highlights": "Drinks, Snacks, Dessert"
+    },
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "MI Road"
+  },
+  {
+    "id": "jai_pack_rest_05",
+    "name": "Anokhi Cafe",
+    "lat": 26.9229,
+    "lon": 75.8035,
+    "category": "restaurant",
+    "area": "C Scheme",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Salads, Coffee",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "C Scheme"
+  }
+]

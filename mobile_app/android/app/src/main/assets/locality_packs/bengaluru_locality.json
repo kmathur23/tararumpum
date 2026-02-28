@@ -1,0 +1,97 @@
+[
+  {
+    "id": "blr_pack_rest_01",
+    "name": "Brahmin's Coffee Bar",
+    "lat": 12.9389,
+    "lon": 77.5714,
+    "category": "restaurant",
+    "area": "Basavanagudi",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Vada, Filter coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Basavanagudi",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_02",
+    "name": "Veena Stores",
+    "lat": 13.0034,
+    "lon": 77.5712,
+    "category": "restaurant",
+    "area": "Malleshwaram",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Vada, Kesari bath",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Malleshwaram",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_03",
+    "name": "Toit",
+    "lat": 12.9794,
+    "lon": 77.6408,
+    "category": "restaurant",
+    "area": "Indiranagar",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Pizza, Burgers, House brews",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Indiranagar",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_04",
+    "name": "Koshy's",
+    "lat": 12.9743,
+    "lon": 77.6097,
+    "category": "restaurant",
+    "area": "St. Mark's Road",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Breakfast platter, Cutlets",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "St. Mark's Road",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_05",
+    "name": "Dyu Art Cafe",
+    "lat": 12.9399,
+    "lon": 77.6177,
+    "category": "restaurant",
+    "area": "Koramangala",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Crepes, Coffee, Desserts",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "aliases": [
+      "Bangalore"
+    ]
+  }
+]

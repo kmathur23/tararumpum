@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pun_pack_rest_01",
+    "name": "Vohuman Cafe",
+    "lat": 18.5309,
+    "lon": 73.8761,
+    "category": "restaurant",
+    "area": "Sassoon Road",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Cheese omelette, Bun maska",
+      "menu_highlights": "Breakfast combo, Bakery, Tea"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Sassoon Road"
+  },
+  {
+    "id": "pun_pack_rest_02",
+    "name": "Bedekar Misal",
+    "lat": 18.5158,
+    "lon": 73.848,
+    "category": "restaurant",
+    "area": "Narayan Peth",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Misal pav",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Narayan Peth"
+  },
+  {
+    "id": "pun_pack_rest_03",
+    "name": "Sujata Mastani",
+    "lat": 18.5131,
+    "lon": 73.8486,
+    "category": "restaurant",
+    "area": "Sadashiv Peth",
+    "tags": {
+      "cuisine": "dessert",
+      "recommended_dishes": "Mango mastani",
+      "menu_highlights": "Dessert, Shakes, Snacks"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Sadashiv Peth"
+  },
+  {
+    "id": "pun_pack_rest_04",
+    "name": "George Restaurant",
+    "lat": 18.5295,
+    "lon": 73.8768,
+    "category": "restaurant",
+    "area": "Camp",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Sizzler, Sandwich, Curry",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Camp"
+  },
+  {
+    "id": "pun_pack_rest_05",
+    "name": "Katakirr Misal",
+    "lat": 18.4942,
+    "lon": 73.8072,
+    "category": "restaurant",
+    "area": "Karve Nagar",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Misal pav",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Karve Nagar"
+  }
+]

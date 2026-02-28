@@ -1,0 +1,64 @@
+[
+  {
+    "id": "corr_blr_mys_01",
+    "name": "MTR Highway",
+    "lat": 12.8017,
+    "lon": 77.3863,
+    "category": "restaurant",
+    "area": "Bidadi",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Bidadi"
+  },
+  {
+    "id": "corr_blr_mys_02",
+    "name": "Maddur Tiffany's",
+    "lat": 12.5827,
+    "lon": 77.0437,
+    "category": "restaurant",
+    "area": "Maddur",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Maddur vada, Coffee",
+      "menu_highlights": "Snacks, Coffee, Breakfast"
+    },
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Maddur"
+  },
+  {
+    "id": "corr_blr_mys_03",
+    "name": "Ranganna Military Hotel",
+    "lat": 12.419,
+    "lon": 76.6954,
+    "category": "restaurant",
+    "area": "Srirangapatna",
+    "tags": {
+      "cuisine": "karnataka",
+      "recommended_dishes": "Mutton meals",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  },
+  {
+    "id": "corr_blr_mys_04",
+    "name": "KRS Brindavan Gardens",
+    "lat": 12.4244,
+    "lon": 76.5724,
+    "category": "tourist",
+    "area": "KRS",
+    "tags": {
+      "type": "picnic"
+    },
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "KRS"
+  }
+]

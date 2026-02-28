@@ -1,0 +1,97 @@
+[
+  {
+    "id": "mum_pack_rest_01",
+    "name": "Cafe Mondegar",
+    "lat": 18.9241,
+    "lon": 72.8321,
+    "category": "restaurant",
+    "area": "Colaba",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Sandwiches, Beer, Breakfast",
+      "menu_highlights": "Breakfast combo, Snacks, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Colaba",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_02",
+    "name": "Kyani and Co",
+    "lat": 18.9446,
+    "lon": 72.8284,
+    "category": "restaurant",
+    "area": "Marine Lines",
+    "tags": {
+      "cuisine": "parsi",
+      "recommended_dishes": "Bun maska, Irani chai",
+      "menu_highlights": "Breakfast combo, Bakery, Tea"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Marine Lines",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_03",
+    "name": "B Merwan & Co",
+    "lat": 18.9657,
+    "lon": 72.8246,
+    "category": "restaurant",
+    "area": "Grant Road",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Mawa cakes, Bun maska",
+      "menu_highlights": "Bakery, Snacks, Tea"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Grant Road",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_04",
+    "name": "Cafe Madras",
+    "lat": 19.0272,
+    "lon": 72.8551,
+    "category": "restaurant",
+    "area": "Matunga",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Mysore sada dosa",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Matunga",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_05",
+    "name": "Ram Ashraya",
+    "lat": 19.0263,
+    "lon": 72.8538,
+    "category": "restaurant",
+    "area": "Matunga",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Filter coffee, Dosa, Upma",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Matunga",
+    "aliases": [
+      "Bombay"
+    ]
+  }
+]

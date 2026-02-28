@@ -1831,13 +1831,20 @@ private fun DayExperienceScreen(history: List<SearchHistoryItem>) {
             }
             currentLat = fix.latitude
             currentLon = fix.longitude
-            currentArea = resolveCurrentAreaLabel(
-                context = context,
-                lat = fix.latitude,
-                lon = fix.longitude,
-                offlinePoiIndex = offlinePoiIndex,
-                seededCatalog = seededCatalog,
-            )
+            currentArea = withContext(Dispatchers.Default) {
+                offlinePoiIndex.preloadFor(
+                    lat = fix.latitude,
+                    lon = fix.longitude,
+                    radiusM = 15_000,
+                )
+                resolveCurrentAreaLabel(
+                    context = context,
+                    lat = fix.latitude,
+                    lon = fix.longitude,
+                    offlinePoiIndex = offlinePoiIndex,
+                    seededCatalog = seededCatalog,
+                )
+            }
             val accuracyLabel = fix.accuracyMeters
                 ?.takeIf { it.isFinite() }
                 ?.let { " (${it.toInt()} m accuracy)" }

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "cdg_pack_rest_01",
+    "name": "Pal Dhaba",
+    "lat": 30.7335,
+    "lon": 76.7814,
+    "category": "restaurant",
+    "area": "Sector 28",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Butter chicken, Dal fry",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Chandigarh",
+    "state": "Chandigarh",
+    "locality": "Sector 28"
+  },
+  {
+    "id": "cdg_pack_rest_02",
+    "name": "Indian Coffee House",
+    "lat": 30.7416,
+    "lon": 76.7796,
+    "category": "restaurant",
+    "area": "Sector 17",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Cutlets, Coffee",
+      "menu_highlights": "Breakfast combo, Snacks, Coffee"
+    },
+    "city": "Chandigarh",
+    "state": "Chandigarh",
+    "locality": "Sector 17"
+  },
+  {
+    "id": "cdg_pack_rest_03",
+    "name": "Swagath Restaurant",
+    "lat": 30.7329,
+    "lon": 76.7799,
+    "category": "restaurant",
+    "area": "Sector 26",
+    "tags": {
+      "cuisine": "coastal",
+      "recommended_dishes": "Seafood, Appam",
+      "menu_highlights": "Starters, Curries, Dessert"
+    },
+    "city": "Chandigarh",
+    "state": "Chandigarh",
+    "locality": "Sector 26"
+  },
+  {
+    "id": "cdg_pack_rest_04",
+    "name": "Backpackers Cafe",
+    "lat": 30.7322,
+    "lon": 76.7775,
+    "category": "restaurant",
+    "area": "Sector 9",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Breakfast platter, Coffee",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "city": "Chandigarh",
+    "state": "Chandigarh",
+    "locality": "Sector 9"
+  }
+]

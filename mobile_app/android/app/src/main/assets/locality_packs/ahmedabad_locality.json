@@ -1,0 +1,97 @@
+[
+  {
+    "id": "ahm_pack_rest_01",
+    "name": "Agashiye",
+    "lat": 23.022,
+    "lon": 72.5838,
+    "category": "restaurant",
+    "area": "Old City",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Gujarati thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "locality": "Old City",
+    "aliases": [
+      "Amdavad"
+    ]
+  },
+  {
+    "id": "ahm_pack_rest_02",
+    "name": "Gordhan Thal",
+    "lat": 23.0274,
+    "lon": 72.5248,
+    "category": "restaurant",
+    "area": "Satellite",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Gujarati thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "locality": "Satellite",
+    "aliases": [
+      "Amdavad"
+    ]
+  },
+  {
+    "id": "ahm_pack_rest_03",
+    "name": "Swati Snacks",
+    "lat": 23.0293,
+    "lon": 72.5564,
+    "category": "restaurant",
+    "area": "Navrangpura",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Panki, Handvo",
+      "menu_highlights": "Snacks, Dessert, Tea"
+    },
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "locality": "Navrangpura",
+    "aliases": [
+      "Amdavad"
+    ]
+  },
+  {
+    "id": "ahm_pack_rest_04",
+    "name": "Rajwadu",
+    "lat": 22.9606,
+    "lon": 72.5207,
+    "category": "restaurant",
+    "area": "Jivraj Park",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Village-style thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "locality": "Jivraj Park",
+    "aliases": [
+      "Amdavad"
+    ]
+  },
+  {
+    "id": "ahm_pack_rest_05",
+    "name": "Vishalla",
+    "lat": 22.9565,
+    "lon": 72.5805,
+    "category": "restaurant",
+    "area": "Vasna",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Gujarati thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "locality": "Vasna",
+    "aliases": [
+      "Amdavad"
+    ]
+  }
+]

@@ -1,0 +1,78 @@
+[
+  {
+    "id": "mys_pack_rest_01",
+    "name": "Tiger Trail",
+    "lat": 12.3234,
+    "lon": 76.659,
+    "category": "restaurant",
+    "area": "Mysuru",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Tandoori platter, Curry",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_rest_02",
+    "name": "Mahesh Prasad Veg",
+    "lat": 12.2991,
+    "lon": 76.651,
+    "category": "restaurant",
+    "area": "Mysuru",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_rest_03",
+    "name": "Cafe Aramane",
+    "lat": 12.305,
+    "lon": 76.655,
+    "category": "restaurant",
+    "area": "Mysuru Palace Road",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Sandwiches",
+      "menu_highlights": "Coffee, Snacks, Dessert"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru Palace Road",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_rest_04",
+    "name": "Depth N Green",
+    "lat": 12.3144,
+    "lon": 76.6531,
+    "category": "restaurant",
+    "area": "Gokulam",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Desserts",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Gokulam",
+    "aliases": [
+      "Mysore"
+    ]
+  }
+]

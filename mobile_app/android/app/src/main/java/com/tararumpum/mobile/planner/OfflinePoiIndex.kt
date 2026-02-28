@@ -7,16 +7,28 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * Offline POI index for large India datasets.
- * Uses a grid-cell spatial index in memory (no vector DB).
+ * Offline POI index for India datasets.
+ * Uses a grid-cell spatial index in memory (no vector DB) and can hot-load
+ * nearby locality packs from assets on demand.
  */
 class OfflinePoiIndex private constructor(
-    private val points: List<PoiRecord>,
-    private val cellIndex: Map<Long, IntArray>,
+    initialPoints: List<PoiRecord>,
     private val cellDeg: Double,
+    private val localityRegistry: LocalityPackRegistry? = null,
+    private val assetTextLoader: ((String) -> String?)? = null,
 ) {
+    private val packLoadLock = Any()
+    private val loadedPackKeys = linkedSetOf<String>()
+
+    @Volatile
+    private var points: List<PoiRecord> = dedupePoints(initialPoints)
+
+    @Volatile
+    private var cellIndex: Map<Long, IntArray> = buildCellIndex(points, cellDeg)
+
     fun queryNear(
         lat: Double,
         lon: Double,
@@ -24,19 +36,29 @@ class OfflinePoiIndex private constructor(
         radiusM: Int,
         limit: Int,
     ): List<PoiPoint> {
-        if (points.isEmpty() || limit <= 0) {
+        if (limit <= 0) {
             return emptyList()
         }
         val radiusKm = radiusM.coerceAtLeast(250) / 1000.0
+        ensureNearbyPacksForLocations(
+            samples = listOf(lat to lon),
+            radiusKm = radiusKm,
+        )
+        val snapshotPoints = points
+        val snapshotIndex = cellIndex
+        if (snapshotPoints.isEmpty()) {
+            return emptyList()
+        }
         val normalizedCats = normalizeCategories(categories)
         val candidateIds = collectCandidates(
+            index = snapshotIndex,
             centerLat = lat,
             centerLon = lon,
             radiusKm = radiusKm,
         )
         val out = mutableListOf<ScoredPoi>()
         for (idx in candidateIds) {
-            val row = points.getOrNull(idx) ?: continue
+            val row = snapshotPoints.getOrNull(idx) ?: continue
             if (normalizedCats.isNotEmpty() && !matchesCategory(row.category, normalizedCats)) {
                 continue
             }
@@ -63,16 +85,26 @@ class OfflinePoiIndex private constructor(
         samples: Int,
         limit: Int,
     ): List<PoiPoint> {
-        if (points.isEmpty() || limit <= 0 || polyline.isEmpty()) {
+        if (limit <= 0 || polyline.isEmpty()) {
             return emptyList()
         }
         val routeSamples = samplePolyline(polyline, samples.coerceIn(2, 18))
         val radiusKm = radiusM.coerceAtLeast(250) / 1000.0
+        ensureNearbyPacksForLocations(
+            samples = routeSamples,
+            radiusKm = radiusKm,
+        )
+        val snapshotPoints = points
+        val snapshotIndex = cellIndex
+        if (snapshotPoints.isEmpty()) {
+            return emptyList()
+        }
         val normalizedCats = normalizeCategories(categories)
 
         val candidateIds = linkedSetOf<Int>()
         routeSamples.forEach { sample ->
             val candidates = collectCandidates(
+                index = snapshotIndex,
                 centerLat = sample.first,
                 centerLon = sample.second,
                 radiusKm = radiusKm,
@@ -82,7 +114,7 @@ class OfflinePoiIndex private constructor(
 
         val out = mutableListOf<ScoredPoi>()
         for (idx in candidateIds) {
-            val row = points.getOrNull(idx) ?: continue
+            val row = snapshotPoints.getOrNull(idx) ?: continue
             if (normalizedCats.isNotEmpty() && !matchesCategory(row.category, normalizedCats)) {
                 continue
             }
@@ -110,29 +142,73 @@ class OfflinePoiIndex private constructor(
             }
     }
 
-    fun stats(): Stats = Stats(points = points.size, indexedCells = cellIndex.size)
+    fun preloadFor(
+        lat: Double,
+        lon: Double,
+        radiusM: Int = 12_000,
+    ): Int = ensureNearbyPacksForLocations(listOf(lat to lon), radiusM.coerceAtLeast(250) / 1000.0)
+
+    fun stats(): Stats =
+        Stats(
+            points = points.size,
+            indexedCells = cellIndex.size,
+            loadedPacks = synchronized(packLoadLock) { loadedPackKeys.size },
+            availablePacks = localityRegistry?.descriptors?.size ?: 0,
+        )
 
     data class Stats(
         val points: Int,
         val indexedCells: Int,
+        val loadedPacks: Int = 0,
+        val availablePacks: Int = 0,
     )
 
     companion object {
+        private const val DefaultLocalityPackManifest = "locality_packs/index.json"
+
         fun fromSeededAsset(
             context: Context,
             assetName: String = "india_offline_poi.json",
             cellDeg: Double = 0.12,
         ): OfflinePoiIndex {
-            val text = runCatching {
-                context.assets.open(assetName).bufferedReader().use { it.readText() }
-            }.getOrDefault("[]")
-            return fromJson(text, cellDeg = cellDeg)
+            val normalizedCellDeg = cellDeg.coerceIn(0.04, 0.25)
+            val assetLoader: (String) -> String? = { name ->
+                runCatching {
+                    context.assets.open(name).bufferedReader().use { it.readText() }
+                }.getOrNull()
+            }
+            val text = assetLoader(assetName).orEmpty().ifBlank { "[]" }
+            val docs = parse(text)
+            val registry = parseLocalityPackRegistry(assetLoader(DefaultLocalityPackManifest))
+            return OfflinePoiIndex(
+                initialPoints = docs,
+                cellDeg = normalizedCellDeg,
+                localityRegistry = registry,
+                assetTextLoader = assetLoader,
+            )
         }
 
         fun fromJson(jsonText: String, cellDeg: Double = 0.12): OfflinePoiIndex {
-            val docs = parse(jsonText)
-            val index = buildCellIndex(docs, cellDeg.coerceIn(0.04, 0.25))
-            return OfflinePoiIndex(points = docs, cellIndex = index, cellDeg = cellDeg.coerceIn(0.04, 0.25))
+            val normalizedCellDeg = cellDeg.coerceIn(0.04, 0.25)
+            return OfflinePoiIndex(
+                initialPoints = parse(jsonText),
+                cellDeg = normalizedCellDeg,
+            )
+        }
+
+        internal fun fromJsonWithLocalityPacks(
+            baseJsonText: String,
+            localityManifestText: String,
+            packAssetTexts: Map<String, String>,
+            cellDeg: Double = 0.12,
+        ): OfflinePoiIndex {
+            val normalizedCellDeg = cellDeg.coerceIn(0.04, 0.25)
+            return OfflinePoiIndex(
+                initialPoints = parse(baseJsonText),
+                cellDeg = normalizedCellDeg,
+                localityRegistry = parseLocalityPackRegistry(localityManifestText),
+                assetTextLoader = { name -> packAssetTexts[name] },
+            )
         }
 
         private fun parse(jsonText: String): List<PoiRecord> {
@@ -194,6 +270,78 @@ class OfflinePoiIndex private constructor(
             }.getOrDefault(emptyList())
         }
 
+        private fun parseLocalityPackRegistry(manifestText: String?): LocalityPackRegistry? {
+            val raw = manifestText?.trim().orEmpty()
+            if (raw.isBlank()) return null
+            return runCatching {
+                val packsArray = if (raw.startsWith("[")) {
+                    JSONArray(raw)
+                } else {
+                    JSONObject(raw).optJSONArray("packs") ?: JSONArray()
+                }
+                val descriptors = buildList {
+                    for (i in 0 until packsArray.length()) {
+                        val row = packsArray.optJSONObject(i) ?: continue
+                        val key = row.optString("key").trim()
+                        if (key.isBlank()) continue
+                        val assetName = row.optString("asset").trim()
+                        if (assetName.isBlank()) continue
+                        val centerLat = row.optDouble("center_lat", Double.NaN)
+                        val centerLon = row.optDouble("center_lon", Double.NaN)
+                        val radiusKm = row.optDouble("radius_km", Double.NaN)
+                        if (!centerLat.isFinite() || !centerLon.isFinite() || !radiusKm.isFinite()) continue
+                        val cityHints = row.optJSONArray("cities")?.toStringList().orEmpty()
+                        val stateHints = row.optJSONArray("states")?.toStringList().orEmpty()
+                        val tags = row.optJSONArray("tags")?.toStringList().orEmpty()
+                        val priority = row.optInt("priority", 0)
+                        add(
+                            LocalityPackDescriptor(
+                                key = key,
+                                assetName = assetName,
+                                centerLat = centerLat,
+                                centerLon = centerLon,
+                                radiusKm = radiusKm.coerceIn(5.0, 120.0),
+                                cityHints = cityHints,
+                                stateHints = stateHints,
+                                tags = tags,
+                                priority = priority,
+                            ),
+                        )
+                    }
+                }
+                LocalityPackRegistry(descriptors.sortedByDescending { it.priority })
+            }.getOrNull()
+        }
+
+        private fun JSONArray.toStringList(): List<String> =
+            buildList {
+                for (i in 0 until length()) {
+                    optString(i).trim().takeIf { it.isNotBlank() }?.let(::add)
+                }
+            }
+
+        private fun dedupePoints(points: List<PoiRecord>): List<PoiRecord> {
+            if (points.isEmpty()) return emptyList()
+            val seen = linkedSetOf<String>()
+            val out = mutableListOf<PoiRecord>()
+            for (row in points) {
+                val key = stableKey(row)
+                if (seen.add(key)) {
+                    out += row
+                }
+            }
+            return out
+        }
+
+        private fun stableKey(row: PoiRecord): String =
+            listOf(
+                row.name.trim().lowercase(),
+                row.area.trim().lowercase(),
+                row.category.trim().lowercase(),
+                String.format("%.3f", row.lat),
+                String.format("%.3f", row.lon),
+            ).joinToString("|")
+
         private fun buildCellIndex(points: List<PoiRecord>, cellDeg: Double): Map<Long, IntArray> {
             if (points.isEmpty()) return emptyMap()
             val buckets = linkedMapOf<Long, MutableList<Int>>()
@@ -223,9 +371,65 @@ class OfflinePoiIndex private constructor(
                 cat.contains(wanted) || wanted.contains(cat)
             }
         }
+
+        private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+            val r = 6371.0
+            val dLat = Math.toRadians(lat2 - lat1)
+            val dLon = Math.toRadians(lon2 - lon1)
+            val a = sin(dLat / 2) * sin(dLat / 2) +
+                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+                sin(dLon / 2) * sin(dLon / 2)
+            return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+        }
     }
 
-    private fun collectCandidates(centerLat: Double, centerLon: Double, radiusKm: Double): IntArray {
+    private fun ensureNearbyPacksForLocations(
+        samples: List<Pair<Double, Double>>,
+        radiusKm: Double,
+    ): Int {
+        val registry = localityRegistry ?: return 0
+        val loader = assetTextLoader ?: return 0
+        val candidateDescriptors = registry.selectForLocations(
+            samples = samples,
+            radiusKm = radiusKm,
+        )
+        if (candidateDescriptors.isEmpty()) return 0
+
+        synchronized(packLoadLock) {
+            val pending = candidateDescriptors.filterNot { loadedPackKeys.contains(it.key) }
+            if (pending.isEmpty()) return 0
+
+            val existing = points.toMutableList()
+            val seenKeys = existing.mapTo(linkedSetOf()) { stableKey(it) }
+            var loadedCount = 0
+            pending.forEach { descriptor ->
+                val packText = loader(descriptor.assetName).orEmpty()
+                if (packText.isBlank()) return@forEach
+                val packPoints = parse(packText)
+                if (packPoints.isEmpty()) return@forEach
+                packPoints.forEach { row ->
+                    val stableKey = stableKey(row)
+                    if (seenKeys.add(stableKey)) {
+                        existing += row
+                    }
+                }
+                loadedPackKeys += descriptor.key
+                loadedCount += 1
+            }
+            if (loadedCount > 0) {
+                points = existing
+                cellIndex = buildCellIndex(existing, cellDeg)
+            }
+            return loadedCount
+        }
+    }
+
+    private fun collectCandidates(
+        index: Map<Long, IntArray>,
+        centerLat: Double,
+        centerLon: Double,
+        radiusKm: Double,
+    ): IntArray {
         val latDelta = (radiusKm / 111.0).coerceAtLeast(cellDeg)
         val lonDelta = (radiusKm / (111.0 * cos(Math.toRadians(centerLat)).coerceAtLeast(0.2))).coerceAtLeast(cellDeg)
         val minLat = centerLat - latDelta
@@ -242,7 +446,7 @@ class OfflinePoiIndex private constructor(
         for (latCell in latStart..latEnd) {
             for (lonCell in lonStart..lonEnd) {
                 val key = (latCell.toLong() shl 32) or (lonCell.toLong() and 0xFFFFFFFFL)
-                cellIndex[key]?.forEach { idx -> out += idx }
+                index[key]?.forEach { idx -> out += idx }
             }
         }
         return out.toIntArray()
@@ -273,16 +477,6 @@ class OfflinePoiIndex private constructor(
         return out.distinct()
     }
 
-    private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val r = 6371.0
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2) * sin(dLat / 2) +
-            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-            sin(dLon / 2) * sin(dLon / 2)
-        return 2 * r * atan2(sqrt(a), sqrt(1 - a))
-    }
-
     private data class PoiRecord(
         val id: String,
         val name: String,
@@ -297,4 +491,46 @@ class OfflinePoiIndex private constructor(
         val distanceKm: Double,
         val poi: PoiRecord,
     )
+
+    private data class LocalityPackDescriptor(
+        val key: String,
+        val assetName: String,
+        val centerLat: Double,
+        val centerLon: Double,
+        val radiusKm: Double,
+        val cityHints: List<String>,
+        val stateHints: List<String>,
+        val tags: List<String>,
+        val priority: Int,
+    )
+
+    private data class LocalityPackRegistry(
+        val descriptors: List<LocalityPackDescriptor>,
+    ) {
+        fun selectForLocations(
+            samples: List<Pair<Double, Double>>,
+            radiusKm: Double,
+        ): List<LocalityPackDescriptor> {
+            if (samples.isEmpty() || descriptors.isEmpty()) return emptyList()
+            return descriptors.mapNotNull { descriptor ->
+                val bestDistance = samples.minOfOrNull { sample ->
+                    haversineKm(
+                        lat1 = sample.first,
+                        lon1 = sample.second,
+                        lat2 = descriptor.centerLat,
+                        lon2 = descriptor.centerLon,
+                    )
+                } ?: return@mapNotNull null
+                val loadRadius = descriptor.radiusKm + radiusKm + 10.0
+                if (bestDistance <= loadRadius) {
+                    descriptor to bestDistance
+                } else {
+                    null
+                }
+            }.sortedWith(
+                compareBy<Pair<LocalityPackDescriptor, Double>> { it.second }
+                    .thenByDescending { it.first.priority },
+            ).map { it.first }
+        }
+    }
 }

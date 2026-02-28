@@ -1,0 +1,82 @@
+[
+  {
+    "id": "goa_pack_rest_01",
+    "name": "Britto's",
+    "lat": 15.5565,
+    "lon": 73.752,
+    "category": "restaurant",
+    "area": "Baga",
+    "tags": {
+      "cuisine": "goan",
+      "recommended_dishes": "Seafood platter, Cocktails",
+      "menu_highlights": "Seafood, Mains, Dessert"
+    },
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Baga"
+  },
+  {
+    "id": "goa_pack_rest_02",
+    "name": "Artjuna",
+    "lat": 15.5961,
+    "lon": 73.7433,
+    "category": "restaurant",
+    "area": "Anjuna",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Bowls, Coffee",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Anjuna"
+  },
+  {
+    "id": "goa_pack_rest_03",
+    "name": "Gunpowder",
+    "lat": 15.5928,
+    "lon": 73.7731,
+    "category": "restaurant",
+    "area": "Assagao",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Kerala prawns, Curry",
+      "menu_highlights": "Small plates, Curry, Dessert"
+    },
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Assagao"
+  },
+  {
+    "id": "goa_pack_rest_04",
+    "name": "Baba Au Rhum",
+    "lat": 15.5938,
+    "lon": 73.7407,
+    "category": "restaurant",
+    "area": "Anjuna",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Croissants, Coffee",
+      "menu_highlights": "Bakery, Breakfast, Coffee"
+    },
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Anjuna"
+  },
+  {
+    "id": "goa_pack_rest_05",
+    "name": "The Black Sheep Bistro",
+    "lat": 15.4975,
+    "lon": 73.8267,
+    "category": "restaurant",
+    "area": "Panjim",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Tapas, Seafood",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    },
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Panjim"
+  }
+]

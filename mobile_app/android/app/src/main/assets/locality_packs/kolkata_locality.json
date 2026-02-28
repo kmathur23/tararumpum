@@ -1,0 +1,97 @@
+[
+  {
+    "id": "kol_pack_rest_01",
+    "name": "Peter Cat",
+    "lat": 22.5526,
+    "lon": 88.3527,
+    "category": "restaurant",
+    "area": "Park Street",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Chelo kebab",
+      "menu_highlights": "Starters, Mains, Dessert"
+    },
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Park Street",
+    "aliases": [
+      "Calcutta"
+    ]
+  },
+  {
+    "id": "kol_pack_rest_02",
+    "name": "Flurys",
+    "lat": 22.5522,
+    "lon": 88.3519,
+    "category": "restaurant",
+    "area": "Park Street",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Pastries, English breakfast",
+      "menu_highlights": "Bakery, Breakfast, Coffee"
+    },
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Park Street",
+    "aliases": [
+      "Calcutta"
+    ]
+  },
+  {
+    "id": "kol_pack_rest_03",
+    "name": "Arsalan",
+    "lat": 22.5414,
+    "lon": 88.3644,
+    "category": "restaurant",
+    "area": "Park Circus",
+    "tags": {
+      "cuisine": "mughlai",
+      "recommended_dishes": "Mutton biryani",
+      "menu_highlights": "Biryani, Curry, Dessert"
+    },
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Park Circus",
+    "aliases": [
+      "Calcutta"
+    ]
+  },
+  {
+    "id": "kol_pack_rest_04",
+    "name": "6 Ballygunge Place",
+    "lat": 22.5278,
+    "lon": 88.3674,
+    "category": "restaurant",
+    "area": "Ballygunge",
+    "tags": {
+      "cuisine": "bengali",
+      "recommended_dishes": "Kosha mangsho, Paturi",
+      "menu_highlights": "Curries, Rice, Dessert"
+    },
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Ballygunge",
+    "aliases": [
+      "Calcutta"
+    ]
+  },
+  {
+    "id": "kol_pack_rest_05",
+    "name": "Mocambo",
+    "lat": 22.5518,
+    "lon": 88.3521,
+    "category": "restaurant",
+    "area": "Park Street",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Devilled crab, Sizzler",
+      "menu_highlights": "Starters, Mains, Dessert"
+    },
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Park Street",
+    "aliases": [
+      "Calcutta"
+    ]
+  }
+]

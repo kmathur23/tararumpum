@@ -1,0 +1,66 @@
+[
+  {
+    "id": "bbs_pack_rest_01",
+    "name": "Dalma",
+    "lat": 20.2928,
+    "lon": 85.8261,
+    "category": "restaurant",
+    "area": "Jayadev Vihar",
+    "tags": {
+      "cuisine": "odia",
+      "recommended_dishes": "Odia thali, Fish curry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Bhubaneswar",
+    "state": "Odisha",
+    "locality": "Jayadev Vihar"
+  },
+  {
+    "id": "bbs_pack_rest_02",
+    "name": "Truptee",
+    "lat": 20.27,
+    "lon": 85.835,
+    "category": "restaurant",
+    "area": "Saheed Nagar",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Thali, Snacks",
+      "menu_highlights": "Meals, Snacks, Dessert"
+    },
+    "city": "Bhubaneswar",
+    "state": "Odisha",
+    "locality": "Saheed Nagar"
+  },
+  {
+    "id": "bbs_pack_rest_03",
+    "name": "Nakli Dhaba",
+    "lat": 20.3094,
+    "lon": 85.8188,
+    "category": "restaurant",
+    "area": "Patia",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Kebabs, Curries",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Bhubaneswar",
+    "state": "Odisha",
+    "locality": "Patia"
+  },
+  {
+    "id": "bbs_pack_rest_04",
+    "name": "Bocca Cafe",
+    "lat": 20.2968,
+    "lon": 85.8177,
+    "category": "restaurant",
+    "area": "Jayadev Vihar",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Pizza, Coffee",
+      "menu_highlights": "Bakery, Mains, Coffee"
+    },
+    "city": "Bhubaneswar",
+    "state": "Odisha",
+    "locality": "Jayadev Vihar"
+  }
+]

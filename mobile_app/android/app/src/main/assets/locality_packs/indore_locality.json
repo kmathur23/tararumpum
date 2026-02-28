@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ind_pack_rest_01",
+    "name": "Joshi Dahi Bada House",
+    "lat": 22.7215,
+    "lon": 75.8647,
+    "category": "restaurant",
+    "area": "Sarafa",
+    "tags": {
+      "cuisine": "street_food",
+      "recommended_dishes": "Dahi bada",
+      "menu_highlights": "Snacks, Street food, Dessert"
+    },
+    "city": "Indore",
+    "state": "Madhya Pradesh",
+    "locality": "Sarafa"
+  },
+  {
+    "id": "ind_pack_rest_02",
+    "name": "Apna Sweets",
+    "lat": 22.7217,
+    "lon": 75.8782,
+    "category": "restaurant",
+    "area": "Vijay Nagar",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Poha, Jalebi, Sweets",
+      "menu_highlights": "Breakfast combo, Snacks, Dessert"
+    },
+    "city": "Indore",
+    "state": "Madhya Pradesh",
+    "locality": "Vijay Nagar"
+  },
+  {
+    "id": "ind_pack_rest_03",
+    "name": "Shreemaya Celebration",
+    "lat": 22.7445,
+    "lon": 75.8897,
+    "category": "restaurant",
+    "area": "Vijay Nagar",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Desserts",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Indore",
+    "state": "Madhya Pradesh",
+    "locality": "Vijay Nagar"
+  },
+  {
+    "id": "ind_pack_rest_04",
+    "name": "Johny Hot Dog",
+    "lat": 22.7219,
+    "lon": 75.865,
+    "category": "restaurant",
+    "area": "Chappan",
+    "tags": {
+      "cuisine": "street_food",
+      "recommended_dishes": "Hot dog, Shikanji",
+      "menu_highlights": "Snacks, Street food, Drinks"
+    },
+    "city": "Indore",
+    "state": "Madhya Pradesh",
+    "locality": "Chappan"
+  },
+  {
+    "id": "ind_pack_rest_05",
+    "name": "Chappan Dukan",
+    "lat": 22.729,
+    "lon": 75.888,
+    "category": "restaurant",
+    "area": "New Palasia",
+    "tags": {
+      "cuisine": "street_food",
+      "recommended_dishes": "Poha, Sandwiches",
+      "menu_highlights": "Snacks, Street food, Dessert"
+    },
+    "city": "Indore",
+    "state": "Madhya Pradesh",
+    "locality": "New Palasia"
+  }
+]

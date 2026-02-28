@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T02:40:16.818915+00:00",
+  "packs": [
+    {
+      "key": "bengaluru_locality",
+      "asset": "locality_packs/bengaluru_locality.json",
+      "center_lat": 12.9716,
+      "center_lon": 77.5946,
+      "radius_km": 18.0,
+      "cities": [
+        "Bengaluru",
+        "Bangalore"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 90,
+      "record_count": 5
+    },
+    {
+      "key": "mumbai_locality",
+      "asset": "locality_packs/mumbai_locality.json",
+      "center_lat": 19.076,
+      "center_lon": 72.8777,
+      "radius_km": 22.0,
+      "cities": [
+        "Mumbai",
+        "Bombay"
+      ],
+      "states": [
+        "Maharashtra"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 90,
+      "record_count": 5
+    },
+    {
+      "key": "pune_locality",
+      "asset": "locality_packs/pune_locality.json",
+      "center_lat": 18.5204,
+      "center_lon": 73.8567,
+      "radius_km": 18.0,
+      "cities": [
+        "Pune"
+      ],
+      "states": [
+        "Maharashtra"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 85,
+      "record_count": 5
+    },
+    {
+      "key": "delhi_locality",
+      "asset": "locality_packs/delhi_locality.json",
+      "center_lat": 28.6139,
+      "center_lon": 77.209,
+      "radius_km": 24.0,
+      "cities": [
+        "Delhi",
+        "New Delhi"
+      ],
+      "states": [
+        "Delhi"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 90,
+      "record_count": 5
+    },
+    {
+      "key": "chennai_locality",
+      "asset": "locality_packs/chennai_locality.json",
+      "center_lat": 13.0827,
+      "center_lon": 80.2707,
+      "radius_km": 20.0,
+      "cities": [
+        "Chennai",
+        "Madras"
+      ],
+      "states": [
+        "Tamil Nadu"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 84,
+      "record_count": 5
+    },
+    {
+      "key": "hyderabad_locality",
+      "asset": "locality_packs/hyderabad_locality.json",
+      "center_lat": 17.385,
+      "center_lon": 78.4867,
+      "radius_km": 20.0,
+      "cities": [
+        "Hyderabad"
+      ],
+      "states": [
+        "Telangana"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 86,
+      "record_count": 5
+    },
+    {
+      "key": "jaipur_locality",
+      "asset": "locality_packs/jaipur_locality.json",
+      "center_lat": 26.9124,
+      "center_lon": 75.7873,
+      "radius_km": 16.0,
+      "cities": [
+        "Jaipur"
+      ],
+      "states": [
+        "Rajasthan"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 80,
+      "record_count": 5
+    },
+    {
+      "key": "mysuru_locality",
+      "asset": "locality_packs/mysuru_locality.json",
+      "center_lat": 12.2958,
+      "center_lon": 76.6394,
+      "radius_km": 14.0,
+      "cities": [
+        "Mysuru",
+        "Mysore"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "weekend-city",
+        "food"
+      ],
+      "priority": 82,
+      "record_count": 4
+    },
+    {
+      "key": "kochi_locality",
+      "asset": "locality_packs/kochi_locality.json",
+      "center_lat": 9.9312,
+      "center_lon": 76.2673,
+      "radius_km": 18.0,
+      "cities": [
+        "Kochi",
+        "Cochin"
+      ],
+      "states": [
+        "Kerala"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 82,
+      "record_count": 4
+    },
+    {
+      "key": "goa_locality",
+      "asset": "locality_packs/goa_locality.json",
+      "center_lat": 15.4909,
+      "center_lon": 73.8278,
+      "radius_km": 28.0,
+      "cities": [
+        "Goa"
+      ],
+      "states": [
+        "Goa"
+      ],
+      "tags": [
+        "leisure",
+        "food"
+      ],
+      "priority": 76,
+      "record_count": 5
+    },
+    {
+      "key": "kolkata_locality",
+      "asset": "locality_packs/kolkata_locality.json",
+      "center_lat": 22.5726,
+      "center_lon": 88.3639,
+      "radius_km": 20.0,
+      "cities": [
+        "Kolkata",
+        "Calcutta"
+      ],
+      "states": [
+        "West Bengal"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 78,
+      "record_count": 5
+    },
+    {
+      "key": "ahmedabad_locality",
+      "asset": "locality_packs/ahmedabad_locality.json",
+      "center_lat": 23.0225,
+      "center_lon": 72.5714,
+      "radius_km": 18.0,
+      "cities": [
+        "Ahmedabad",
+        "Amdavad"
+      ],
+      "states": [
+        "Gujarat"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 74,
+      "record_count": 5
+    },
+    {
+      "key": "surat_locality",
+      "asset": "locality_packs/surat_locality.json",
+      "center_lat": 21.1702,
+      "center_lon": 72.8311,
+      "radius_km": 16.0,
+      "cities": [
+        "Surat"
+      ],
+      "states": [
+        "Gujarat"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 68,
+      "record_count": 4
+    },
+    {
+      "key": "lucknow_locality",
+      "asset": "locality_packs/lucknow_locality.json",
+      "center_lat": 26.8467,
+      "center_lon": 80.9462,
+      "radius_km": 16.0,
+      "cities": [
+        "Lucknow"
+      ],
+      "states": [
+        "Uttar Pradesh"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 72,
+      "record_count": 5
+    },
+    {
+      "key": "chandigarh_locality",
+      "asset": "locality_packs/chandigarh_locality.json",
+      "center_lat": 30.7333,
+      "center_lon": 76.7794,
+      "radius_km": 14.0,
+      "cities": [
+        "Chandigarh"
+      ],
+      "states": [
+        "Chandigarh"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 70,
+      "record_count": 4
+    },
+    {
+      "key": "indore_locality",
+      "asset": "locality_packs/indore_locality.json",
+      "center_lat": 22.7196,
+      "center_lon": 75.8577,
+      "radius_km": 14.0,
+      "cities": [
+        "Indore"
+      ],
+      "states": [
+        "Madhya Pradesh"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 70,
+      "record_count": 5
+    },
+    {
+      "key": "bhopal_locality",
+      "asset": "locality_packs/bhopal_locality.json",
+      "center_lat": 23.2599,
+      "center_lon": 77.4126,
+      "radius_km": 14.0,
+      "cities": [
+        "Bhopal"
+      ],
+      "states": [
+        "Madhya Pradesh"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 66,
+      "record_count": 4
+    },
+    {
+      "key": "coimbatore_locality",
+      "asset": "locality_packs/coimbatore_locality.json",
+      "center_lat": 11.0168,
+      "center_lon": 76.9558,
+      "radius_km": 16.0,
+      "cities": [
+        "Coimbatore"
+      ],
+      "states": [
+        "Tamil Nadu"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 68,
+      "record_count": 5
+    },
+    {
+      "key": "bhubaneswar_locality",
+      "asset": "locality_packs/bhubaneswar_locality.json",
+      "center_lat": 20.2961,
+      "center_lon": 85.8245,
+      "radius_km": 14.0,
+      "cities": [
+        "Bhubaneswar"
+      ],
+      "states": [
+        "Odisha"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 64,
+      "record_count": 4
+    },
+    {
+      "key": "vizag_locality",
+      "asset": "locality_packs/vizag_locality.json",
+      "center_lat": 17.6868,
+      "center_lon": 83.2185,
+      "radius_km": 18.0,
+      "cities": [
+        "Visakhapatnam",
+        "Vizag"
+      ],
+      "states": [
+        "Andhra Pradesh"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 64,
+      "record_count": 4
+    },
+    {
+      "key": "nagpur_locality",
+      "asset": "locality_packs/nagpur_locality.json",
+      "center_lat": 21.1458,
+      "center_lon": 79.0882,
+      "radius_km": 14.0,
+      "cities": [
+        "Nagpur"
+      ],
+      "states": [
+        "Maharashtra"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 62,
+      "record_count": 4
+    },
+    {
+      "key": "bengaluru_mysuru_corridor",
+      "asset": "locality_packs/bengaluru_mysuru_corridor.json",
+      "center_lat": 12.65,
+      "center_lon": 77.05,
+      "radius_km": 55.0,
+      "cities": [
+        "Bengaluru",
+        "Mysuru",
+        "Ramanagara",
+        "Mandya"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 88,
+      "record_count": 4
+    },
+    {
+      "key": "mumbai_pune_corridor",
+      "asset": "locality_packs/mumbai_pune_corridor.json",
+      "center_lat": 18.79,
+      "center_lon": 73.35,
+      "radius_km": 45.0,
+      "cities": [
+        "Mumbai",
+        "Pune",
+        "Lonavala"
+      ],
+      "states": [
+        "Maharashtra"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 84,
+      "record_count": 4
+    },
+    {
+      "key": "delhi_jaipur_corridor",
+      "asset": "locality_packs/delhi_jaipur_corridor.json",
+      "center_lat": 27.73,
+      "center_lon": 76.9,
+      "radius_km": 65.0,
+      "cities": [
+        "Delhi",
+        "Jaipur",
+        "Neemrana"
+      ],
+      "states": [
+        "Delhi",
+        "Rajasthan",
+        "Haryana"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 82,
+      "record_count": 4
+    },
+    {
+      "key": "chennai_pondicherry_corridor",
+      "asset": "locality_packs/chennai_pondicherry_corridor.json",
+      "center_lat": 12.4,
+      "center_lon": 80.15,
+      "radius_km": 65.0,
+      "cities": [
+        "Chennai",
+        "Puducherry",
+        "Pondicherry",
+        "Mahabalipuram"
+      ],
+      "states": [
+        "Tamil Nadu",
+        "Puducherry"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 78,
+      "record_count": 4
+    },
+    {
+      "key": "kochi_munnar_corridor",
+      "asset": "locality_packs/kochi_munnar_corridor.json",
+      "center_lat": 10.05,
+      "center_lon": 76.9,
+      "radius_km": 70.0,
+      "cities": [
+        "Kochi",
+        "Munnar",
+        "Adimali"
+      ],
+      "states": [
+        "Kerala"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 78,
+      "record_count": 4
+    }
+  ]
+}

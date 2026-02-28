@@ -265,6 +265,11 @@ class NativePlannerEngine(
             val source = geoBundle.source
             val destination = geoBundle.destination
             val viaPoints = geoBundle.viaPoints
+            offlinePoiIndex.preloadFor(source.lat, source.lon, radiusM = 16_000)
+            offlinePoiIndex.preloadFor(destination.lat, destination.lon, radiusM = 16_000)
+            viaPoints.forEach { point ->
+                offlinePoiIndex.preloadFor(point.lat, point.lon, radiusM = 12_000)
+            }
 
             val routePoints = listOf(source) + viaPoints + destination
             emitStage(PlannerStage.OptimizingRoute, progress = 0.34f)

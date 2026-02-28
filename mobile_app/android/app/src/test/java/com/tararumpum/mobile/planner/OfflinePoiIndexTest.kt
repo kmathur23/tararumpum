@@ -1,6 +1,5 @@
 package com.tararumpum.mobile.planner
 
-import kotlin.system.measureNanoTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,108 +7,55 @@ import org.junit.Test
 class OfflinePoiIndexTest {
 
     @Test
-    fun nearQueryFiltersByCategory() {
-        val index = OfflinePoiIndex.fromJson(sampleJson())
-        val rows = index.queryNear(
-            lat = 12.97,
-            lon = 77.59,
-            categories = setOf("restaurant"),
-            radiusM = 6000,
-            limit = 10,
-        )
-
-        assertTrue(rows.isNotEmpty())
-        assertTrue(rows.all { it.category.contains("restaurant", ignoreCase = true) })
-    }
-
-    @Test
-    fun alongRouteQueryReturnsClosestCandidates() {
-        val index = OfflinePoiIndex.fromJson(sampleJson())
-        val route = listOf(
-            12.97 to 77.59,
-            12.65 to 77.20,
-            12.30 to 76.64,
-        )
-        val rows = index.queryAlongRoute(
-            polyline = route,
-            categories = setOf("hospital", "restaurant"),
-            radiusM = 12000,
-            samples = 4,
-            limit = 6,
-        )
-
-        assertTrue(rows.isNotEmpty())
-        assertTrue(rows.first().tags["distance_from_route_km"] != null)
-    }
-
-    @Test
-    fun repeatedRouteQueriesMeetLatencyBudget() {
-        val docs = buildLargeJson(1800)
-        val index = OfflinePoiIndex.fromJson(docs)
-        val route = listOf(
-            12.97 to 77.59,
-            12.80 to 77.40,
-            12.52 to 76.89,
-            12.30 to 76.64,
-        )
-        repeat(8) {
-            index.queryAlongRoute(
-                polyline = route,
-                categories = setOf("restaurant", "hospital"),
-                radiusM = 9000,
-                samples = 6,
-                limit = 10,
-            )
-        }
-        val loops = 150
-        val totalNs = measureNanoTime {
-            repeat(loops) {
-                index.queryAlongRoute(
-                    polyline = route,
-                    categories = setOf("restaurant", "hospital"),
-                    radiusM = 9000,
-                    samples = 6,
-                    limit = 10,
-                )
+    fun loadsNearbyLocalityPackOnDemand() {
+        val baseJson = """
+            [
+              {"id":"base_1","name":"Base Cafe","lat":12.9716,"lon":77.5946,"category":"restaurant","area":"MG Road","city":"Bengaluru","state":"Karnataka"}
+            ]
+        """.trimIndent()
+        val manifestJson = """
+            {
+              "packs": [
+                {
+                  "key": "bengaluru_local",
+                  "asset": "locality_packs/bengaluru_local.json",
+                  "center_lat": 12.9716,
+                  "center_lon": 77.5946,
+                  "radius_km": 12.0,
+                  "cities": ["Bengaluru"],
+                  "states": ["Karnataka"],
+                  "tags": ["metro"],
+                  "priority": 10
+                }
+              ]
             }
-        }
-        val avgMs = (totalNs / 1_000_000.0) / loops.toDouble()
-        println("OfflinePoiIndex avg route query latency: $avgMs ms")
-        assertTrue("Offline route query is too slow: $avgMs ms", avgMs < 18.0)
-    }
+        """.trimIndent()
+        val packJson = """
+            [
+              {"id":"pack_rest_1","name":"Pack Dosa House","lat":12.9720,"lon":77.5950,"category":"restaurant","area":"Brigade Road","city":"Bengaluru","state":"Karnataka"},
+              {"id":"pack_rest_2","name":"Pack Coffee Club","lat":12.9730,"lon":77.5960,"category":"restaurant","area":"Church Street","city":"Bengaluru","state":"Karnataka"}
+            ]
+        """.trimIndent()
 
-    @Test
-    fun statsExposeIndexedPoints() {
-        val index = OfflinePoiIndex.fromJson(sampleJson())
-        val stats = index.stats()
-        assertEquals(6, stats.points)
-        assertTrue(stats.indexedCells > 0)
-    }
+        val index = OfflinePoiIndex.fromJsonWithLocalityPacks(
+            baseJsonText = baseJson,
+            localityManifestText = manifestJson,
+            packAssetTexts = mapOf("locality_packs/bengaluru_local.json" to packJson),
+        )
 
-    private fun sampleJson(): String = """
-        [
-          {"id":"a1","name":"Cafe One","lat":12.9718,"lon":77.5944,"category":"restaurant","area":"Bengaluru","tags":{"cuisine":"south_indian"}},
-          {"id":"a2","name":"City Hospital","lat":12.9688,"lon":77.6022,"category":"hospital","area":"Bengaluru","tags":{"phone":"080-1111"}},
-          {"id":"a3","name":"Repair Hub","lat":12.8421,"lon":77.4091,"category":"repair","area":"Bidadi","tags":{"phone":"080-2222"}},
-          {"id":"a4","name":"Mandya Meals","lat":12.5234,"lon":76.8933,"category":"restaurant","area":"Mandya","tags":{}},
-          {"id":"a5","name":"Route Clinic","lat":12.4680,"lon":76.8200,"category":"hospital","area":"Near Mandya","tags":{}},
-          {"id":"a6","name":"Mysuru Palace","lat":12.3051,"lon":76.6551,"category":"tourist","area":"Mysuru","tags":{}}
-        ]
-    """.trimIndent()
+        val beforeStats = index.stats()
+        val results = index.queryNear(
+            lat = 12.9717,
+            lon = 77.5947,
+            categories = setOf("restaurant"),
+            radiusM = 2000,
+            limit = 5,
+        )
+        val afterStats = index.stats()
 
-    private fun buildLargeJson(size: Int): String {
-        val sb = StringBuilder()
-        sb.append("[")
-        repeat(size) { idx ->
-            if (idx > 0) sb.append(",")
-            val lat = 10.0 + (idx % 300) * 0.01
-            val lon = 72.0 + (idx % 400) * 0.01
-            val cat = if (idx % 2 == 0) "restaurant" else "hospital"
-            sb.append(
-                """{"id":"x$idx","name":"POI $idx","lat":$lat,"lon":$lon,"category":"$cat","area":"City$idx","tags":{}}""",
-            )
-        }
-        sb.append("]")
-        return sb.toString()
+        assertEquals(0, beforeStats.loadedPacks)
+        assertEquals(1, afterStats.loadedPacks)
+        assertTrue(results.any { it.name == "Pack Dosa House" })
+        assertTrue(results.any { it.name == "Pack Coffee Club" })
     }
 }

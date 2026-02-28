@@ -1,0 +1,82 @@
+[
+  {
+    "id": "del_pack_rest_01",
+    "name": "Bukhara",
+    "lat": 28.5925,
+    "lon": 77.17,
+    "category": "restaurant",
+    "area": "Chanakyapuri",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Dal Bukhara, Kebabs",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Chanakyapuri"
+  },
+  {
+    "id": "del_pack_rest_02",
+    "name": "Andhra Bhavan Canteen",
+    "lat": 28.617,
+    "lon": 77.2322,
+    "category": "restaurant",
+    "area": "India Gate",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Andhra meals, Fry",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "India Gate"
+  },
+  {
+    "id": "del_pack_rest_03",
+    "name": "Big Chill Khan Market",
+    "lat": 28.6006,
+    "lon": 77.227,
+    "category": "restaurant",
+    "area": "Khan Market",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Pasta, Cheesecake",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Khan Market"
+  },
+  {
+    "id": "del_pack_rest_04",
+    "name": "Al Jawahar",
+    "lat": 28.6506,
+    "lon": 77.2332,
+    "category": "restaurant",
+    "area": "Jama Masjid",
+    "tags": {
+      "cuisine": "mughlai",
+      "recommended_dishes": "Chicken jahangiri, Kebabs",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Jama Masjid"
+  },
+  {
+    "id": "del_pack_rest_05",
+    "name": "Rajinder Da Dhaba",
+    "lat": 28.587,
+    "lon": 77.188,
+    "category": "restaurant",
+    "area": "Safdarjung",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Butter chicken, Kebab roll",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Safdarjung"
+  }
+]

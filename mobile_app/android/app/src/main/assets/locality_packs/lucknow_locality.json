@@ -1,0 +1,82 @@
+[
+  {
+    "id": "lko_pack_rest_01",
+    "name": "Tunday Kababi",
+    "lat": 26.8697,
+    "lon": 80.9137,
+    "category": "restaurant",
+    "area": "Chowk",
+    "tags": {
+      "cuisine": "awadhi",
+      "recommended_dishes": "Galouti kebab",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Chowk"
+  },
+  {
+    "id": "lko_pack_rest_02",
+    "name": "Royal Cafe",
+    "lat": 26.8507,
+    "lon": 80.9454,
+    "category": "restaurant",
+    "area": "Hazratganj",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Basket chaat",
+      "menu_highlights": "Snacks, Chaat, Dessert"
+    },
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Hazratganj"
+  },
+  {
+    "id": "lko_pack_rest_03",
+    "name": "Sharma Tea",
+    "lat": 26.8388,
+    "lon": 80.9341,
+    "category": "restaurant",
+    "area": "Lalbagh",
+    "tags": {
+      "cuisine": "tea_house",
+      "recommended_dishes": "Bun maska, Tea",
+      "menu_highlights": "Breakfast combo, Tea, Snacks"
+    },
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Lalbagh"
+  },
+  {
+    "id": "lko_pack_rest_04",
+    "name": "Wahid Biryani",
+    "lat": 26.8616,
+    "lon": 80.9141,
+    "category": "restaurant",
+    "area": "Aminabad",
+    "tags": {
+      "cuisine": "awadhi",
+      "recommended_dishes": "Biryani, Korma",
+      "menu_highlights": "Biryani, Curry, Dessert"
+    },
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Aminabad"
+  },
+  {
+    "id": "lko_pack_rest_05",
+    "name": "Prakash Kulfi",
+    "lat": 26.8485,
+    "lon": 80.9448,
+    "category": "restaurant",
+    "area": "Hazratganj",
+    "tags": {
+      "cuisine": "dessert",
+      "recommended_dishes": "Kulfi falooda",
+      "menu_highlights": "Dessert, Drinks, Snacks"
+    },
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Hazratganj"
+  }
+]

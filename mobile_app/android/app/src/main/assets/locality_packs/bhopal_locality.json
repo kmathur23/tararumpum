@@ -1,0 +1,66 @@
+[
+  {
+    "id": "bho_pack_rest_01",
+    "name": "Manohar Dairy",
+    "lat": 23.2356,
+    "lon": 77.4078,
+    "category": "restaurant",
+    "area": "Hamidia Road",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Poha, Kulfi, Sweets",
+      "menu_highlights": "Breakfast combo, Snacks, Dessert"
+    },
+    "city": "Bhopal",
+    "state": "Madhya Pradesh",
+    "locality": "Hamidia Road"
+  },
+  {
+    "id": "bho_pack_rest_02",
+    "name": "Bapu Ki Kutia",
+    "lat": 23.2418,
+    "lon": 77.4057,
+    "category": "restaurant",
+    "area": "TT Nagar",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Dal, Roti, Curry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Bhopal",
+    "state": "Madhya Pradesh",
+    "locality": "TT Nagar"
+  },
+  {
+    "id": "bho_pack_rest_03",
+    "name": "Hakeem's",
+    "lat": 23.251,
+    "lon": 77.3981,
+    "category": "restaurant",
+    "area": "MP Nagar",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Kebab, Butter chicken",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Bhopal",
+    "state": "Madhya Pradesh",
+    "locality": "MP Nagar"
+  },
+  {
+    "id": "bho_pack_rest_04",
+    "name": "Sagar Gaire",
+    "lat": 23.2321,
+    "lon": 77.4347,
+    "category": "restaurant",
+    "area": "10 Number Market",
+    "tags": {
+      "cuisine": "fast_food",
+      "recommended_dishes": "Sandwiches, Pizza",
+      "menu_highlights": "Snacks, Fast food, Drinks"
+    },
+    "city": "Bhopal",
+    "state": "Madhya Pradesh",
+    "locality": "10 Number Market"
+  }
+]

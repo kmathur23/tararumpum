@@ -1,0 +1,78 @@
+[
+  {
+    "id": "viz_pack_rest_01",
+    "name": "Dharani",
+    "lat": 17.711,
+    "lon": 83.3162,
+    "category": "restaurant",
+    "area": "RK Beach",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Andhra thali, Fish fry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "locality": "RK Beach",
+    "aliases": [
+      "Vizag"
+    ]
+  },
+  {
+    "id": "viz_pack_rest_02",
+    "name": "Vista",
+    "lat": 17.7216,
+    "lon": 83.3149,
+    "category": "restaurant",
+    "area": "RK Beach",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Seafood platter, Curries",
+      "menu_highlights": "Seafood, Mains, Dessert"
+    },
+    "city": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "locality": "RK Beach",
+    "aliases": [
+      "Vizag"
+    ]
+  },
+  {
+    "id": "viz_pack_rest_03",
+    "name": "Spicy Venue",
+    "lat": 17.7281,
+    "lon": 83.3083,
+    "category": "restaurant",
+    "area": "Siripuram",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Paneer, Curries",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "locality": "Siripuram",
+    "aliases": [
+      "Vizag"
+    ]
+  },
+  {
+    "id": "viz_pack_rest_04",
+    "name": "Sairam Parlour",
+    "lat": 17.7152,
+    "lon": 83.3029,
+    "category": "restaurant",
+    "area": "Dwaraka Nagar",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Meals, Biryani",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Visakhapatnam",
+    "state": "Andhra Pradesh",
+    "locality": "Dwaraka Nagar",
+    "aliases": [
+      "Vizag"
+    ]
+  }
+]

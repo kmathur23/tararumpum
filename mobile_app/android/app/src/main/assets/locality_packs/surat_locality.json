@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sur_pack_rest_01",
+    "name": "Sasumaa Gujarati Thali",
+    "lat": 21.1843,
+    "lon": 72.8187,
+    "category": "restaurant",
+    "area": "Athwa",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Gujarati thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Surat",
+    "state": "Gujarat",
+    "locality": "Athwa"
+  },
+  {
+    "id": "sur_pack_rest_02",
+    "name": "Kansar Gujarati Thali",
+    "lat": 21.17,
+    "lon": 72.8149,
+    "category": "restaurant",
+    "area": "Adajan",
+    "tags": {
+      "cuisine": "gujarati",
+      "recommended_dishes": "Gujarati thali",
+      "menu_highlights": "Thali, Dessert, Snacks"
+    },
+    "city": "Surat",
+    "state": "Gujarat",
+    "locality": "Adajan"
+  },
+  {
+    "id": "sur_pack_rest_03",
+    "name": "Leonardo Italian Mediterranean Dining",
+    "lat": 21.1678,
+    "lon": 72.7937,
+    "category": "restaurant",
+    "area": "Vesu",
+    "tags": {
+      "cuisine": "italian",
+      "recommended_dishes": "Pasta, Pizza",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Surat",
+    "state": "Gujarat",
+    "locality": "Vesu"
+  },
+  {
+    "id": "sur_pack_rest_04",
+    "name": "The Lime Tree",
+    "lat": 21.1565,
+    "lon": 72.7716,
+    "category": "restaurant",
+    "area": "Vesu",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Desserts",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Surat",
+    "state": "Gujarat",
+    "locality": "Vesu"
+  }
+]

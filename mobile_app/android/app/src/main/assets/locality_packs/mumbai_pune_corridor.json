@@ -1,0 +1,64 @@
+[
+  {
+    "id": "corr_mum_pun_01",
+    "name": "Maganlal Chikki",
+    "lat": 18.7544,
+    "lon": 73.4055,
+    "category": "restaurant",
+    "area": "Lonavala",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Chikki, Fudge",
+      "menu_highlights": "Snacks, Dessert, Tea"
+    },
+    "city": "Lonavala",
+    "state": "Maharashtra",
+    "locality": "Lonavala"
+  },
+  {
+    "id": "corr_mum_pun_02",
+    "name": "Sunny Da Dhaba",
+    "lat": 18.7915,
+    "lon": 73.3428,
+    "category": "restaurant",
+    "area": "Khopoli",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Paratha, Dal, Chai",
+      "menu_highlights": "Breakfast combo, Curries, Tea"
+    },
+    "city": "Lonavala",
+    "state": "Maharashtra",
+    "locality": "Khopoli"
+  },
+  {
+    "id": "corr_mum_pun_03",
+    "name": "Kinara Village Dhaba",
+    "lat": 18.7818,
+    "lon": 73.342,
+    "category": "restaurant",
+    "area": "Khalapur",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Paratha, Curry",
+      "menu_highlights": "Breakfast combo, Curries, Tea"
+    },
+    "city": "Lonavala",
+    "state": "Maharashtra",
+    "locality": "Khalapur"
+  },
+  {
+    "id": "corr_mum_pun_04",
+    "name": "Duke's Nose Viewpoint",
+    "lat": 18.782,
+    "lon": 73.379,
+    "category": "tourist",
+    "area": "Khandala",
+    "tags": {
+      "type": "viewpoint"
+    },
+    "city": "Lonavala",
+    "state": "Maharashtra",
+    "locality": "Khandala"
+  }
+]
