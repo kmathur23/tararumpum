@@ -1,0 +1,97 @@
+[
+  {
+    "id": "ggn_pack_rest_01",
+    "name": "Comorin",
+    "lat": 28.4683,
+    "lon": 77.0713,
+    "category": "restaurant",
+    "area": "DLF Phase 5",
+    "tags": {
+      "cuisine": "fine_dining",
+      "recommended_dishes": "Small plates, Desserts",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    },
+    "city": "Gurugram",
+    "state": "Haryana",
+    "locality": "DLF Phase 5",
+    "aliases": [
+      "Gurgaon"
+    ]
+  },
+  {
+    "id": "ggn_pack_rest_02",
+    "name": "SodaBottleOpenerWala",
+    "lat": 28.4688,
+    "lon": 77.0814,
+    "category": "restaurant",
+    "area": "Cyber Hub",
+    "tags": {
+      "cuisine": "parsi",
+      "recommended_dishes": "Berry pulao, Bun maska",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Gurugram",
+    "state": "Haryana",
+    "locality": "Cyber Hub",
+    "aliases": [
+      "Gurgaon"
+    ]
+  },
+  {
+    "id": "ggn_pack_rest_03",
+    "name": "Burma Burma",
+    "lat": 28.468,
+    "lon": 77.081,
+    "category": "restaurant",
+    "area": "Cyber Hub",
+    "tags": {
+      "cuisine": "burmese",
+      "recommended_dishes": "Khao suey, Tea leaf salad",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    },
+    "city": "Gurugram",
+    "state": "Haryana",
+    "locality": "Cyber Hub",
+    "aliases": [
+      "Gurgaon"
+    ]
+  },
+  {
+    "id": "ggn_pack_rest_04",
+    "name": "Di Ghent Cafe",
+    "lat": 28.435,
+    "lon": 77.0702,
+    "category": "restaurant",
+    "area": "Cross Point",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Breakfast platter, Coffee",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "city": "Gurugram",
+    "state": "Haryana",
+    "locality": "Cross Point",
+    "aliases": [
+      "Gurgaon"
+    ]
+  },
+  {
+    "id": "ggn_pack_rest_05",
+    "name": "The Big Tree Cafe",
+    "lat": 28.4277,
+    "lon": 77.0644,
+    "category": "restaurant",
+    "area": "Golf Course Road",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Pizza, Coffee",
+      "menu_highlights": "Breakfast combo, Mains, Coffee"
+    },
+    "city": "Gurugram",
+    "state": "Haryana",
+    "locality": "Golf Course Road",
+    "aliases": [
+      "Gurgaon"
+    ]
+  }
+]

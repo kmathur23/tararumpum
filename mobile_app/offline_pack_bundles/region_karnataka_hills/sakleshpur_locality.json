@@ -1,0 +1,64 @@
+[
+  {
+    "id": "skp_pack_rest_01",
+    "name": "Hotel Southern Star",
+    "lat": 12.9414,
+    "lon": 75.7848,
+    "category": "restaurant",
+    "area": "Sakleshpur",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Sakleshpur",
+    "state": "Karnataka",
+    "locality": "Sakleshpur"
+  },
+  {
+    "id": "skp_pack_rest_02",
+    "name": "Fresh Bean Cafe",
+    "lat": 12.9389,
+    "lon": 75.7852,
+    "category": "restaurant",
+    "area": "Sakleshpur",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Toast",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Sakleshpur",
+    "state": "Karnataka",
+    "locality": "Sakleshpur"
+  },
+  {
+    "id": "skp_pack_rest_03",
+    "name": "Nyritvilla View Cafe",
+    "lat": 12.9458,
+    "lon": 75.7649,
+    "category": "restaurant",
+    "area": "Hanbal Road",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Maggi",
+      "menu_highlights": "Snacks, Coffee, Dessert"
+    },
+    "city": "Sakleshpur",
+    "state": "Karnataka",
+    "locality": "Hanbal Road"
+  },
+  {
+    "id": "skp_pack_rest_04",
+    "name": "Manjarabad Fort",
+    "lat": 12.992,
+    "lon": 75.7478,
+    "category": "tourist",
+    "area": "Sakleshpur",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "Sakleshpur",
+    "state": "Karnataka",
+    "locality": "Sakleshpur"
+  }
+]

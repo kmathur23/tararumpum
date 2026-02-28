@@ -1,5 +1,6 @@
 package com.tararumpum.mobile.ui
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Context
@@ -139,6 +140,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.FragmentActivity
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Granularity
@@ -150,6 +152,9 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.tararumpum.mobile.BuildConfig
 import com.tararumpum.mobile.R
+import com.tararumpum.mobile.data.karnataka.KarnatakaPackRepository
+import com.tararumpum.mobile.data.karnataka.PackMetadataEntity
+import com.tararumpum.mobile.data.karnataka.ValidationStats
 import com.tararumpum.mobile.model.DayPlan
 import com.tararumpum.mobile.model.ItineraryPlan
 import com.tararumpum.mobile.model.PoiPoint
@@ -164,8 +169,11 @@ import com.tararumpum.mobile.repo.RemoteTripContext
 import com.tararumpum.mobile.repo.SearchHistoryItem
 import com.tararumpum.mobile.util.ItineraryPdfExporter
 import coil.compose.AsyncImage
+import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -332,7 +340,121 @@ private data class FeedbackTripChoice(
     val history: SearchHistoryItem? = null,
 )
 
+private data class OfflineBundlePreset(
+    val key: String,
+    val label: String,
+    val description: String,
+    val packKeys: List<String>,
+)
+
 private val AppSpacing = 8.dp
+private val OfflineBundlePresets = listOf(
+    OfflineBundlePreset(
+        key = "karnataka_core",
+        label = "Karnataka core",
+        description = "Bengaluru, Nandi, Mysuru and the strongest state corridors.",
+        packKeys = listOf(
+            "bengaluru_locality",
+            "bengaluru_mysuru_corridor",
+            "mysuru_locality",
+            "nandi_hills_locality",
+            "mandya_srirangapatna_locality",
+            "tumakuru_locality",
+        ),
+    ),
+    OfflineBundlePreset(
+        key = "karnataka_hills",
+        label = "Karnataka hills",
+        description = "Coorg, Chikkamagaluru, Sakleshpur, Shivamogga and Kabini/Bandipur.",
+        packKeys = listOf(
+            "coorg_locality",
+            "chikkamagaluru_locality",
+            "sakleshpur_locality",
+            "shivamogga_jog_locality",
+            "bandipur_kabini_locality",
+        ),
+    ),
+    OfflineBundlePreset(
+        key = "karnataka_heritage",
+        label = "Karnataka heritage",
+        description = "Mysuru, Hassan, Hampi, Badami, Vijayapura and Bidar heritage circuits.",
+        packKeys = listOf(
+            "mandya_srirangapatna_locality",
+            "hassan_heritage_locality",
+            "hampi_locality",
+            "badami_locality",
+            "vijayapura_locality",
+            "kalaburagi_locality",
+            "bidar_locality",
+            "ballari_locality",
+        ),
+    ),
+    OfflineBundlePreset(
+        key = "karnataka_coast",
+        label = "Karnataka coast",
+        description = "Mangaluru, Udupi, Gokarna, Karwar and the coast highway stops.",
+        packKeys = listOf(
+            "mangaluru_locality",
+            "udupi_locality",
+            "gokarna_locality",
+            "karwar_dandeli_locality",
+            "sirsi_yana_locality",
+            "coastal_karnataka_corridor",
+        ),
+    ),
+    OfflineBundlePreset(
+        key = "karnataka_north",
+        label = "Karnataka north",
+        description = "Tumakuru, Davangere, Hubballi, Belagavi, Vijayapura, Kalaburagi and Bidar.",
+        packKeys = listOf(
+            "tumakuru_locality",
+            "davangere_chitradurga_locality",
+            "hubballi_dharwad_locality",
+            "belagavi_locality",
+            "vijayapura_locality",
+            "kalaburagi_locality",
+            "bidar_locality",
+            "ballari_locality",
+            "north_karnataka_corridor",
+        ),
+    ),
+    OfflineBundlePreset(
+        key = "karnataka_full",
+        label = "Karnataka full",
+        description = "State-wide Karnataka coverage across cities, corridors, stays, food, heritage and support stops.",
+        packKeys = listOf(
+            "bengaluru_locality",
+            "bengaluru_mysuru_corridor",
+            "mysuru_locality",
+            "nandi_hills_locality",
+            "mandya_srirangapatna_locality",
+            "tumakuru_locality",
+            "coorg_locality",
+            "chikkamagaluru_locality",
+            "sakleshpur_locality",
+            "bandipur_kabini_locality",
+            "shivamogga_jog_locality",
+            "davangere_chitradurga_locality",
+            "hubballi_dharwad_locality",
+            "belagavi_locality",
+            "vijayapura_locality",
+            "kalaburagi_locality",
+            "bidar_locality",
+            "ballari_locality",
+            "hampi_locality",
+            "badami_locality",
+            "hassan_heritage_locality",
+            "mangaluru_locality",
+            "udupi_locality",
+            "karwar_dandeli_locality",
+            "sirsi_yana_locality",
+            "gokarna_locality",
+            "state_karnataka_corridor",
+            "north_karnataka_corridor",
+            "coastal_karnataka_corridor",
+        ),
+    ),
+)
 private val MainPlannerTabs = listOf(
     PlannerTab.Home,
     PlannerTab.DayExperience,
@@ -737,16 +859,42 @@ private fun PlannerShell(
     var feedbackLockedPlanKey by rememberSaveable { mutableStateOf<String?>(null) }
     var generationNonce by rememberSaveable { mutableIntStateOf(0) }
     var planningJob by remember { mutableStateOf<Job?>(null) }
+    var offlineBundleRefreshNonce by rememberSaveable { mutableIntStateOf(0) }
     val paidTripKeys = remember { mutableStateListOf<String>() }
     var activeTab by rememberSaveable { mutableStateOf(PlannerTab.Home) }
     var showProfileMenu by remember { mutableStateOf(false) }
     var showProfileSheet by rememberSaveable { mutableStateOf(false) }
+    var showPackAdminSheet by rememberSaveable { mutableStateOf(false) }
     val currentPlanKey = planPlanKey(plan)
     val isProUser = remember(premiumUntilIso, paidTripKeys.size) {
         premiumStatusLabel(premiumUntilIso, paidTripKeys.toList()) != "Free"
     }
     val proStatus = remember(premiumUntilIso, paidTripKeys.size) {
         premiumStatusLabel(premiumUntilIso, paidTripKeys.toList())
+    }
+    val installedBundleKeys = remember(offlineBundleRefreshNonce) {
+        installedOfflineBundleKeys(context)
+    }
+
+    fun resetDraftPlanState(status: String) {
+        generationNonce += 1
+        planningJob?.cancel()
+        planningJob = null
+        loading = false
+        loadingProgress = 0f
+        loadingStage = ""
+        showCuratingMessage = false
+        plan = null
+        feedbackLockedPlanKey = null
+        if (status.isNotBlank()) {
+            message = status
+        }
+    }
+
+    fun applyDraftChange(status: String = "Trip draft updated. Build itinerary again.") {
+        if (loading || planningJob != null || plan != null) {
+            resetDraftPlanState(status)
+        }
     }
 
     val onLoadFromHistory: (SearchHistoryItem) -> Unit = { row ->
@@ -777,8 +925,7 @@ private fun PlannerShell(
     }
 
     val onFreshSearch: () -> Unit = {
-        planningJob?.cancel()
-        loading = false
+        resetDraftPlanState("")
         source = "Bengaluru"
         destination = "Mysuru"
         startDate = LocalDate.now().toString()
@@ -798,9 +945,6 @@ private fun PlannerShell(
         selectedInterestDestination = ""
         plan = null
         feedbackLockedPlanKey = null
-        loadingProgress = 0f
-        loadingStage = ""
-        showCuratingMessage = false
         message = "Started a fresh search. Intermediate stops cleared."
         activeTab = PlannerTab.Home
     }
@@ -1055,13 +1199,46 @@ private fun PlannerShell(
                                 loading = loading,
                                 message = message,
                                 history = history,
-                                onSource = { source = it },
-                                onDestination = { destination = it },
-                                onStartDate = { startDate = it },
-                                onDaysDelta = { delta -> days = (days + delta).coerceIn(1, 14) },
-                                onTravelersDelta = { delta -> travelers = (travelers + delta).coerceIn(1, 12) },
-                                onPace = { pace = it },
+                                onSource = {
+                                    if (it != source) {
+                                        applyDraftChange("Source updated. Previous search stopped.")
+                                        source = it
+                                    }
+                                },
+                                onDestination = {
+                                    if (it != destination) {
+                                        applyDraftChange("Destination updated. Previous search stopped.")
+                                        destination = it
+                                    }
+                                },
+                                onStartDate = {
+                                    if (it != startDate) {
+                                        applyDraftChange("Travel date updated. Build itinerary again.")
+                                        startDate = it
+                                    }
+                                },
+                                onDaysDelta = { delta ->
+                                    val next = (days + delta).coerceIn(1, 14)
+                                    if (next != days) {
+                                        applyDraftChange("Trip length updated. Build itinerary again.")
+                                        days = next
+                                    }
+                                },
+                                onTravelersDelta = { delta ->
+                                    val next = (travelers + delta).coerceIn(1, 12)
+                                    if (next != travelers) {
+                                        applyDraftChange("Traveler count updated. Build itinerary again.")
+                                        travelers = next
+                                    }
+                                },
+                                onPace = {
+                                    if (it != pace) {
+                                        applyDraftChange("Trip style updated. Build itinerary again.")
+                                        pace = it
+                                    }
+                                },
                                 onToggleInterest = { interest ->
+                                    applyDraftChange("Interests updated. Build itinerary again.")
                                     val updated = applyInterestToggle(
                                         selected = selectedInterests.toList(),
                                         toggled = interest,
@@ -1069,22 +1246,35 @@ private fun PlannerShell(
                                     selectedInterests.clear()
                                     selectedInterests.addAll(updated.take(6))
                                 },
-                                onToggleAvoidNight = { avoidNight = !avoidNight },
+                                onToggleAvoidNight = {
+                                    applyDraftChange("Driving preference updated. Build itinerary again.")
+                                    avoidNight = !avoidNight
+                                },
                                 onNextViaCity = { nextViaCity = it },
-                                onNextViaDaysDelta = { delta -> nextViaDays = (nextViaDays + delta).coerceIn(1, 14) },
+                                onNextViaDaysDelta = { delta ->
+                                    val next = (nextViaDays + delta).coerceIn(1, 14)
+                                    if (next != nextViaDays) {
+                                        nextViaDays = next
+                                    }
+                                },
                                 onAddVia = {
                                     if (nextViaCity.isNotBlank() && viaStops.size < 4) {
+                                        applyDraftChange("Intermediate stops updated. Build itinerary again.")
                                         viaStops.add(ViaStop(nextViaCity.trim(), nextViaDays))
                                         nextViaCity = ""
                                         nextViaDays = 1
                                     }
                                 },
-                                onRemoveVia = { idx -> viaStops.removeAt(idx) },
+                                onRemoveVia = { idx ->
+                                    applyDraftChange("Intermediate stops updated. Build itinerary again.")
+                                    viaStops.removeAt(idx)
+                                },
                                 onLoadHistory = onLoadFromHistory,
                                 onFreshSearch = onFreshSearch,
                                 onGenerate = onGenerate,
                                 onCancelPlanning = onCancelPlanning,
                                 onPlanningModeChange = {
+                                    applyDraftChange("Planning mode updated. Build itinerary again.")
                                     homePlanningMode = it
                                     interestCandidates.clear()
                                     selectedInterestDestination = ""
@@ -1108,6 +1298,7 @@ private fun PlannerShell(
                                     }
                                 },
                                 onSelectInterestDestination = {
+                                    applyDraftChange("Destination updated. Previous search stopped.")
                                     selectedInterestDestination = it
                                     destination = it
                                 },
@@ -1197,6 +1388,13 @@ private fun PlannerShell(
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text("Karnataka tools") },
+                                onClick = {
+                                    showProfileMenu = false
+                                    showPackAdminSheet = true
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Logout") },
                                 onClick = {
                                     showProfileMenu = false
@@ -1241,6 +1439,7 @@ private fun PlannerShell(
                 isProUser = isProUser,
                 proStatus = proStatus,
                 premiumUntilIso = premiumUntilIso,
+                installedBundleKeys = installedBundleKeys,
                 onSaveProfile = { fullName, age, phone ->
                     scope.launch {
                         val result = container.authRepository.updateProfile(
@@ -1258,6 +1457,24 @@ private fun PlannerShell(
                 onLogout = {
                     scope.launch { container.authRepository.logout() }
                 },
+                onInstallBundle = { preset ->
+                    val status = installOfflineBundlePreset(context, container.plannerRepository, preset)
+                    message = status
+                    offlineBundleRefreshNonce += 1
+                },
+                onImportBundleTree = { uri ->
+                    val status = importOfflineBundleTree(context, container.plannerRepository, uri)
+                    message = status
+                    offlineBundleRefreshNonce += 1
+                },
+            )
+        }
+    }
+    if (showPackAdminSheet) {
+        ModalBottomSheet(onDismissRequest = { showPackAdminSheet = false }) {
+            KarnatakaPackAdminScreen(
+                repository = container.karnatakaPackRepository,
+                onDismiss = { showPackAdminSheet = false },
             )
         }
     }
@@ -2628,12 +2845,28 @@ private fun ProfileScreen(
     isProUser: Boolean,
     proStatus: String,
     premiumUntilIso: String?,
+    installedBundleKeys: Set<String>,
     onSaveProfile: (String, Int?, String) -> Unit,
     onLogout: () -> Unit,
+    onInstallBundle: suspend (OfflineBundlePreset) -> Unit,
+    onImportBundleTree: suspend (Uri) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     var fullName by rememberSaveable(user?.id) { mutableStateOf(user?.fullName.orEmpty()) }
     var ageText by rememberSaveable(user?.id) { mutableStateOf(user?.age?.toString().orEmpty()) }
     var phoneText by rememberSaveable(user?.id) { mutableStateOf(user?.phoneNumber.orEmpty()) }
+    var bundleStatus by rememberSaveable { mutableStateOf("") }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                bundleStatus = "Importing offline bundle…"
+                onImportBundleTree(uri)
+                bundleStatus = "Offline bundle import finished."
+            }
+        }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2756,11 +2989,224 @@ private fun ProfileScreen(
         }
 
         item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Offline packs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Install Karnataka packs locally so nearby food and same-day experiences stay grounded even when connectivity is weak.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OfflineBundlePresets.forEach { preset ->
+                        val installed = installedBundleKeys.contains(preset.key)
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f)),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(preset.label, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        if (installed) "Installed" else "Available",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(preset.description, style = MaterialTheme.typography.bodySmall)
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            bundleStatus = "Installing ${preset.label}…"
+                                            onInstallBundle(preset)
+                                            bundleStatus = "${preset.label} is ready."
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(if (installed) "Reinstall ${preset.label}" else "Install ${preset.label}")
+                                }
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { importLauncher.launch(null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Import external bundle")
+                    }
+                    if (bundleStatus.isNotBlank()) {
+                        Text(bundleStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+
+        item {
             Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
                 Text("Logout")
             }
         }
         item { CopyrightNotice() }
+    }
+}
+
+@Composable
+private fun KarnatakaPackAdminScreen(
+    repository: KarnatakaPackRepository,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var refreshNonce by remember { mutableIntStateOf(0) }
+    var status by rememberSaveable { mutableStateOf("") }
+    var running by remember { mutableStateOf(false) }
+    val metadata by produceState<PackMetadataEntity?>(initialValue = null, repository, refreshNonce) {
+        value = repository.metadata()
+    }
+    var validation by remember(refreshNonce) { mutableStateOf<ValidationStats?>(null) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Karnataka pack tools", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Install the bundled baseline, trigger a background refresh, and inspect the installed pack health.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            running = true
+                            scope.launch {
+                                runCatching { repository.installBundledBaseline() }
+                                    .onSuccess {
+                                        status = "Bundled Karnataka baseline installed (${it.poiCount} POIs)."
+                                        refreshNonce += 1
+                                    }
+                                    .onFailure {
+                                        status = "Baseline install failed: ${it.message ?: "unknown error"}"
+                                    }
+                                running = false
+                            }
+                        },
+                        enabled = !running,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Install bundled baseline")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            repository.scheduleBackgroundRefresh()
+                            status = "Background refresh scheduled."
+                        },
+                        enabled = !running,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Trigger background refresh")
+                    }
+                    Button(
+                        onClick = {
+                            running = true
+                            scope.launch {
+                                runCatching { repository.validate() }
+                                    .onSuccess {
+                                        validation = it
+                                        status = "Validation complete."
+                                    }
+                                    .onFailure {
+                                        status = "Validation failed: ${it.message ?: "unknown error"}"
+                                    }
+                                running = false
+                            }
+                        },
+                        enabled = !running,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Run validation")
+                    }
+                    if (status.isNotBlank()) {
+                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Installed pack", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    if (metadata == null) {
+                        Text("No Karnataka baseline installed yet.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text("Version: ${metadata?.packVersion.orEmpty()}")
+                        Text("POIs: ${metadata?.poiCount ?: 0}")
+                        Text("Format: ${metadata?.format.orEmpty()}")
+                        Text("Installed: ${metadata?.installedAt?.let { epochToDateTime(it) } ?: "-"}")
+                        Text("License: ${metadata?.licenseSummary.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+
+        validation?.let { stats ->
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Validation stats", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Total POIs: ${stats.totalPois}")
+                        Text("Outside Karnataka boundary: ${stats.outsideBoundary}")
+                        Text("Merged duplicates: ${stats.mergedPois}")
+                        Text("Top cities", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        stats.cityCounts.take(5).forEach { (name, count) ->
+                            Text("• $name: $count", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text("Top districts", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        stats.districtCounts.take(5).forEach { (name, count) ->
+                            Text("• $name: $count", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text("Close")
+            }
+        }
     }
 }
 
@@ -3640,24 +4086,25 @@ private fun CityAutoCompleteField(
     var expanded by rememberSaveable(label) { mutableStateOf(false) }
     val blockedNorm = blocked.map { it.trim().lowercase() }.toSet()
     val query = value.trim().lowercase()
+    val allowSuggestions = query.length >= 2
     val suggestions = IndiaCitySuggestions
         .filter { city ->
             val cityLower = city.lowercase()
             cityLower !in blockedNorm && (
-                query.isBlank() || cityLower.startsWith(query) || cityLower.contains(query)
+                allowSuggestions && (cityLower.startsWith(query) || cityLower.contains(query))
                 )
         }
         .take(8)
     val showMenu = expanded && suggestions.isNotEmpty()
     ExposedDropdownMenuBox(
         expanded = showMenu,
-        onExpandedChange = { expanded = !showMenu && suggestions.isNotEmpty() },
+        onExpandedChange = { expanded = !showMenu && allowSuggestions && suggestions.isNotEmpty() },
     ) {
         OutlinedTextField(
             value = value,
             onValueChange = {
                 onValueChange(it)
-                expanded = true
+                expanded = it.trim().length >= 2
             },
             modifier = modifier
                 .heightIn(min = if (dense) 50.dp else 56.dp)
@@ -4457,11 +4904,16 @@ private fun buildDayTimelineNodesFromRows(
 }
 
 private fun buildCarTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
+    val departureDate = plan.userDayPlan.firstOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
+    val arrivalDate = plan.userDayPlan.lastOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
     val out = mutableListOf(
         TimelineNode(
             title = "Start",
             subtitle = plan.source.name,
-            detail = "Start ${plan.summary.recommendedStartTime}. ${plan.summary.dayFitMessage}",
+            detail = listOfNotNull(
+                departureDate.takeIf { it.isNotBlank() },
+                "Start ${plan.summary.recommendedStartTime}",
+            ).joinToString(" • "),
             mode = TransportMode.Car,
         ),
     )
@@ -4474,7 +4926,7 @@ private fun buildCarTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
         out += TimelineNode(
             title = segment.toCity,
             subtitle = "Car • ${segment.roadDurationText}",
-            detail = "From ${segment.fromCity} • ${segment.distanceKm} km",
+            detail = "${segment.fromCity} • ${segment.distanceKm} km",
             mode = TransportMode.Car,
         )
     }
@@ -4514,7 +4966,7 @@ private fun buildCarTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
         out += TimelineNode(
             title = "Finish",
             subtitle = plan.destination.name,
-            detail = "Arrive and check in.",
+            detail = listOfNotNull(arrivalDate.takeIf { it.isNotBlank() }, "Arrive and check in").joinToString(" • "),
             mode = TransportMode.Car,
         )
     }
@@ -4522,11 +4974,13 @@ private fun buildCarTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
 }
 
 private fun buildTrainTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
+    val departureDate = plan.userDayPlan.firstOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
+    val arrivalDate = plan.userDayPlan.lastOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
     val out = mutableListOf(
         TimelineNode(
             title = "Start",
             subtitle = "Rail route start",
-            detail = "From ${plan.source.name}. Compare rail comfort and transfer times.",
+            detail = listOfNotNull(departureDate.takeIf { it.isNotBlank() }, plan.source.name).joinToString(" • "),
             mode = TransportMode.Train,
         ),
     )
@@ -4551,13 +5005,14 @@ private fun buildTrainTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
     out += TimelineNode(
         title = "Finish",
         subtitle = plan.destination.name,
-        detail = "Arrival station transfer and check-in.",
+        detail = listOfNotNull(arrivalDate.takeIf { it.isNotBlank() }, "Arrival transfer").joinToString(" • "),
         mode = TransportMode.Train,
     )
     return out
 }
 
 private fun buildFlightTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
+    val departureDate = plan.userDayPlan.firstOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
     val out = mutableListOf<TimelineNode>()
     val flightSegments = plan.travelSegments.filter { segment ->
         segment.options.any { option -> option.mode.contains("flight", ignoreCase = true) }
@@ -4575,7 +5030,7 @@ private fun buildFlightTimelineNodes(plan: ItineraryPlan): List<TimelineNode> {
     out += TimelineNode(
         title = plan.source.name,
         subtitle = "Air route start",
-        detail = "Use airport transfer buffer before departure.",
+        detail = listOfNotNull(departureDate.takeIf { it.isNotBlank() }, "Airport buffer").joinToString(" • "),
         mode = TransportMode.Flight,
     )
     flightSegments.forEach { segment ->
@@ -4608,6 +5063,7 @@ private fun buildMealWindows(tripStartHour: Double, tripEndHour: Double): List<M
     val windows = listOf(
         MealWindow(label = "Breakfast", startHour = 8.0, endHour = 11.0, mealMinutes = 25),
         MealWindow(label = "Lunch", startHour = 12.0, endHour = 14.5, mealMinutes = 35),
+        MealWindow(label = "Snacks", startHour = 16.0, endHour = 17.0, mealMinutes = 20),
         MealWindow(label = "Dinner", startHour = 19.0, endHour = 22.0, mealMinutes = 40),
     )
     return windows.filter { window ->
@@ -4626,12 +5082,44 @@ private fun selectTwoRestaurantOptionsForMeal(
     val targetHour = ((mealWindow.startHour + mealWindow.endHour) / 2.0)
         .coerceIn(tripStartHour, tripStartHour + totalDriveHr)
     val targetMin = ((targetHour - tripStartHour) * 60.0).toInt().coerceIn(0, safeDurationMin)
-    val sortedByEta = restaurants.sortedBy { poi ->
-        poi.tags["eta_min"]?.toIntOrNull() ?: Int.MAX_VALUE
+    fun mealSuitabilityScore(poi: PoiPoint): Double {
+        val text = buildString {
+            append(poi.name.lowercase(Locale.US))
+            append(' ')
+            append(poi.tags["cuisine"].orEmpty().lowercase(Locale.US))
+            append(' ')
+            append(poi.tags["menu_highlights"].orEmpty().lowercase(Locale.US))
+            append(' ')
+            append(poi.tags["recommended_dishes"].orEmpty().lowercase(Locale.US))
+        }
+        return when (mealWindow.label) {
+            "Breakfast" -> if (listOf("breakfast", "idli", "dosa", "tiffin", "coffee", "bakery", "cafe").any { it in text }) 1.0 else 0.35
+            "Lunch" -> if (listOf("lunch", "meal", "thali", "biryani", "family", "meals").any { it in text }) 1.0 else 0.45
+            "Snacks" -> if (listOf("snack", "tea", "coffee", "bakery", "chaat", "vada", "dessert").any { it in text }) 1.0 else 0.42
+            else -> if (listOf("dinner", "grill", "multicuisine", "fine dine", "bistro", "bar").any { it in text }) 1.0 else 0.5
+        }
     }
-    val nearTarget = sortedByEta.sortedBy { poi ->
-        kotlin.math.abs((poi.tags["eta_min"]?.toIntOrNull() ?: safeDurationMin) - targetMin)
-    }.take(6)
+    fun metadataScore(poi: PoiPoint): Double {
+        var score = 0.0
+        if (poiPhone(poi) != null) score += 0.25
+        if (!poi.tags["cuisine"].isNullOrBlank()) score += 0.25
+        if (!poi.tags["recommended_dishes"].isNullOrBlank()) score += 0.25
+        if (!poi.tags["menu_highlights"].isNullOrBlank()) score += 0.25
+        return score
+    }
+    val sortedByEta = restaurants
+        .filter { poi ->
+            val progress = poi.tags["route_progress"]?.toDoubleOrNull()
+            progress == null || progress in 0.10..0.90
+        }
+        .sortedWith(
+            compareBy<PoiPoint> {
+                kotlin.math.abs((it.tags["eta_min"]?.toIntOrNull() ?: safeDurationMin) - targetMin)
+            }.thenByDescending {
+                (mealSuitabilityScore(it) * 0.7) + (metadataScore(it) * 0.3)
+            },
+        )
+    val nearTarget = sortedByEta.take(8)
     if (nearTarget.isEmpty()) return emptyList()
 
     val option1 = nearTarget.first()
@@ -4889,6 +5377,8 @@ private fun parseDayAgendaEntry(
             mealEntry("Breakfast", rawBody.substringAfter(":", rawBody.substringAfter("at", "")).trim())
         lower.startsWith("lunch at") ->
             mealEntry("Lunch", rawBody.substringAfter("at", "").trim())
+        lower.startsWith("snack stop:") || lower.startsWith("snacks at") || lower.startsWith("snack at") ->
+            mealEntry("Snacks", rawBody.substringAfter(":", rawBody.substringAfter("at", "")).trim())
         lower.startsWith("dinner at") ->
             mealEntry("Dinner", rawBody.substringAfter("at", "").trim())
         lower.startsWith("reach ") -> {
@@ -4947,13 +5437,19 @@ private fun buildActivityEntry(
 }
 
 private fun extractVenueOptions(value: String): List<String> {
-    val primary = value.substringBefore("(", value).trim().trimEnd('.')
+    val primary = value.substringBefore("• Alt:", value).substringBefore("(", value).trim().trimEnd('.')
     val optionMatches = Regex("""Option \d+:\s*([^;()]+)""", RegexOption.IGNORE_CASE)
         .findAll(value)
         .map { it.groupValues[1].trim().trimEnd('.') }
         .filter { it.isNotBlank() }
         .toList()
-    return listOfNotNull(primary.takeIf { it.isNotBlank() }, *optionMatches.toTypedArray())
+    val altMatches = value.substringAfter("• Alt:", "")
+        .takeIf { it.isNotBlank() }
+        ?.split("|")
+        ?.map { it.trim().trimEnd('.') }
+        ?.filter { it.isNotBlank() }
+        .orEmpty()
+    return listOfNotNull(primary.takeIf { it.isNotBlank() }, *(optionMatches + altMatches).toTypedArray())
         .distinct()
         .take(4)
 }
@@ -5191,30 +5687,32 @@ private fun FlightTravelTimelineCard(plan: ItineraryPlan) {
     val returnAirport = shiftClock(startTime, 11.0)
     val returnDepart = shiftClock(startTime, 12.0)
     val returnLand = shiftClock(startTime, 14.1)
+    val departureDate = plan.userDayPlan.firstOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
+    val returnDate = plan.userDayPlan.lastOrNull()?.dateIso?.let(::formatShortDate).orEmpty()
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Flight logistics", fontWeight = FontWeight.SemiBold)
-            Text("Day 0 • ${plan.source.name} -> ${plan.destination.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-            Text("$t0Travel Travel to ${plan.source.name} Airport", style = MaterialTheme.typography.bodySmall)
-            Text("$t0Airport Reach airport (check-in + security)", style = MaterialTheme.typography.bodySmall)
-            Text("$t0Depart Flight departure (estimated)", style = MaterialTheme.typography.bodySmall)
-            Text("$t0Land Land at ${plan.destination.name} Airport", style = MaterialTheme.typography.bodySmall)
+            Text("${departureDate.ifBlank { "Departure" }} • ${plan.source.name} -> ${plan.destination.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Text("$t0Travel Home -> ${plan.source.name} Airport", style = MaterialTheme.typography.bodySmall)
+            Text("$t0Airport Airport check-in", style = MaterialTheme.typography.bodySmall)
+            Text("$t0Depart Flight departs", style = MaterialTheme.typography.bodySmall)
+            Text("$t0Land Land at ${plan.destination.name}", style = MaterialTheme.typography.bodySmall)
             if (destinationHotels.isNotEmpty()) {
-                Text("$t0Checkin Hotel check-in: ${destinationHotels.first().name}", style = MaterialTheme.typography.bodySmall)
+                Text("$t0Checkin Hotel: ${destinationHotels.first().name}", style = MaterialTheme.typography.bodySmall)
             }
             if (destinationFood.isNotEmpty()) {
-                Text("$mealTag options: ${destinationFood.joinToString(", ") { it.name }}", style = MaterialTheme.typography.bodySmall)
+                Text("$mealTag • ${destinationFood.joinToString(" | ") { it.name }}", style = MaterialTheme.typography.bodySmall)
             }
-            Text("Return day • ${plan.destination.name} -> ${plan.source.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-            Text("$returnStart Travel to ${plan.destination.name} Airport", style = MaterialTheme.typography.bodySmall)
-            Text("$returnAirport Reach airport", style = MaterialTheme.typography.bodySmall)
-            Text("$returnDepart Flight departure (estimated)", style = MaterialTheme.typography.bodySmall)
+            Text("${returnDate.ifBlank { "Return" }} • ${plan.destination.name} -> ${plan.source.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Text("$returnStart Hotel -> ${plan.destination.name} Airport", style = MaterialTheme.typography.bodySmall)
+            Text("$returnAirport Airport check-in", style = MaterialTheme.typography.bodySmall)
+            Text("$returnDepart Flight departs", style = MaterialTheme.typography.bodySmall)
             Text("$returnLand Land at ${plan.source.name}", style = MaterialTheme.typography.bodySmall)
             Text(
-                "Times are estimated around your selected trip start; verify final airline schedule before travel.",
+                "Verify the airline schedule before travel.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -5388,10 +5886,10 @@ private fun estimateBusyHourBuckets(day: DayPlan): List<BusyHourBucket> {
 
     fun clamp(v: Float): Float = v.coerceIn(0.15f, 1f)
     return listOf(
-        BusyHourBucket("8-11", clamp(morning)),
-        BusyHourBucket("11-2", clamp(midday)),
-        BusyHourBucket("2-5", clamp(afternoon)),
-        BusyHourBucket("5-8", clamp(evening)),
+        BusyHourBucket("8-11 AM", clamp(morning)),
+        BusyHourBucket("11 AM-2 PM", clamp(midday)),
+        BusyHourBucket("2-5 PM", clamp(afternoon)),
+        BusyHourBucket("5-8 PM", clamp(evening)),
     )
 }
 
@@ -6519,6 +7017,7 @@ private fun formatDayExperienceDate(dateIso: String): String =
         .map { "${it.dayOfMonth} ${it.month.name.lowercase(Locale.US).replaceFirstChar { ch -> ch.uppercase() }} ${it.year}" }
         .getOrDefault(dateIso)
 
+@SuppressLint("MissingPermission")
 private suspend fun acquirePreciseCurrentLocation(
     context: Context,
     locationClient: com.google.android.gms.location.FusedLocationProviderClient,
@@ -7480,6 +7979,101 @@ private fun openLocationSettings(context: Context) {
     runCatching { context.startActivity(intent) }
 }
 
+private fun installedOfflineBundleKeys(context: Context): Set<String> {
+    val root = OfflinePoiIndex.downloadableBundleDirectory(context)
+    return root.listFiles()
+        ?.filter { it.isDirectory && File(it, "index.json").exists() }
+        ?.map { it.name }
+        ?.toSet()
+        .orEmpty()
+}
+
+private suspend fun installOfflineBundlePreset(
+    context: Context,
+    plannerRepository: PlannerRepository,
+    preset: OfflineBundlePreset,
+): String = withContext(Dispatchers.IO) {
+    val manifestText = runCatching {
+        context.assets.open("locality_packs/index.json").bufferedReader().use { it.readText() }
+    }.getOrNull() ?: return@withContext "Offline bundle manifest is missing."
+    val packs = JSONObject(manifestText).optJSONArray("packs") ?: JSONArray()
+    val selected = buildList {
+        for (i in 0 until packs.length()) {
+            val row = packs.optJSONObject(i) ?: continue
+            if (preset.packKeys.contains(row.optString("key"))) {
+                add(row)
+            }
+        }
+    }
+    if (selected.isEmpty()) return@withContext "No pack files matched ${preset.label}."
+
+    val bundleRoot = OfflinePoiIndex.downloadableBundleDirectory(context).apply { mkdirs() }
+    val bundleDir = File(bundleRoot, preset.key).apply { mkdirs() }
+    selected.forEach { row ->
+        val assetName = row.optString("asset").trim()
+        if (assetName.isBlank()) return@forEach
+        val target = File(bundleDir, File(assetName).name)
+        context.assets.open(assetName).use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        }
+    }
+    val bundleManifest = JSONObject().apply {
+        put("version", 1)
+        put("generated_at", Instant.now().toString())
+        put("packs", JSONArray(selected))
+    }
+    File(bundleDir, "index.json").writeText(bundleManifest.toString(2) + "\n")
+    plannerRepository.refreshOfflineBundles()
+    "${preset.label} installed (${selected.size} packs)."
+}
+
+private suspend fun importOfflineBundleTree(
+    context: Context,
+    plannerRepository: PlannerRepository,
+    treeUri: Uri,
+): String = withContext(Dispatchers.IO) {
+    runCatching {
+        context.contentResolver.takePersistableUriPermission(
+            treeUri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+    }
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: return@withContext "Bundle folder could not be opened."
+    val bundleFiles = root.listFiles()
+        .filter { it.isFile && it.name?.endsWith(".json", ignoreCase = true) == true }
+    val manifestDoc = bundleFiles.firstOrNull { it.name.equals("index.json", ignoreCase = true) }
+        ?: return@withContext "Pick a folder that contains index.json."
+    val targetDirName = buildString {
+        append(
+            root.name
+                ?.lowercase(Locale.US)
+                ?.replace(Regex("[^a-z0-9_\\-]+"), "_")
+                ?.trim('_')
+                ?.takeIf { it.isNotBlank() }
+                ?: "imported_bundle",
+        )
+        append('_')
+        append(System.currentTimeMillis())
+    }
+    val targetDir = File(OfflinePoiIndex.downloadableBundleDirectory(context), targetDirName).apply { mkdirs() }
+    bundleFiles.forEach { file ->
+        val target = File(targetDir, file.name ?: return@forEach)
+        context.contentResolver.openInputStream(file.uri)?.use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        }
+    }
+    if (!File(targetDir, "index.json").exists()) {
+        manifestDoc.let { file ->
+            context.contentResolver.openInputStream(file.uri)?.use { input ->
+                File(targetDir, "index.json").outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+    }
+    plannerRepository.refreshOfflineBundles()
+    "Imported offline bundle from ${root.name ?: "selected folder"}."
+}
+
 private fun dayExperienceSeedCatalog(): List<PoiPoint> = listOf(
     PoiPoint(
         id = "seed_rest_blr_vb",
@@ -7851,6 +8445,13 @@ private fun openUpiPaymentIntent(
 }
 
 private fun youtubeWatchUrl(videoId: String): String = "https://www.youtube.com/watch?v=$videoId"
+
+private fun epochToDateTime(epochMillis: Long): String =
+    runCatching {
+        Instant.ofEpochMilli(epochMillis)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a"))
+    }.getOrDefault("-")
 
 @Composable
 private fun CopyrightNotice() {

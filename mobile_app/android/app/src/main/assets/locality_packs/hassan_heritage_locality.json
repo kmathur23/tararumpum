@@ -1,0 +1,116 @@
+[
+  {
+    "id": "hsn_pack_rest_01",
+    "name": "Hoysala Village Resort",
+    "lat": 13.0211,
+    "lon": 76.1024,
+    "category": "hotel",
+    "area": "Hassan",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "7800",
+      "phone": "+918618111903",
+      "checkin": "14:00",
+      "checkout": "11:00"
+    },
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Hassan"
+  },
+  {
+    "id": "hsn_pack_rest_02",
+    "name": "Hotel Suvarna Gate",
+    "lat": 13.0078,
+    "lon": 76.099,
+    "category": "restaurant",
+    "area": "Hassan",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Hassan"
+  },
+  {
+    "id": "hsn_pack_rest_03",
+    "name": "Chennakesava Temple",
+    "lat": 13.1638,
+    "lon": 75.865,
+    "category": "tourist",
+    "area": "Belur",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Belur"
+  },
+  {
+    "id": "hsn_pack_rest_04",
+    "name": "Hoysaleswara Temple",
+    "lat": 13.2147,
+    "lon": 75.9917,
+    "category": "tourist",
+    "area": "Halebidu",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Halebidu"
+  },
+  {
+    "id": "hsn_pack_tour_05",
+    "name": "Hassan District Museum",
+    "lat": 13.0061,
+    "lon": 76.1008,
+    "category": "tourist",
+    "area": "Hassan",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Hassan"
+  },
+  {
+    "id": "hsn_pack_tour_06",
+    "name": "Hassan City Market",
+    "lat": 13.0053,
+    "lon": 76.1004,
+    "category": "tourist",
+    "area": "Hassan",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Hassan"
+  },
+  {
+    "id": "hsn_pack_hosp_05",
+    "name": "Hassan Institute of Medical Sciences",
+    "lat": 13.0028,
+    "lon": 76.1042,
+    "category": "hospital",
+    "area": "Hassan",
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Hassan"
+  },
+  {
+    "id": "hsn_pack_fuel_05",
+    "name": "Bharat Petroleum Hassan",
+    "lat": 13.0104,
+    "lon": 76.1032,
+    "category": "fuel",
+    "area": "Hassan",
+    "city": "Hassan",
+    "state": "Karnataka",
+    "locality": "Hassan"
+  }
+]

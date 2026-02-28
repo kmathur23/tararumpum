@@ -1,0 +1,13 @@
+[
+  {"key":"blr_core","district":"Bengaluru Urban","bbox":[12.82,77.45,13.10,77.75]},
+  {"key":"mys_mandya","district":"Mysuru","bbox":[12.10,76.35,12.70,77.10]},
+  {"key":"coorg_hassan","district":"Kodagu","bbox":[12.05,75.35,13.25,76.20]},
+  {"key":"ckm_smg","district":"Chikkamagaluru","bbox":[13.00,75.15,14.35,76.05]},
+  {"key":"coast_south","district":"Dakshina Kannada","bbox":[12.50,74.00,13.55,75.10]},
+  {"key":"coast_north","district":"Uttara Kannada","bbox":[14.00,73.95,15.55,75.00]},
+  {"key":"central_nh48","district":"Tumakuru","bbox":[13.10,76.80,14.75,77.35]},
+  {"key":"north_west","district":"Dharwad","bbox":[15.00,74.20,16.40,75.45]},
+  {"key":"north_central","district":"Vijayapura","bbox":[15.50,75.20,17.10,76.20]},
+  {"key":"north_east","district":"Kalaburagi","bbox":[16.70,76.30,18.05,77.95]},
+  {"key":"ballari_hampi","district":"Vijayanagara","bbox":[14.80,76.10,15.60,77.30]}
+]

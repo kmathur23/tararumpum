@@ -1,0 +1,115 @@
+[
+  {
+    "id": "ckc_rest_01",
+    "name": "Pai Tiffins",
+    "lat": 12.9148,
+    "lon": 74.8567,
+    "category": "restaurant",
+    "area": "Mangaluru",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Buns, Goli baje",
+      "menu_highlights": "Breakfast combo, Snacks, Coffee"
+    },
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Mangaluru"
+  },
+  {
+    "id": "ckc_rest_02",
+    "name": "Diana Restaurant",
+    "lat": 13.3433,
+    "lon": 74.745,
+    "category": "restaurant",
+    "area": "Udupi",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Meals, Biryani",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  },
+  {
+    "id": "ckc_rest_03",
+    "name": "Namaste Cafe",
+    "lat": 14.5313,
+    "lon": 74.3162,
+    "category": "restaurant",
+    "area": "Gokarna",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Breakfast, Smoothies",
+      "menu_highlights": "Breakfast combo, Coffee, Dessert"
+    },
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  },
+  {
+    "id": "ckc_hosp_01",
+    "name": "KMC Hospital Mangaluru",
+    "lat": 12.8841,
+    "lon": 74.8428,
+    "category": "hospital",
+    "area": "Mangaluru",
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Mangaluru"
+  },
+  {
+    "id": "ckc_fuel_01",
+    "name": "Shell NH66 Kundapura",
+    "lat": 13.6204,
+    "lon": 74.6952,
+    "category": "fuel",
+    "area": "Kundapura",
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Kundapura"
+  },
+  {
+    "id": "ckc_repair_01",
+    "name": "Bosch Service Udupi Highway",
+    "lat": 13.3062,
+    "lon": 74.7604,
+    "category": "repair",
+    "area": "Udupi Highway",
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Udupi Highway"
+  },
+  {
+    "id": "ckc_tour_01",
+    "name": "Kodi Beach Stop",
+    "lat": 13.5064,
+    "lon": 74.6908,
+    "category": "tourist",
+    "area": "Kundapura",
+    "tags": {
+      "type": "beach"
+    },
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Kundapura"
+  },
+  {
+    "id": "ckc_hotel_01",
+    "name": "Sagar Kinara Beach Resort",
+    "lat": 14.5475,
+    "lon": 74.3172,
+    "category": "hotel",
+    "area": "Gokarna",
+    "tags": {
+      "star_rating": "3",
+      "nightly_fare_inr": "4200",
+      "checkin": "13:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast"
+    },
+    "city": "Coastal Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  }
+]

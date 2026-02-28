@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "nandi_hills_locality",
+      "asset": "locality_packs/nandi_hills_locality.json",
+      "center_lat": 13.3702,
+      "center_lon": 77.6835,
+      "radius_km": 26.0,
+      "cities": [
+        "Nandi Hills",
+        "Chikkaballapur",
+        "Devanahalli"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "weekend",
+        "hills",
+        "outing"
+      ],
+      "priority": 84,
+      "record_count": 9
+    },
+    {
+      "key": "coorg_locality",
+      "asset": "locality_packs/coorg_locality.json",
+      "center_lat": 12.4244,
+      "center_lon": 75.7382,
+      "radius_km": 26.0,
+      "cities": [
+        "Madikeri",
+        "Coorg",
+        "Kodagu"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "hills",
+        "weekend"
+      ],
+      "priority": 84,
+      "record_count": 9
+    },
+    {
+      "key": "chikkamagaluru_locality",
+      "asset": "locality_packs/chikkamagaluru_locality.json",
+      "center_lat": 13.3153,
+      "center_lon": 75.7754,
+      "radius_km": 22.0,
+      "cities": [
+        "Chikkamagaluru",
+        "Chikmagalur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "hills",
+        "coffee"
+      ],
+      "priority": 82,
+      "record_count": 9
+    },
+    {
+      "key": "sakleshpur_locality",
+      "asset": "locality_packs/sakleshpur_locality.json",
+      "center_lat": 12.9416,
+      "center_lon": 75.7846,
+      "radius_km": 18.0,
+      "cities": [
+        "Sakleshpur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "hills",
+        "weekend"
+      ],
+      "priority": 78,
+      "record_count": 4
+    },
+    {
+      "key": "shivamogga_jog_locality",
+      "asset": "locality_packs/shivamogga_jog_locality.json",
+      "center_lat": 13.9299,
+      "center_lon": 75.5681,
+      "radius_km": 42.0,
+      "cities": [
+        "Shivamogga",
+        "Jog Falls",
+        "Sagara"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "waterfall",
+        "malnad",
+        "weekend"
+      ],
+      "priority": 82,
+      "record_count": 9
+    },
+    {
+      "key": "bandipur_kabini_locality",
+      "asset": "locality_packs/bandipur_kabini_locality.json",
+      "center_lat": 11.92,
+      "center_lon": 76.65,
+      "radius_km": 36.0,
+      "cities": [
+        "Bandipur",
+        "Kabini",
+        "Nanjangud"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "wildlife",
+        "weekend"
+      ],
+      "priority": 80,
+      "record_count": 4
+    }
+  ]
+}

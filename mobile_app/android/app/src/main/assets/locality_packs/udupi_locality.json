@@ -1,0 +1,151 @@
+[
+  {
+    "id": "udp_pack_rest_01",
+    "name": "Mitra Samaj",
+    "lat": 13.3402,
+    "lon": 74.7434,
+    "category": "restaurant",
+    "area": "Temple Road",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Masala dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Temple Road"
+  },
+  {
+    "id": "udp_pack_rest_02",
+    "name": "Woodlands Restaurant",
+    "lat": 13.3394,
+    "lon": 74.7458,
+    "category": "restaurant",
+    "area": "Udupi",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Idli, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  },
+  {
+    "id": "udp_pack_rest_03",
+    "name": "Diana Restaurant",
+    "lat": 13.3433,
+    "lon": 74.745,
+    "category": "restaurant",
+    "area": "Udupi",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Biryani, Meals",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  },
+  {
+    "id": "udp_pack_rest_04",
+    "name": "Malpe Sea Front Cafe",
+    "lat": 13.3491,
+    "lon": 74.6931,
+    "category": "restaurant",
+    "area": "Malpe",
+    "tags": {
+      "cuisine": "coastal",
+      "recommended_dishes": "Fish fry, Neer dosa",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Malpe"
+  },
+  {
+    "id": "udp_pack_hotel_05",
+    "name": "Paradise Isle Beach Resort",
+    "lat": 13.3473,
+    "lon": 74.6934,
+    "category": "hotel",
+    "area": "Malpe",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "5600",
+      "checkin": "13:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Pool"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Malpe"
+  },
+  {
+    "id": "udp_pack_tour_05",
+    "name": "Sri Krishna Temple",
+    "lat": 13.3409,
+    "lon": 74.7421,
+    "category": "tourist",
+    "area": "Udupi",
+    "tags": {
+      "type": "pilgrimage",
+      "opening_hours": "05:00-21:00"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  },
+  {
+    "id": "udp_pack_tour_06",
+    "name": "Hasta Shilpa Heritage Village",
+    "lat": 13.3496,
+    "lon": 74.7692,
+    "category": "tourist",
+    "area": "Udupi",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-18:00"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  },
+  {
+    "id": "udp_pack_tour_07",
+    "name": "Malpe Beach Street",
+    "lat": 13.349,
+    "lon": 74.6925,
+    "category": "tourist",
+    "area": "Malpe",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Malpe"
+  },
+  {
+    "id": "udp_pack_hosp_05",
+    "name": "Dr TMA Pai Hospital",
+    "lat": 13.3405,
+    "lon": 74.748,
+    "category": "hospital",
+    "area": "Udupi",
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  },
+  {
+    "id": "udp_pack_fuel_05",
+    "name": "HP Petrol Pump Udupi",
+    "lat": 13.3372,
+    "lon": 74.7521,
+    "category": "fuel",
+    "area": "Udupi",
+    "city": "Udupi",
+    "state": "Karnataka",
+    "locality": "Udupi"
+  }
+]

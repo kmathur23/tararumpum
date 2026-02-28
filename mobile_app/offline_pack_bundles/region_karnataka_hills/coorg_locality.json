@@ -1,0 +1,174 @@
+[
+  {
+    "id": "crg_pack_rest_01",
+    "name": "Coorg Cuisine",
+    "lat": 12.4235,
+    "lon": 75.7388,
+    "category": "restaurant",
+    "area": "Madikeri",
+    "tags": {
+      "cuisine": "coorgi",
+      "recommended_dishes": "Pandi curry, Akki roti",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_rest_02",
+    "name": "Beans n Brews",
+    "lat": 12.4256,
+    "lon": 75.7398,
+    "category": "restaurant",
+    "area": "Madikeri",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Sandwiches",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_rest_03",
+    "name": "Raintree Restaurant",
+    "lat": 12.3389,
+    "lon": 75.8056,
+    "category": "restaurant",
+    "area": "Kushalnagar",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Kushalnagar",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_rest_04",
+    "name": "Raja Seat",
+    "lat": 12.4248,
+    "lon": 75.7381,
+    "category": "tourist",
+    "area": "Madikeri",
+    "tags": {
+      "type": "viewpoint"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_hotel_05",
+    "name": "Club Mahindra Madikeri",
+    "lat": 12.4431,
+    "lon": 75.7705,
+    "category": "hotel",
+    "area": "Madikeri",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "8900",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Activities"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_tour_05",
+    "name": "Abbey Falls",
+    "lat": 12.4487,
+    "lon": 75.7201,
+    "category": "tourist",
+    "area": "Madikeri",
+    "tags": {
+      "type": "waterfall",
+      "opening_hours": "09:00-17:00"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_tour_06",
+    "name": "Government Museum Madikeri",
+    "lat": 12.4246,
+    "lon": 75.7395,
+    "category": "tourist",
+    "area": "Madikeri",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:30"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_tour_07",
+    "name": "Coorg Spice Market",
+    "lat": 12.424,
+    "lon": 75.739,
+    "category": "tourist",
+    "area": "Madikeri",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "09:00-20:00"
+    },
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  },
+  {
+    "id": "crg_pack_hosp_05",
+    "name": "District Hospital Madikeri",
+    "lat": 12.4227,
+    "lon": 75.742,
+    "category": "hospital",
+    "area": "Madikeri",
+    "city": "Madikeri",
+    "state": "Karnataka",
+    "locality": "Madikeri",
+    "aliases": [
+      "Coorg",
+      "Kodagu"
+    ]
+  }
+]

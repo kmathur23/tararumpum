@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "kochi_locality",
+      "asset": "locality_packs/kochi_locality.json",
+      "center_lat": 9.9312,
+      "center_lon": 76.2673,
+      "radius_km": 18.0,
+      "cities": [
+        "Kochi",
+        "Cochin"
+      ],
+      "states": [
+        "Kerala"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 82,
+      "record_count": 4
+    },
+    {
+      "key": "kochi_munnar_corridor",
+      "asset": "locality_packs/kochi_munnar_corridor.json",
+      "center_lat": 10.05,
+      "center_lon": 76.9,
+      "radius_km": 70.0,
+      "cities": [
+        "Kochi",
+        "Munnar",
+        "Adimali"
+      ],
+      "states": [
+        "Kerala"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 78,
+      "record_count": 4
+    }
+  ]
+}

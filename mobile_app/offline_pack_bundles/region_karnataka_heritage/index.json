@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "mandya_srirangapatna_locality",
+      "asset": "locality_packs/mandya_srirangapatna_locality.json",
+      "center_lat": 12.4142,
+      "center_lon": 76.6892,
+      "radius_km": 24.0,
+      "cities": [
+        "Srirangapatna",
+        "Mandya",
+        "Maddur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage",
+        "corridor",
+        "food"
+      ],
+      "priority": 82,
+      "record_count": 9
+    },
+    {
+      "key": "hassan_heritage_locality",
+      "asset": "locality_packs/hassan_heritage_locality.json",
+      "center_lat": 13.0068,
+      "center_lon": 76.0965,
+      "radius_km": 28.0,
+      "cities": [
+        "Hassan",
+        "Belur",
+        "Halebidu"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage"
+      ],
+      "priority": 80,
+      "record_count": 8
+    },
+    {
+      "key": "hampi_locality",
+      "asset": "locality_packs/hampi_locality.json",
+      "center_lat": 15.335,
+      "center_lon": 76.46,
+      "radius_km": 26.0,
+      "cities": [
+        "Hampi",
+        "Hosapete",
+        "Hospet"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage",
+        "weekend"
+      ],
+      "priority": 82,
+      "record_count": 10
+    },
+    {
+      "key": "badami_locality",
+      "asset": "locality_packs/badami_locality.json",
+      "center_lat": 15.9149,
+      "center_lon": 75.6768,
+      "radius_km": 24.0,
+      "cities": [
+        "Badami",
+        "Aihole",
+        "Pattadakal"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "vijayapura_locality",
+      "asset": "locality_packs/vijayapura_locality.json",
+      "center_lat": 16.8302,
+      "center_lon": 75.71,
+      "radius_km": 26.0,
+      "cities": [
+        "Vijayapura",
+        "Bijapur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "kalaburagi_locality",
+      "asset": "locality_packs/kalaburagi_locality.json",
+      "center_lat": 17.3297,
+      "center_lon": 76.8343,
+      "radius_km": 24.0,
+      "cities": [
+        "Kalaburagi",
+        "Gulbarga"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "bidar_locality",
+      "asset": "locality_packs/bidar_locality.json",
+      "center_lat": 17.9133,
+      "center_lon": 77.5301,
+      "radius_km": 22.0,
+      "cities": [
+        "Bidar"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 76,
+      "record_count": 9
+    },
+    {
+      "key": "ballari_locality",
+      "asset": "locality_packs/ballari_locality.json",
+      "center_lat": 15.1394,
+      "center_lon": 76.9214,
+      "radius_km": 22.0,
+      "cities": [
+        "Ballari",
+        "Bellary"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 74,
+      "record_count": 9
+    }
+  ]
+}

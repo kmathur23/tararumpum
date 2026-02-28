@@ -1,0 +1,161 @@
+[
+  {
+    "id": "ckm_pack_rest_01",
+    "name": "Town Canteen",
+    "lat": 13.3162,
+    "lon": 75.7728,
+    "category": "restaurant",
+    "area": "Chikkamagaluru",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Masala dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_rest_02",
+    "name": "Siri Cafe",
+    "lat": 13.3171,
+    "lon": 75.7712,
+    "category": "restaurant",
+    "area": "Chikkamagaluru",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Sandwiches",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_rest_03",
+    "name": "The Estate Cafe",
+    "lat": 13.333,
+    "lon": 75.7404,
+    "category": "restaurant",
+    "area": "Aldur Road",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Pasta",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Aldur Road",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_rest_04",
+    "name": "Mullayanagiri Viewpoint",
+    "lat": 13.3908,
+    "lon": 75.7218,
+    "category": "tourist",
+    "area": "Mullayanagiri",
+    "tags": {
+      "type": "viewpoint"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Mullayanagiri",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_hotel_05",
+    "name": "Gateway Chikmagalur",
+    "lat": 13.3278,
+    "lon": 75.7804,
+    "category": "hotel",
+    "area": "Chikkamagaluru",
+    "tags": {
+      "star_rating": "5",
+      "nightly_fare_inr": "9400",
+      "checkin": "14:00",
+      "checkout": "12:00",
+      "facilities": "Wi-Fi, Breakfast, Pool"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_tour_05",
+    "name": "Coffee Museum",
+    "lat": 13.3187,
+    "lon": 75.7739,
+    "category": "tourist",
+    "area": "Chikkamagaluru",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_tour_06",
+    "name": "MG Road Market",
+    "lat": 13.3161,
+    "lon": 75.7726,
+    "category": "tourist",
+    "area": "Chikkamagaluru",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_hosp_05",
+    "name": "Apex Hospital Chikkamagaluru",
+    "lat": 13.3209,
+    "lon": 75.7724,
+    "category": "hospital",
+    "area": "Chikkamagaluru",
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  },
+  {
+    "id": "ckm_pack_fuel_05",
+    "name": "IndianOil Chikkamagaluru",
+    "lat": 13.3192,
+    "lon": 75.7844,
+    "category": "fuel",
+    "area": "Chikkamagaluru",
+    "city": "Chikkamagaluru",
+    "state": "Karnataka",
+    "locality": "Chikkamagaluru",
+    "aliases": [
+      "Chikmagalur"
+    ]
+  }
+]

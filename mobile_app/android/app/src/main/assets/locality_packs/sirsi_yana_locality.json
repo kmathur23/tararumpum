@@ -1,0 +1,129 @@
+[
+  {
+    "id": "srs_rest_01",
+    "name": "Madhuvana Garden Restaurant",
+    "lat": 14.6197,
+    "lon": 74.8401,
+    "category": "restaurant",
+    "area": "Sirsi",
+    "tags": {
+      "cuisine": "north_karnataka",
+      "recommended_dishes": "Jolada rotti meals",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_hotel_01",
+    "name": "Samrat Residency Sirsi",
+    "lat": 14.621,
+    "lon": 74.8423,
+    "category": "hotel",
+    "area": "Sirsi",
+    "tags": {
+      "star_rating": "3",
+      "nightly_fare_inr": "2800",
+      "checkin": "12:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Parking"
+    },
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_tour_01",
+    "name": "Marikamba Temple",
+    "lat": 14.6214,
+    "lon": 74.8452,
+    "category": "tourist",
+    "area": "Sirsi",
+    "tags": {
+      "type": "pilgrimage",
+      "opening_hours": "06:00-21:00"
+    },
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_tour_02",
+    "name": "Yana Rocks",
+    "lat": 14.5412,
+    "lon": 74.6047,
+    "category": "tourist",
+    "area": "Yana",
+    "tags": {
+      "type": "nature",
+      "opening_hours": "07:00-18:00"
+    },
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Yana"
+  },
+  {
+    "id": "srs_tour_03",
+    "name": "Unchalli Falls",
+    "lat": 14.6367,
+    "lon": 74.8004,
+    "category": "tourist",
+    "area": "Sirsi",
+    "tags": {
+      "type": "waterfall",
+      "opening_hours": "08:00-17:30"
+    },
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_tour_04",
+    "name": "Sirsi Town Market",
+    "lat": 14.6203,
+    "lon": 74.8441,
+    "category": "tourist",
+    "area": "Sirsi",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_hosp_01",
+    "name": "TSS Hospital Sirsi",
+    "lat": 14.6208,
+    "lon": 74.8425,
+    "category": "hospital",
+    "area": "Sirsi",
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_fuel_01",
+    "name": "IndianOil Sirsi",
+    "lat": 14.6266,
+    "lon": 74.8507,
+    "category": "fuel",
+    "area": "Sirsi",
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  },
+  {
+    "id": "srs_repair_01",
+    "name": "Hero Service Sirsi",
+    "lat": 14.6252,
+    "lon": 74.8516,
+    "category": "repair",
+    "area": "Sirsi",
+    "city": "Sirsi",
+    "state": "Karnataka",
+    "locality": "Sirsi"
+  }
+]

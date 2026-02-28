@@ -1,0 +1,157 @@
+[
+  {
+    "id": "hbl_rest_01",
+    "name": "Basaveshwar Khanavali",
+    "lat": 15.3618,
+    "lon": 75.1249,
+    "category": "restaurant",
+    "area": "Hubballi",
+    "tags": {
+      "cuisine": "north_karnataka",
+      "recommended_dishes": "Jolada rotti meal, Ennegai",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_rest_02",
+    "name": "Dharwad Vinayaka Bhel",
+    "lat": 15.4581,
+    "lon": 75.0078,
+    "category": "restaurant",
+    "area": "Dharwad",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Bhel, Dabeli, Juice",
+      "menu_highlights": "Snacks, Dessert, Tea"
+    },
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Dharwad",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_hotel_01",
+    "name": "The Denissons Hotel",
+    "lat": 15.3502,
+    "lon": 75.1348,
+    "category": "hotel",
+    "area": "Hubballi",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "5600",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_tour_01",
+    "name": "Unkal Lake",
+    "lat": 15.3674,
+    "lon": 75.1095,
+    "category": "tourist",
+    "area": "Hubballi",
+    "tags": {
+      "type": "picnic",
+      "opening_hours": "06:00-20:00"
+    },
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_tour_02",
+    "name": "Indira Gandhi Glass House",
+    "lat": 15.3649,
+    "lon": 75.1224,
+    "category": "tourist",
+    "area": "Hubballi",
+    "tags": {
+      "type": "garden",
+      "opening_hours": "09:00-20:00"
+    },
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_tour_03",
+    "name": "Urban Oasis Mall",
+    "lat": 15.3494,
+    "lon": 75.1184,
+    "category": "tourist",
+    "area": "Hubballi",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-22:00"
+    },
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_hosp_01",
+    "name": "KIMS Hubballi",
+    "lat": 15.3642,
+    "lon": 75.1242,
+    "category": "hospital",
+    "area": "Hubballi",
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_fuel_01",
+    "name": "Shell Gokul Road",
+    "lat": 15.3693,
+    "lon": 75.1398,
+    "category": "fuel",
+    "area": "Hubballi",
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  },
+  {
+    "id": "hbl_repair_01",
+    "name": "Bosch Car Service Hubballi",
+    "lat": 15.3725,
+    "lon": 75.1434,
+    "category": "repair",
+    "area": "Hubballi",
+    "city": "Hubballi",
+    "state": "Karnataka",
+    "locality": "Hubballi",
+    "aliases": [
+      "Hubli"
+    ]
+  }
+]

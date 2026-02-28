@@ -1,0 +1,129 @@
+[
+  {
+    "id": "smg_rest_01",
+    "name": "Hotel Jewel Rock",
+    "lat": 13.9323,
+    "lon": 75.5688,
+    "category": "restaurant",
+    "area": "Shivamogga",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  },
+  {
+    "id": "smg_hotel_01",
+    "name": "Royal Orchid Central",
+    "lat": 13.9247,
+    "lon": 75.566,
+    "category": "hotel",
+    "area": "Shivamogga",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "5900",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  },
+  {
+    "id": "smg_tour_01",
+    "name": "Shivappa Nayaka Palace Museum",
+    "lat": 13.9308,
+    "lon": 75.5682,
+    "category": "tourist",
+    "area": "Shivamogga",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:30"
+    },
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  },
+  {
+    "id": "smg_tour_02",
+    "name": "Sakrebyle Elephant Camp",
+    "lat": 13.8559,
+    "lon": 75.6334,
+    "category": "tourist",
+    "area": "Sakrebyle",
+    "tags": {
+      "type": "wildlife",
+      "opening_hours": "08:30-17:00"
+    },
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Sakrebyle"
+  },
+  {
+    "id": "smg_tour_03",
+    "name": "Jog Falls Viewpoint",
+    "lat": 14.2295,
+    "lon": 74.8116,
+    "category": "tourist",
+    "area": "Jog Falls",
+    "tags": {
+      "type": "waterfall",
+      "opening_hours": "08:00-18:00"
+    },
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Jog Falls"
+  },
+  {
+    "id": "smg_tour_04",
+    "name": "City Centre Mall Shivamogga",
+    "lat": 13.9353,
+    "lon": 75.5645,
+    "category": "tourist",
+    "area": "Shivamogga",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-22:00"
+    },
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  },
+  {
+    "id": "smg_hosp_01",
+    "name": "McGann Hospital",
+    "lat": 13.9364,
+    "lon": 75.5656,
+    "category": "hospital",
+    "area": "Shivamogga",
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  },
+  {
+    "id": "smg_fuel_01",
+    "name": "IndianOil BH Road",
+    "lat": 13.947,
+    "lon": 75.5627,
+    "category": "fuel",
+    "area": "Shivamogga",
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  },
+  {
+    "id": "smg_repair_01",
+    "name": "Maruti Service Shivamogga",
+    "lat": 13.9295,
+    "lon": 75.5878,
+    "category": "repair",
+    "area": "Shivamogga",
+    "city": "Shivamogga",
+    "state": "Karnataka",
+    "locality": "Shivamogga"
+  }
+]

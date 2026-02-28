@@ -1,0 +1,192 @@
+[
+  {
+    "id": "mum_pack_rest_01",
+    "name": "Cafe Mondegar",
+    "lat": 18.9241,
+    "lon": 72.8321,
+    "category": "restaurant",
+    "area": "Colaba",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Sandwiches, Beer, Breakfast",
+      "menu_highlights": "Breakfast combo, Snacks, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Colaba",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_02",
+    "name": "Kyani and Co",
+    "lat": 18.9446,
+    "lon": 72.8284,
+    "category": "restaurant",
+    "area": "Marine Lines",
+    "tags": {
+      "cuisine": "parsi",
+      "recommended_dishes": "Bun maska, Irani chai",
+      "menu_highlights": "Breakfast combo, Bakery, Tea"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Marine Lines",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_03",
+    "name": "B Merwan & Co",
+    "lat": 18.9657,
+    "lon": 72.8246,
+    "category": "restaurant",
+    "area": "Grant Road",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Mawa cakes, Bun maska",
+      "menu_highlights": "Bakery, Snacks, Tea"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Grant Road",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_04",
+    "name": "Cafe Madras",
+    "lat": 19.0272,
+    "lon": 72.8551,
+    "category": "restaurant",
+    "area": "Matunga",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Mysore sada dosa",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Matunga",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_05",
+    "name": "Ram Ashraya",
+    "lat": 19.0263,
+    "lon": 72.8538,
+    "category": "restaurant",
+    "area": "Matunga",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Filter coffee, Dosa, Upma",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Matunga",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_06",
+    "name": "Candies",
+    "lat": 19.0545,
+    "lon": 72.829,
+    "category": "restaurant",
+    "area": "Bandra West",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Sandwiches, Desserts",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Bandra West",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_07",
+    "name": "Pali Village Cafe",
+    "lat": 19.061,
+    "lon": 72.8306,
+    "category": "restaurant",
+    "area": "Bandra West",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Pasta",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Bandra West",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_08",
+    "name": "Prakash Shakahari Upahar Kendra",
+    "lat": 19.0289,
+    "lon": 72.857,
+    "category": "restaurant",
+    "area": "Dadar",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Sabudana khichdi, Thalipeeth",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Dadar",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_09",
+    "name": "Mahesh Lunch Home",
+    "lat": 18.9298,
+    "lon": 72.833,
+    "category": "restaurant",
+    "area": "Fort",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Crab, Fish curry",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Fort",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_10",
+    "name": "Bombay Canteen",
+    "lat": 19.003,
+    "lon": 72.827,
+    "category": "restaurant",
+    "area": "Lower Parel",
+    "tags": {
+      "cuisine": "indian",
+      "recommended_dishes": "Regional tasting menu",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Lower Parel",
+    "aliases": [
+      "Bombay"
+    ]
+  }
+]

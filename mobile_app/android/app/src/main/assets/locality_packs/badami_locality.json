@@ -1,0 +1,131 @@
+[
+  {
+    "id": "bdm_pack_rest_01",
+    "name": "Hotel Mayura Chalukya",
+    "lat": 15.9168,
+    "lon": 75.6784,
+    "category": "hotel",
+    "area": "Badami",
+    "tags": {
+      "star_rating": "3",
+      "nightly_fare_inr": "3500",
+      "phone": "+918618111902",
+      "checkin": "12:00",
+      "checkout": "11:00"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  },
+  {
+    "id": "bdm_pack_rest_02",
+    "name": "Banashri Restaurant",
+    "lat": 15.9147,
+    "lon": 75.6762,
+    "category": "restaurant",
+    "area": "Badami",
+    "tags": {
+      "cuisine": "north_karnataka",
+      "recommended_dishes": "Jolada rotti, Ennegai",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  },
+  {
+    "id": "bdm_pack_rest_03",
+    "name": "Aihole Heritage View",
+    "lat": 15.9488,
+    "lon": 75.8152,
+    "category": "tourist",
+    "area": "Aihole",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Aihole"
+  },
+  {
+    "id": "bdm_pack_rest_04",
+    "name": "Pattadakal Group of Monuments",
+    "lat": 15.9497,
+    "lon": 75.8145,
+    "category": "tourist",
+    "area": "Pattadakal",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Pattadakal"
+  },
+  {
+    "id": "bdm_pack_tour_05",
+    "name": "Badami Cave Temples",
+    "lat": 15.9173,
+    "lon": 75.685,
+    "category": "tourist",
+    "area": "Badami",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "09:00-17:30"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  },
+  {
+    "id": "bdm_pack_tour_06",
+    "name": "Badami Archaeological Museum",
+    "lat": 15.9185,
+    "lon": 75.6842,
+    "category": "tourist",
+    "area": "Badami",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  },
+  {
+    "id": "bdm_pack_tour_07",
+    "name": "Badami Bazaar",
+    "lat": 15.9141,
+    "lon": 75.6786,
+    "category": "tourist",
+    "area": "Badami",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-20:00"
+    },
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  },
+  {
+    "id": "bdm_pack_hosp_05",
+    "name": "Government Hospital Badami",
+    "lat": 15.9158,
+    "lon": 75.6766,
+    "category": "hospital",
+    "area": "Badami",
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  },
+  {
+    "id": "bdm_pack_fuel_05",
+    "name": "IndianOil Badami",
+    "lat": 15.9195,
+    "lon": 75.6742,
+    "category": "fuel",
+    "area": "Badami",
+    "city": "Badami",
+    "state": "Karnataka",
+    "locality": "Badami"
+  }
+]

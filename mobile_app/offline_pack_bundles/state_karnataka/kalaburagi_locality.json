@@ -1,0 +1,156 @@
+[
+  {
+    "id": "klb_rest_01",
+    "name": "Apoorva Family Restaurant",
+    "lat": 17.3309,
+    "lon": 76.8357,
+    "category": "restaurant",
+    "area": "Kalaburagi",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Meals, Curries",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_hotel_01",
+    "name": "Hotel Heritage Inn",
+    "lat": 17.3291,
+    "lon": 76.8249,
+    "category": "hotel",
+    "area": "Kalaburagi",
+    "tags": {
+      "star_rating": "3",
+      "nightly_fare_inr": "3200",
+      "checkin": "12:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Parking"
+    },
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_tour_01",
+    "name": "Kalaburagi Fort",
+    "lat": 17.329,
+    "lon": 76.8358,
+    "category": "tourist",
+    "area": "Kalaburagi",
+    "tags": {
+      "type": "fort",
+      "opening_hours": "09:00-18:00"
+    },
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_tour_02",
+    "name": "Khwaja Bande Nawaz Dargah",
+    "lat": 17.3283,
+    "lon": 76.8336,
+    "category": "tourist",
+    "area": "Kalaburagi",
+    "tags": {
+      "type": "pilgrimage",
+      "opening_hours": "06:00-21:00"
+    },
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_tour_03",
+    "name": "Government Museum Kalaburagi",
+    "lat": 17.3348,
+    "lon": 76.8367,
+    "category": "tourist",
+    "area": "Kalaburagi",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_tour_04",
+    "name": "Super Market Kalaburagi",
+    "lat": 17.3316,
+    "lon": 76.8332,
+    "category": "tourist",
+    "area": "Kalaburagi",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_hosp_01",
+    "name": "United Hospital Kalaburagi",
+    "lat": 17.3432,
+    "lon": 76.8326,
+    "category": "hospital",
+    "area": "Kalaburagi",
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_fuel_01",
+    "name": "IndianOil Sedam Road",
+    "lat": 17.3384,
+    "lon": 76.8521,
+    "category": "fuel",
+    "area": "Kalaburagi",
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "id": "klb_repair_01",
+    "name": "Bosch Car Service Kalaburagi",
+    "lat": 17.3491,
+    "lon": 76.8465,
+    "category": "repair",
+    "area": "Kalaburagi",
+    "city": "Kalaburagi",
+    "state": "Karnataka",
+    "locality": "Kalaburagi",
+    "aliases": [
+      "Gulbarga"
+    ]
+  }
+]

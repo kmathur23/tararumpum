@@ -1,0 +1,156 @@
+[
+  {
+    "id": "vjp_rest_01",
+    "name": "Madhuban Restaurant",
+    "lat": 16.8305,
+    "lon": 75.7088,
+    "category": "restaurant",
+    "area": "Vijayapura",
+    "tags": {
+      "cuisine": "north_karnataka",
+      "recommended_dishes": "Jolada rotti, Curry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_hotel_01",
+    "name": "Kyriad Vijayapura",
+    "lat": 16.8535,
+    "lon": 75.7142,
+    "category": "hotel",
+    "area": "Vijayapura",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "5200",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_tour_01",
+    "name": "Gol Gumbaz",
+    "lat": 16.8302,
+    "lon": 75.7353,
+    "category": "tourist",
+    "area": "Vijayapura",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_tour_02",
+    "name": "Ibrahim Rauza",
+    "lat": 16.8239,
+    "lon": 75.7252,
+    "category": "tourist",
+    "area": "Vijayapura",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "09:00-17:30"
+    },
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_tour_03",
+    "name": "Archaeological Museum Vijayapura",
+    "lat": 16.829,
+    "lon": 75.7343,
+    "category": "tourist",
+    "area": "Vijayapura",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_tour_04",
+    "name": "MG Road Market",
+    "lat": 16.8276,
+    "lon": 75.7183,
+    "category": "tourist",
+    "area": "Vijayapura",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_hosp_01",
+    "name": "BLDEA Shri B M Patil Medical College Hospital",
+    "lat": 16.8656,
+    "lon": 75.6902,
+    "category": "hospital",
+    "area": "Vijayapura",
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_fuel_01",
+    "name": "HP Petrol Pump Vijayapura",
+    "lat": 16.8374,
+    "lon": 75.7128,
+    "category": "fuel",
+    "area": "Vijayapura",
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "id": "vjp_repair_01",
+    "name": "Maruti Service Vijayapura",
+    "lat": 16.8431,
+    "lon": 75.7045,
+    "category": "repair",
+    "area": "Vijayapura",
+    "city": "Vijayapura",
+    "state": "Karnataka",
+    "locality": "Vijayapura",
+    "aliases": [
+      "Bijapur"
+    ]
+  }
+]

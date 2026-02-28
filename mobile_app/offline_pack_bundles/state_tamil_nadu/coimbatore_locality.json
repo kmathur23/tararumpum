@@ -1,0 +1,82 @@
+[
+  {
+    "id": "cjb_pack_rest_01",
+    "name": "Annapoorna Gowrishankar",
+    "lat": 11.0142,
+    "lon": 76.9648,
+    "category": "restaurant",
+    "area": "RS Puram",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa, Filter coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "locality": "RS Puram"
+  },
+  {
+    "id": "cjb_pack_rest_02",
+    "name": "Haribhavanam",
+    "lat": 11.0207,
+    "lon": 76.9554,
+    "category": "restaurant",
+    "area": "Peelamedu",
+    "tags": {
+      "cuisine": "kongu",
+      "recommended_dishes": "Biryani, Pallipalayam",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "locality": "Peelamedu"
+  },
+  {
+    "id": "cjb_pack_rest_03",
+    "name": "Junior Kuppanna",
+    "lat": 11.0059,
+    "lon": 76.9661,
+    "category": "restaurant",
+    "area": "Gandhipuram",
+    "tags": {
+      "cuisine": "kongu",
+      "recommended_dishes": "Mutton fry, Biryani",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "locality": "Gandhipuram"
+  },
+  {
+    "id": "cjb_pack_rest_04",
+    "name": "Bird on Tree",
+    "lat": 11.0194,
+    "lon": 76.9782,
+    "category": "restaurant",
+    "area": "Race Course",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Desserts",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "locality": "Race Course"
+  },
+  {
+    "id": "cjb_pack_rest_05",
+    "name": "Sree Anandhas",
+    "lat": 11.0165,
+    "lon": 76.9671,
+    "category": "restaurant",
+    "area": "Gandhipuram",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Sweets, Chaat",
+      "menu_highlights": "Snacks, Dessert, Tea"
+    },
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "locality": "Gandhipuram"
+  }
+]

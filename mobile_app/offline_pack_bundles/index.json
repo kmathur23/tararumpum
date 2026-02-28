@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "bundles": [
+    {
+      "name": "metro_ncr",
+      "pack_count": 4,
+      "target_dir": "metro_ncr"
+    },
+    {
+      "name": "metro_bengaluru",
+      "pack_count": 3,
+      "target_dir": "metro_bengaluru"
+    },
+    {
+      "name": "metro_mumbai",
+      "pack_count": 2,
+      "target_dir": "metro_mumbai"
+    },
+    {
+      "name": "metro_pune",
+      "pack_count": 2,
+      "target_dir": "metro_pune"
+    },
+    {
+      "name": "metro_hyderabad",
+      "pack_count": 1,
+      "target_dir": "metro_hyderabad"
+    },
+    {
+      "name": "state_karnataka",
+      "pack_count": 29,
+      "target_dir": "state_karnataka"
+    },
+    {
+      "name": "region_karnataka_hills",
+      "pack_count": 6,
+      "target_dir": "region_karnataka_hills"
+    },
+    {
+      "name": "region_karnataka_heritage",
+      "pack_count": 8,
+      "target_dir": "region_karnataka_heritage"
+    },
+    {
+      "name": "region_karnataka_coast",
+      "pack_count": 6,
+      "target_dir": "region_karnataka_coast"
+    },
+    {
+      "name": "region_karnataka_north",
+      "pack_count": 9,
+      "target_dir": "region_karnataka_north"
+    },
+    {
+      "name": "state_maharashtra",
+      "pack_count": 4,
+      "target_dir": "state_maharashtra"
+    },
+    {
+      "name": "state_telangana",
+      "pack_count": 1,
+      "target_dir": "state_telangana"
+    },
+    {
+      "name": "state_kerala",
+      "pack_count": 2,
+      "target_dir": "state_kerala"
+    },
+    {
+      "name": "state_tamil_nadu",
+      "pack_count": 3,
+      "target_dir": "state_tamil_nadu"
+    }
+  ]
+}

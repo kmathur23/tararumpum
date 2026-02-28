@@ -1,0 +1,64 @@
+[
+  {
+    "id": "corr_koc_mun_01",
+    "name": "Saravana Bhavan Aluva",
+    "lat": 10.1076,
+    "lon": 76.3516,
+    "category": "restaurant",
+    "area": "Aluva",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mini tiffin, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Adimali",
+    "state": "Kerala",
+    "locality": "Aluva"
+  },
+  {
+    "id": "corr_koc_mun_02",
+    "name": "Hotel Aryas Adimali",
+    "lat": 10.014,
+    "lon": 76.9818,
+    "category": "restaurant",
+    "area": "Adimali",
+    "tags": {
+      "cuisine": "kerala",
+      "recommended_dishes": "Meals, Curry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Adimali",
+    "state": "Kerala",
+    "locality": "Adimali"
+  },
+  {
+    "id": "corr_koc_mun_03",
+    "name": "Rapsy Restaurant",
+    "lat": 10.0885,
+    "lon": 77.0605,
+    "category": "restaurant",
+    "area": "Munnar",
+    "tags": {
+      "cuisine": "kerala",
+      "recommended_dishes": "Biryani, Curry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Adimali",
+    "state": "Kerala",
+    "locality": "Munnar"
+  },
+  {
+    "id": "corr_koc_mun_04",
+    "name": "Cheeyappara Waterfalls",
+    "lat": 10.0365,
+    "lon": 76.9464,
+    "category": "tourist",
+    "area": "Neriamangalam",
+    "tags": {
+      "type": "waterfall"
+    },
+    "city": "Adimali",
+    "state": "Kerala",
+    "locality": "Neriamangalam"
+  }
+]

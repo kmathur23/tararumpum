@@ -1,0 +1,129 @@
+[
+  {
+    "id": "krw_rest_01",
+    "name": "Amrut Restaurant",
+    "lat": 14.8125,
+    "lon": 74.1293,
+    "category": "restaurant",
+    "area": "Karwar",
+    "tags": {
+      "cuisine": "coastal",
+      "recommended_dishes": "Fish thali, Prawns",
+      "menu_highlights": "Seafood, Meals, Curry"
+    },
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  },
+  {
+    "id": "krw_hotel_01",
+    "name": "Sterling Karwar",
+    "lat": 14.8206,
+    "lon": 74.1247,
+    "category": "hotel",
+    "area": "Karwar",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "6100",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  },
+  {
+    "id": "krw_tour_01",
+    "name": "Rabindranath Tagore Beach",
+    "lat": 14.8116,
+    "lon": 74.1208,
+    "category": "tourist",
+    "area": "Karwar",
+    "tags": {
+      "type": "beach",
+      "opening_hours": "06:00-20:00"
+    },
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  },
+  {
+    "id": "krw_tour_02",
+    "name": "Kali River Adventure Point",
+    "lat": 15.2674,
+    "lon": 74.617,
+    "category": "tourist",
+    "area": "Dandeli",
+    "tags": {
+      "type": "adventure",
+      "opening_hours": "08:00-18:00"
+    },
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Dandeli"
+  },
+  {
+    "id": "krw_tour_03",
+    "name": "Syntheri Rocks",
+    "lat": 15.3651,
+    "lon": 74.5708,
+    "category": "tourist",
+    "area": "Dandeli",
+    "tags": {
+      "type": "wildlife",
+      "opening_hours": "08:00-17:00"
+    },
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Dandeli"
+  },
+  {
+    "id": "krw_tour_04",
+    "name": "Karwar Fish Market",
+    "lat": 14.8137,
+    "lon": 74.1243,
+    "category": "tourist",
+    "area": "Karwar",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "08:00-20:00"
+    },
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  },
+  {
+    "id": "krw_hosp_01",
+    "name": "District Hospital Karwar",
+    "lat": 14.8108,
+    "lon": 74.125,
+    "category": "hospital",
+    "area": "Karwar",
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  },
+  {
+    "id": "krw_fuel_01",
+    "name": "HP Petrol Pump Karwar",
+    "lat": 14.8238,
+    "lon": 74.1345,
+    "category": "fuel",
+    "area": "Karwar",
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  },
+  {
+    "id": "krw_repair_01",
+    "name": "Bosch Service Karwar",
+    "lat": 14.8261,
+    "lon": 74.1411,
+    "category": "repair",
+    "area": "Karwar",
+    "city": "Karwar",
+    "state": "Karnataka",
+    "locality": "Karwar"
+  }
+]

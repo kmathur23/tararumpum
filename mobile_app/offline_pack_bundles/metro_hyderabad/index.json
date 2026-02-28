@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "hyderabad_locality",
+      "asset": "locality_packs/hyderabad_locality.json",
+      "center_lat": 17.385,
+      "center_lon": 78.4867,
+      "radius_km": 20.0,
+      "cities": [
+        "Hyderabad"
+      ],
+      "states": [
+        "Telangana"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 86,
+      "record_count": 10
+    }
+  ]
+}

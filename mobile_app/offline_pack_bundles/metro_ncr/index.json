@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "delhi_locality",
+      "asset": "locality_packs/delhi_locality.json",
+      "center_lat": 28.6139,
+      "center_lon": 77.209,
+      "radius_km": 24.0,
+      "cities": [
+        "Delhi",
+        "New Delhi"
+      ],
+      "states": [
+        "Delhi"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 90,
+      "record_count": 10
+    },
+    {
+      "key": "gurugram_locality",
+      "asset": "locality_packs/gurugram_locality.json",
+      "center_lat": 28.4595,
+      "center_lon": 77.0266,
+      "radius_km": 18.0,
+      "cities": [
+        "Gurugram",
+        "Gurgaon"
+      ],
+      "states": [
+        "Haryana"
+      ],
+      "tags": [
+        "metro",
+        "food",
+        "ncr"
+      ],
+      "priority": 88,
+      "record_count": 5
+    },
+    {
+      "key": "noida_locality",
+      "asset": "locality_packs/noida_locality.json",
+      "center_lat": 28.5355,
+      "center_lon": 77.391,
+      "radius_km": 18.0,
+      "cities": [
+        "Noida"
+      ],
+      "states": [
+        "Uttar Pradesh"
+      ],
+      "tags": [
+        "metro",
+        "food",
+        "ncr"
+      ],
+      "priority": 86,
+      "record_count": 5
+    },
+    {
+      "key": "delhi_jaipur_corridor",
+      "asset": "locality_packs/delhi_jaipur_corridor.json",
+      "center_lat": 27.73,
+      "center_lon": 76.9,
+      "radius_km": 65.0,
+      "cities": [
+        "Delhi",
+        "Jaipur",
+        "Neemrana"
+      ],
+      "states": [
+        "Delhi",
+        "Rajasthan",
+        "Haryana"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 82,
+      "record_count": 4
+    }
+  ]
+}

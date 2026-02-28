@@ -5,6 +5,11 @@ import android.net.Uri
 import android.util.Log
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.tararumpum.mobile.data.EndpointSettings
+import com.tararumpum.mobile.data.karnataka.KarnatakaAliasRegistry
+import com.tararumpum.mobile.data.karnataka.KarnatakaBoundary
+import com.tararumpum.mobile.data.karnataka.KarnatakaPackRepository
+import com.tararumpum.mobile.data.karnataka.PoiEntity
+import com.tararumpum.mobile.data.karnataka.SearchFilters
 import com.tararumpum.mobile.model.DayPlan
 import com.tararumpum.mobile.model.GeoPoint
 import com.tararumpum.mobile.model.ItineraryPlan
@@ -17,6 +22,7 @@ import com.tararumpum.mobile.model.TripRequest
 import com.tararumpum.mobile.model.TripSummary
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import java.util.LinkedHashMap
 import java.util.Locale
@@ -35,6 +41,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -73,6 +81,12 @@ class NativePlannerEngine(
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val ragStore: FileRagStore by lazy { FileRagStore.fromSeededAsset(context = context) }
     private val offlinePoiIndex: OfflinePoiIndex by lazy { OfflinePoiIndex.fromSeededAsset(context = context) }
+    private val karnatakaPackRepository: KarnatakaPackRepository by lazy { KarnatakaPackRepository(context) }
+    private val karnatakaAliasRegistry: KarnatakaAliasRegistry by lazy { KarnatakaAliasRegistry.fromAsset(context) }
+    private val karnatakaBoundary: KarnatakaBoundary by lazy { KarnatakaBoundary.fromAsset(context) }
+    private val karnatakaPackInitMutex = Mutex()
+
+    fun refreshOfflineBundles(): Int = offlinePoiIndex.refreshDownloadedBundles(context)
     private val onDeviceLock = Any()
     private val cacheLock = Any()
     private val adaptiveTuner = AdaptivePlannerTuner()
@@ -110,6 +124,7 @@ class NativePlannerEngine(
     @Volatile private var ollamaReachabilityCache: Pair<String, Pair<Boolean, Long>>? = null
     @Volatile private var lastLlmMetrics: LlmExecutionMetrics? = null
     @Volatile private var usedOnlineFallbackInRequest: Boolean = false
+    @Volatile private var karnatakaPackReady: Boolean = false
     private val geocodeCacheHits = AtomicInteger(0)
     private val routeCacheHits = AtomicInteger(0)
     private val overpassCacheHits = AtomicInteger(0)
@@ -867,6 +882,32 @@ class NativePlannerEngine(
         cityHint: String,
     ): List<PoiPoint> {
         val categories = selectorToOfflineCategories(selector)
+        val karnatakaCandidates = if (shouldUseKarnatakaPack(querySpec = querySpec, lat = lat, lon = lon, cityHint = cityHint)) {
+            queryKarnatakaCityPois(
+                lat = lat,
+                lon = lon,
+                selector = selector,
+                radiusM = radiusM,
+                limit = maxOf(limit, 8),
+                querySpec = querySpec,
+                cityHint = cityHint,
+            )
+        } else {
+            emptyList()
+        }
+        val karnatakaRanked = rankCityPois(
+            candidates = karnatakaCandidates,
+            querySpec = querySpec,
+            cityHint = cityHint,
+            centerLat = lat,
+            centerLon = lon,
+            radiusM = radiusM,
+            requestedCategories = categories,
+        )
+        val karnatakaConfidence = poiRetrievalConfidence(karnatakaRanked, expectedCount = limit)
+        if (karnatakaRanked.size >= minOf(limit, 4) && karnatakaConfidence >= 0.56) {
+            return selectDiversePois(karnatakaRanked, limit)
+        }
         val offlineRaw = offlinePoiIndex.queryNear(
             lat = lat,
             lon = lon,
@@ -875,12 +916,12 @@ class NativePlannerEngine(
             limit = limit,
         ).map { markPoiSource(it, "curated-offline") }
         val cityFilteredOffline = filterPoiCandidatesForCity(
-            candidates = offlineRaw,
+            candidates = if (karnatakaCandidates.isEmpty()) offlineRaw else mergePoiLists(karnatakaCandidates, offlineRaw, limit * 3),
             cityHint = cityHint,
             stateHints = querySpec.stateHints,
         )
         val offlineRanked = rankCityPois(
-            candidates = if (cityFilteredOffline.isNotEmpty()) cityFilteredOffline else offlineRaw,
+            candidates = if (cityFilteredOffline.isNotEmpty()) cityFilteredOffline else mergePoiLists(karnatakaCandidates, offlineRaw, limit * 3),
             querySpec = querySpec,
             cityHint = cityHint,
             centerLat = lat,
@@ -897,7 +938,7 @@ class NativePlannerEngine(
         val online = queryOverpass(lat, lon, selector, radiusM, limit, overpassEndpoints)
             .map { markPoiSource(it, "overpass-live") }
         return rerankCityPois(
-            candidates = mergePoiLists(offlineRaw, online, limit * 2),
+            candidates = mergePoiLists(mergePoiLists(karnatakaCandidates, offlineRaw, limit * 3), online, limit * 3),
             querySpec = querySpec,
             cityHint = cityHint,
             centerLat = lat,
@@ -922,6 +963,29 @@ class NativePlannerEngine(
         }
         val effectiveRadiusM = radiusM.coerceIn(5000, 15000)
         val categories = selectorToOfflineCategories(selector)
+        val karnatakaCandidates = if (polyline.any { (lat, lon) -> shouldUseKarnatakaPack(querySpec = querySpec, lat = lat, lon = lon, cityHint = "") }) {
+            queryKarnatakaPoisAlongRoute(
+                polyline = polyline,
+                selector = selector,
+                routeRadiusM = effectiveRadiusM,
+                routeSamples = routeSamples,
+                limit = maxOf(limit, 8),
+                querySpec = querySpec,
+            )
+        } else {
+            emptyList()
+        }
+        val karnatakaRanked = rankRoutePois(
+            candidates = karnatakaCandidates,
+            querySpec = querySpec,
+            polyline = polyline,
+            routeRadiusM = effectiveRadiusM,
+            requestedCategories = categories,
+        )
+        val karnatakaConfidence = poiRetrievalConfidence(karnatakaRanked, expectedCount = limit)
+        if (karnatakaRanked.size >= minOf(limit, 5) && karnatakaConfidence >= 0.54) {
+            return@coroutineScope selectDiversePois(karnatakaRanked, limit)
+        }
         val offline = offlinePoiIndex.queryAlongRoute(
             polyline = polyline,
             categories = categories,
@@ -930,7 +994,7 @@ class NativePlannerEngine(
             limit = limit,
         ).map { markPoiSource(it, "curated-offline") }
         val offlineRanked = rankRoutePois(
-            candidates = offline,
+            candidates = mergePoiLists(karnatakaCandidates, offline, limit * 3),
             querySpec = querySpec,
             polyline = polyline,
             routeRadiusM = effectiveRadiusM,
@@ -957,7 +1021,7 @@ class NativePlannerEngine(
                 }
                 if (all.size >= limit) {
                     return@coroutineScope rerankRoutePois(
-                        candidates = mergePoiLists(offline, all, limit * 2),
+                        candidates = mergePoiLists(mergePoiLists(karnatakaCandidates, offline, limit * 3), all, limit * 3),
                         querySpec = querySpec,
                         polyline = polyline,
                         routeRadiusM = effectiveRadiusM,
@@ -968,13 +1032,195 @@ class NativePlannerEngine(
             }
         }
         rerankRoutePois(
-            candidates = mergePoiLists(offline, all, limit * 2),
+            candidates = mergePoiLists(mergePoiLists(karnatakaCandidates, offline, limit * 3), all, limit * 3),
             querySpec = querySpec,
             polyline = polyline,
             routeRadiusM = effectiveRadiusM,
             requestedCategories = categories,
             limit = limit,
         )
+    }
+
+    private suspend fun queryKarnatakaCityPois(
+        lat: Double,
+        lon: Double,
+        selector: String,
+        radiusM: Int,
+        limit: Int,
+        querySpec: QuerySpec,
+        cityHint: String,
+    ): List<PoiPoint> {
+        if (!ensureKarnatakaPackReady()) return emptyList()
+        val search = karnatakaPackRepository.search(
+            SearchFilters(
+                query = buildKarnatakaSearchQuery(selector, querySpec, cityHint),
+                lat = lat,
+                lon = lon,
+                radiusKm = (radiusM / 1000.0).coerceIn(3.0, 18.0),
+                type = selectorToKarnatakaType(selector),
+                district = karnatakaAliasRegistry.districtFor(cityHint),
+                limit = maxOf(limit * 2, 12),
+            ),
+        )
+        return search.results.map { it.poi.toPlannerPoiPoint() }
+    }
+
+    private suspend fun queryKarnatakaPoisAlongRoute(
+        polyline: List<Pair<Double, Double>>,
+        selector: String,
+        routeRadiusM: Int,
+        routeSamples: Int,
+        limit: Int,
+        querySpec: QuerySpec,
+    ): List<PoiPoint> = coroutineScope {
+        if (!ensureKarnatakaPackReady()) return@coroutineScope emptyList()
+        val type = selectorToKarnatakaType(selector)
+        val query = buildKarnatakaSearchQuery(selector, querySpec)
+        val samples = samplePolyline(polyline, routeSamples)
+        val perSampleLimit = maxOf(4, (limit / samples.size.coerceAtLeast(1)) + 3)
+        val byId = linkedMapOf<String, PoiPoint>()
+        samples.map { (lat, lon) ->
+            async(Dispatchers.IO) {
+                karnatakaPackRepository.search(
+                    SearchFilters(
+                        query = query,
+                        lat = lat,
+                        lon = lon,
+                        radiusKm = (routeRadiusM / 1000.0).coerceIn(5.0, 15.0),
+                        type = type,
+                        limit = perSampleLimit,
+                    ),
+                ).results
+            }
+        }.awaitAll().flatten().forEach { result ->
+            val poi = result.poi.toPlannerPoiPoint()
+            val routeDistanceKm = nearestPolylineDistanceKm(polyline, poi.lat, poi.lon)
+            if (routeDistanceKm <= (routeRadiusM / 1000.0) * 1.15) {
+                byId.putIfAbsent(
+                    poi.id,
+                    poi.copy(
+                        tags = poi.tags + mapOf(
+                            "distance_from_route_km" to "%.2f".format(Locale.US, routeDistanceKm),
+                        ),
+                    ),
+                )
+            }
+        }
+        byId.values.take(limit * 2)
+    }
+
+    private suspend fun ensureKarnatakaPackReady(): Boolean {
+        if (karnatakaPackReady) return true
+        return karnatakaPackInitMutex.withLock {
+            if (karnatakaPackReady) {
+                return@withLock true
+            }
+            val existing = runCatching { karnatakaPackRepository.metadata() }.getOrNull()
+            if (existing != null && existing.poiCount > 0) {
+                karnatakaPackReady = true
+                return@withLock true
+            }
+            val installed = runCatching { karnatakaPackRepository.installBundledBaseline() }.getOrNull()
+            karnatakaPackReady = installed != null
+            karnatakaPackReady
+        }
+    }
+
+    private fun shouldUseKarnatakaPack(
+        querySpec: QuerySpec,
+        lat: Double,
+        lon: Double,
+        cityHint: String,
+    ): Boolean {
+        if (querySpec.stateHints.any { normalizeCityKey(it) == "karnataka" }) {
+            return true
+        }
+        if (cityHint.isNotBlank() && karnatakaAliasRegistry.districtFor(cityHint) != null) {
+            return true
+        }
+        return runCatching { karnatakaBoundary.contains(lat, lon) }.getOrDefault(false)
+    }
+
+    private fun buildKarnatakaSearchQuery(
+        selector: String,
+        querySpec: QuerySpec,
+        cityHint: String = "",
+    ): String {
+        val categories = selectorToOfflineCategories(selector).map {
+            when (it) {
+                "tourist" -> "attraction"
+                "fuel" -> "fuel station"
+                "repair" -> "repair shop"
+                else -> it
+            }
+        }
+        return buildList {
+            if (cityHint.isNotBlank()) add(cityHint.substringBefore(","))
+            addAll(categories)
+            addAll(querySpec.categoryHints.take(3))
+            addAll(querySpec.interests.take(3))
+        }.map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" ")
+    }
+
+    private fun selectorToKarnatakaType(selector: String): String? = when {
+        selectorToOfflineCategories(selector).contains("restaurant") -> "RESTAURANT"
+        selectorToOfflineCategories(selector).contains("hotel") -> "HOTEL"
+        selectorToOfflineCategories(selector).contains("tourist") -> "ATTRACTION"
+        selectorToOfflineCategories(selector).isNotEmpty() -> "AMENITY"
+        else -> null
+    }
+
+    private fun PoiEntity.toPlannerPoiPoint(): PoiPoint {
+        val tags = parseCompactTags(tagsCompact).toMutableMap()
+        tags["city"] = city
+        district?.takeIf { it.isNotBlank() }?.let { tags["district"] = it }
+        locality?.takeIf { it.isNotBlank() }?.let { tags["locality"] = it }
+        openingHours?.takeIf { it.isNotBlank() }?.let { tags["opening_hours"] = it }
+        phone?.takeIf { it.isNotBlank() }?.let { tags["phone"] = it }
+        website?.takeIf { it.isNotBlank() }?.let { tags["website"] = it }
+        cuisine?.takeIf { it.isNotBlank() }?.let { tags["cuisine"] = it }
+        priceBand?.takeIf { it.isNotBlank() }?.let { tags["price_band"] = it }
+        rating?.let { tags["rating"] = "%.1f".format(Locale.US, it) }
+        tags["data_source"] = "curated-offline"
+        tags["last_updated"] = Instant.ofEpochMilli(lastUpdated)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate()
+            .toString()
+        return PoiPoint(
+            id = stableId,
+            name = name,
+            lat = lat,
+            lon = lon,
+            category = plannerCategoryLabel(),
+            area = locality?.ifBlank { city } ?: city,
+            tags = tags,
+        )
+    }
+
+    private fun PoiEntity.plannerCategoryLabel(): String = when (type) {
+        "RESTAURANT" -> "restaurant"
+        "HOTEL" -> "hotel"
+        "ATTRACTION" -> "tourist"
+        else -> when {
+            subtype.equals("hospital", ignoreCase = true) -> "hospital"
+            subtype.orEmpty().contains("repair", ignoreCase = true) -> "repair"
+            subtype.orEmpty().contains("fuel", ignoreCase = true) -> "fuel"
+            else -> "amenity"
+        }
+    }
+
+    private fun parseCompactTags(tagsCompact: String?): Map<String, String> {
+        if (tagsCompact.isNullOrBlank()) return emptyMap()
+        return tagsCompact.split("|")
+            .mapNotNull { entry ->
+                val idx = entry.indexOf('=')
+                if (idx <= 0 || idx >= entry.lastIndex) return@mapNotNull null
+                entry.substring(0, idx) to entry.substring(idx + 1)
+            }
+            .toMap()
     }
 
     private suspend fun queryOverpass(
@@ -2500,13 +2746,24 @@ class NativePlannerEngine(
             return if (alt.isEmpty()) {
                 ""
             } else {
-                "Option 2: ${alt.getOrElse(0) { "-" }}; Option 3: ${alt.getOrElse(1) { alt.getOrElse(0) { "-" } }}"
+                alt.take(2).joinToString(" | ")
             }
         }
 
         fun primaryWithOptions(primary: String, options: List<String>): String {
             val extras = optionText(options)
-            return if (extras.isBlank()) primary else "$primary ($extras)"
+            return if (extras.isBlank()) primary else "$primary • Alt: $extras"
+        }
+
+        fun mealLine(
+            timeLabel: String,
+            action: String,
+            options: List<String>,
+            fallback: String,
+        ): String = if (options.isNotEmpty()) {
+            "$timeLabel $action ${primaryWithOptions(options.first(), options)}"
+        } else {
+            "$timeLabel $fallback"
         }
 
         val activityPool = rows.flatMap { row ->
@@ -2585,36 +2842,119 @@ class NativePlannerEngine(
 
             if (isTransitDay) {
                 val driveHours = firstLegDurationHr.coerceIn(1.5, 11.0)
-                val breakfastHour = (startHour + (driveHours * 0.35).coerceAtLeast(1.2)).coerceAtMost(11.0)
                 val arrivalHour = startHour + driveHours
+                val transitProgress = { targetHour: Double ->
+                    ((targetHour - startHour) / driveHours).coerceIn(0.08, 0.92)
+                }
+                val breakfastHour = when {
+                    startHour >= 8.0 && arrivalHour <= 10.25 -> arrivalHour.coerceAtLeast(8.0)
+                    arrivalHour > 8.0 -> (startHour + (driveHours * 0.35).coerceAtLeast(1.1)).coerceIn(8.0, 10.0)
+                    else -> null
+                }
+                val breakfastAtDestination = breakfastHour != null && breakfastHour >= arrivalHour - 0.25
+                val transitBreakfastOptions = mealOptionNamesForDay(
+                    restaurants = restaurants,
+                    city = if (breakfastAtDestination) day.baseCity else sourceCity,
+                    progress = breakfastHour?.let(transitProgress) ?: 0.22,
+                    meal = "breakfast",
+                    preferCityMatch = breakfastAtDestination,
+                    routeWindow = breakfastHour?.let { (transitProgress(it) - 0.15).coerceAtLeast(0.08)..(transitProgress(it) + 0.15).coerceAtMost(0.92) },
+                    excludedCities = if (breakfastAtDestination) setOf(sourceCity) else setOf(sourceCity, day.baseCity),
+                    enrouteOnly = !breakfastAtDestination,
+                )
                 val checkInHour = (arrivalHour + 0.5).coerceAtLeast(13.0)
-                val lunchHour = if (checkInHour <= 14.0) 14.0 else (checkInHour + 0.4).coerceAtMost(15.5)
+                val lunchHour = when {
+                    arrivalHour < 12.0 -> 12.45
+                    arrivalHour <= 14.0 -> (arrivalHour + 0.45).coerceAtMost(14.35)
+                    else -> arrivalHour + 0.35
+                }
+                val snackHour = if (arrivalHour <= 15.8) 16.45 else null
+                val snackOptions = snackHour?.let {
+                    mealOptionNamesForDay(
+                        restaurants = restaurants,
+                        city = day.baseCity,
+                        progress = (progress + 0.08).coerceAtMost(0.92),
+                        meal = "snack",
+                    )
+                }.orEmpty()
 
                 morningLines += "${hourLabel(startHour)} Journey start: $sourceCity -> ${day.baseCity}"
-                morningLines += "${hourLabel(breakfastHour)} Breakfast stop: ${primaryWithOptions(breakfastOptions.first(), breakfastOptions)}"
-                morningLines += "${hourLabel((breakfastHour + 1.5).coerceAtMost(12.0))} Quick stop: $morningPlace$morningHint"
+                breakfastHour?.let {
+                    morningLines += mealLine(
+                        timeLabel = hourLabel(it),
+                        action = if (breakfastAtDestination) "Breakfast at " else "Breakfast stop: ",
+                        options = transitBreakfastOptions,
+                        fallback = if (breakfastAtDestination) "Breakfast window near ${day.baseCity}" else "Breakfast window on the route",
+                    )
+                }
+                morningLines += "${hourLabel((arrivalHour - 0.2).coerceAtLeast(startHour + 1.4).coerceAtMost(11.8))} Quick stop: $morningPlace$morningHint"
 
-                afternoonLines += "${hourLabel(arrivalHour)} Reach ${day.baseCity} • check-in window starts $checkIn"
-                afternoonLines += "${hourLabel(lunchHour)} Lunch at ${primaryWithOptions(lunchOptions.first(), lunchOptions)}"
+                afternoonLines += "${hourLabel(arrivalHour)} Reach ${day.baseCity}"
+                afternoonLines += "${hourLabel(checkInHour)} Hotel check-in • ${primaryHotel?.name ?: "Stay shortlist"}"
+                afternoonLines += mealLine(
+                    timeLabel = hourLabel(lunchHour),
+                    action = "Lunch at ",
+                    options = lunchOptions,
+                    fallback = "Lunch window near ${day.baseCity}",
+                )
                 afternoonLines += if (driveHours > 4.5) {
-                    "${hourLabel((lunchHour + 1.2).coerceAtMost(17.0))} Rest at hotel or light visit: $afternoonPlace$afternoonHint"
+                    "${hourLabel((lunchHour + 1.1).coerceAtMost(16.9))} Light visit: $afternoonPlace$afternoonHint"
                 } else {
-                    "${hourLabel((lunchHour + 1.1).coerceAtMost(17.0))} Explore: $afternoonPlace$afternoonHint"
+                    "${hourLabel((lunchHour + 1.0).coerceAtMost(16.9))} Explore: $afternoonPlace$afternoonHint"
+                }
+                if (snackHour != null) {
+                    afternoonLines += mealLine(
+                        timeLabel = hourLabel(snackHour),
+                        action = "Snack stop: ",
+                        options = snackOptions,
+                        fallback = "Snack break near ${day.baseCity}",
+                    )
                 }
 
                 eveningLines += "18:30 Explore: $eveningPlace$eveningHint"
-                eveningLines += "20:00 Dinner at ${primaryWithOptions(dinnerOptions.first(), dinnerOptions)}"
+                eveningLines += mealLine(
+                    timeLabel = "20:00",
+                    action = "Dinner at ",
+                    options = dinnerOptions,
+                    fallback = "Dinner window near ${day.baseCity}",
+                )
                 eveningLines += "21:30 Stay options: $hotelSummary • Check-out $checkOut"
             } else {
-                morningLines += "08:30 Breakfast at ${primaryWithOptions(breakfastOptions.first(), breakfastOptions)}"
+                val snackOptions = mealOptionNamesForDay(
+                    restaurants = restaurants,
+                    city = day.baseCity,
+                    progress = (progress + 0.05).coerceAtMost(0.92),
+                    meal = "snack",
+                )
+                morningLines += mealLine(
+                    timeLabel = "08:30",
+                    action = "Breakfast at ",
+                    options = breakfastOptions,
+                    fallback = "Breakfast window near ${day.baseCity}",
+                )
                 morningLines += "10:00 Excursion: $morningPlace$morningHint"
 
-                afternoonLines += "13:00 Lunch at ${primaryWithOptions(lunchOptions.first(), lunchOptions)}"
+                afternoonLines += mealLine(
+                    timeLabel = "13:00",
+                    action = "Lunch at ",
+                    options = lunchOptions,
+                    fallback = "Lunch window near ${day.baseCity}",
+                )
                 afternoonLines += "15:00 Continue: $afternoonPlace$afternoonHint"
-                afternoonLines += "16:30 Optional: Rest at hotel or continue local exploration"
+                afternoonLines += mealLine(
+                    timeLabel = "16:30",
+                    action = "Snack stop: ",
+                    options = snackOptions,
+                    fallback = "Snack break near ${day.baseCity}",
+                )
 
                 eveningLines += "18:30 Explore: $eveningPlace$eveningHint"
-                eveningLines += "20:00 Dinner at ${primaryWithOptions(dinnerOptions.first(), dinnerOptions)}"
+                eveningLines += mealLine(
+                    timeLabel = "20:00",
+                    action = "Dinner at ",
+                    options = dinnerOptions,
+                    fallback = "Dinner window near ${day.baseCity}",
+                )
                 eveningLines += "21:30 Stay options: $hotelSummary • Check-in $checkIn • Check-out $checkOut"
             }
 
@@ -2636,58 +2976,102 @@ class NativePlannerEngine(
         progress: Double,
         meal: String,
         preferCityMatch: Boolean = true,
+        routeWindow: ClosedFloatingPointRange<Double>? = null,
+        excludedCities: Set<String> = emptySet(),
+        enrouteOnly: Boolean = false,
     ): List<String> {
         val cityKey = normalizeCityKey(city)
-        val cityMatches = restaurants.filter { poi ->
+        val excludedKeys = excludedCities.map(::normalizeCityKey).filter { it.isNotBlank() }.toSet()
+
+        fun hasRealName(poi: PoiPoint): Boolean {
+            val name = poi.name.trim()
+            if (name.isBlank() || name.equals("Nearby option", ignoreCase = true)) return false
+            val lowered = name.lowercase(Locale.US)
+            return !lowered.startsWith("local ") &&
+                !lowered.contains("traveler") &&
+                !lowered.contains("kitchen")
+        }
+
+        fun cityMatch(poi: PoiPoint, target: String): Boolean {
+            if (target.isBlank()) return false
             val poiCity = normalizeCityKey(poi.tags["city"].orEmpty())
-            val areaMatch = normalizeCityKey(poi.area).contains(cityKey)
-            val nameMatch = normalizeCityKey(poi.name).contains(cityKey)
-            (cityKey.isNotBlank() && (poiCity == cityKey || areaMatch || nameMatch))
+            val areaMatch = normalizeCityKey(poi.area).contains(target)
+            val nameMatch = normalizeCityKey(poi.name).contains(target)
+            return poiCity == target || areaMatch || nameMatch
         }
-        val pool = (if (preferCityMatch && cityMatches.isNotEmpty()) cityMatches else restaurants)
-            .filter { it.name.isNotBlank() && !it.name.equals("Nearby option", ignoreCase = true) }
+
+        fun excluded(poi: PoiPoint): Boolean =
+            excludedKeys.any { blocked -> cityMatch(poi, blocked) }
+
+        fun mealSuitabilityScore(poi: PoiPoint): Double {
+            val text = buildString {
+                append(poi.name.lowercase(Locale.US))
+                append(' ')
+                append(poi.tags["cuisine"].orEmpty().lowercase(Locale.US))
+                append(' ')
+                append(poi.tags["menu_highlights"].orEmpty().lowercase(Locale.US))
+                append(' ')
+                append(poi.tags["recommended_dishes"].orEmpty().lowercase(Locale.US))
+            }
+            return when (meal.lowercase(Locale.US)) {
+                "breakfast" -> if (listOf("breakfast", "idli", "dosa", "tiffin", "coffee", "bakery", "cafe").any { it in text }) 1.0 else 0.28
+                "lunch" -> if (listOf("lunch", "meal", "thali", "biryani", "family", "meals").any { it in text }) 1.0 else 0.42
+                "snack" -> if (listOf("snack", "tea", "coffee", "bakery", "chaat", "vada", "dessert").any { it in text }) 1.0 else 0.38
+                else -> if (listOf("dinner", "grill", "multicuisine", "fine dine", "bistro", "bar").any { it in text }) 1.0 else 0.5
+            }
+        }
+
+        fun metadataScore(poi: PoiPoint): Double {
+            var score = 0.0
+            if (poi.tags["cuisine"].isNullOrBlank().not()) score += 0.25
+            if (poi.tags["recommended_dishes"].isNullOrBlank().not()) score += 0.25
+            if (poi.tags["menu_highlights"].isNullOrBlank().not()) score += 0.2
+            if (poi.tags["phone"].isNullOrBlank().not() || poi.tags["contact:phone"].isNullOrBlank().not()) score += 0.2
+            if (poi.tags["website"].isNullOrBlank().not() || poi.tags["contact:website"].isNullOrBlank().not()) score += 0.1
+            return score
+        }
+
+        fun sourceQualityScore(poi: PoiPoint): Double =
+            when (poi.tags["source_quality"].orEmpty().lowercase(Locale.US)) {
+                "overpass-live" -> 1.0
+                "curated-offline" -> 0.9
+                "user-saved" -> 0.86
+                "seeded" -> 0.62
+                else -> if (poi.tags["offline_source"] == "true") 0.82 else 0.55
+            }
+
+        fun routeScore(poi: PoiPoint): Double {
+            val routeProgress = poi.tags["route_progress"]?.toDoubleOrNull() ?: return if (enrouteOnly) -0.4 else 0.1
+            if (routeWindow != null && routeProgress !in routeWindow) {
+                return -0.5
+            }
+            if (enrouteOnly && routeProgress !in 0.10..0.90) {
+                return -0.4
+            }
+            return 1.0 - kotlin.math.abs(routeProgress - progress).coerceAtMost(1.0)
+        }
+
+        val candidatePool = restaurants
+            .filter(::hasRealName)
+            .filterNot(::excluded)
+            .filter { poi -> !enrouteOnly || poi.tags["route_progress"]?.toDoubleOrNull()?.let { it in 0.10..0.90 } ?: false }
             .distinctBy { "${it.name.lowercase(Locale.US)}|${it.area.lowercase(Locale.US)}" }
-        if (pool.isEmpty()) {
-            val mealLabel = meal.replaceFirstChar { it.uppercaseChar() }
-            return listOf(
-                "Local $mealLabel place in $city",
-                "$city $mealLabel kitchen",
-                "$city travelers $mealLabel stop",
-            )
+        if (candidatePool.isEmpty()) return emptyList()
+
+        val cityMatches = candidatePool.filter { cityMatch(it, cityKey) }
+        val pool = if (!enrouteOnly && preferCityMatch && cityMatches.isNotEmpty()) cityMatches else candidatePool
+        val ranked = pool.sortedByDescending { poi ->
+            (mealSuitabilityScore(poi) * 0.38) +
+                (metadataScore(poi) * 0.14) +
+                (sourceQualityScore(poi) * 0.12) +
+                (if (!enrouteOnly && cityMatch(poi, cityKey)) 0.24 else 0.0) +
+                (routeScore(poi) * 0.12)
         }
-        val targetEta = when (meal.lowercase(Locale.US)) {
-            "breakfast" -> 120
-            "lunch" -> 300
-            else -> 540
-        }
-        val ranked = pool.sortedBy { poi ->
-            val p = poi.tags["route_progress"]?.toDoubleOrNull()
-            val progressScore = if (p != null) abs(p - progress) else 0.35
-            val eta = poi.tags["eta_min"]?.toIntOrNull() ?: targetEta
-            val etaScore = abs(eta - targetEta) / 1000.0
-            progressScore + etaScore
-        }
-        val mealLabel = meal.replaceFirstChar { it.uppercaseChar() }
-        val out = ranked
-            .map { it.name.trim() }
+        return ranked
+            .map { poi -> poi.name.trim() }
             .filter { it.isNotBlank() }
             .distinct()
             .take(3)
-            .toMutableList()
-        val fallbackPool = listOf(
-            "Local $mealLabel place in $city",
-            "$city $mealLabel kitchen",
-            "$city traveler $mealLabel stop",
-        )
-        fallbackPool.forEach { candidate ->
-            if (out.size < 3 && out.none { it.equals(candidate, ignoreCase = true) }) {
-                out += candidate
-            }
-        }
-        while (out.size < 3) {
-            out += "Local $mealLabel option ${out.size + 1}"
-        }
-        return out.take(3)
     }
 
     private fun timeSensitivityHint(place: String, slot: String): String {

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "kbd_pack_rest_01",
+    "name": "The Serai Kabini",
+    "lat": 11.9435,
+    "lon": 76.4322,
+    "category": "hotel",
+    "area": "Kabini",
+    "tags": {
+      "star_rating": "5",
+      "nightly_fare_inr": "18000",
+      "phone": "+918618111900",
+      "checkin": "14:00",
+      "checkout": "11:00"
+    },
+    "city": "Kabini",
+    "state": "Karnataka",
+    "locality": "Kabini",
+    "aliases": [
+      "Bandipur"
+    ]
+  },
+  {
+    "id": "kbd_pack_rest_02",
+    "name": "Bandipur Safari Lodge",
+    "lat": 11.6581,
+    "lon": 76.6297,
+    "category": "hotel",
+    "area": "Bandipur",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "9000",
+      "phone": "+918618111901",
+      "checkin": "13:00",
+      "checkout": "11:00"
+    },
+    "city": "Kabini",
+    "state": "Karnataka",
+    "locality": "Bandipur",
+    "aliases": [
+      "Bandipur"
+    ]
+  },
+  {
+    "id": "kbd_pack_rest_03",
+    "name": "Kabini River Cafe",
+    "lat": 11.9483,
+    "lon": 76.4308,
+    "category": "restaurant",
+    "area": "Kabini",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Buffet lunch, Grill",
+      "menu_highlights": "Meals, Grill, Dessert"
+    },
+    "city": "Kabini",
+    "state": "Karnataka",
+    "locality": "Kabini",
+    "aliases": [
+      "Bandipur"
+    ]
+  },
+  {
+    "id": "kbd_pack_rest_04",
+    "name": "Bandipur National Park Gate",
+    "lat": 11.6585,
+    "lon": 76.629,
+    "category": "tourist",
+    "area": "Bandipur",
+    "tags": {
+      "type": "wildlife"
+    },
+    "city": "Kabini",
+    "state": "Karnataka",
+    "locality": "Bandipur",
+    "aliases": [
+      "Bandipur"
+    ]
+  }
+]

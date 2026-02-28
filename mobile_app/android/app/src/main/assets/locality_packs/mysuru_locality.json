@@ -74,5 +74,122 @@
     "aliases": [
       "Mysore"
     ]
+  },
+  {
+    "id": "mys_pack_hotel_05",
+    "name": "Lalitha Mahal Palace Hotel",
+    "lat": 12.2781,
+    "lon": 76.6608,
+    "category": "hotel",
+    "area": "Mysuru",
+    "tags": {
+      "star_rating": "5",
+      "nightly_fare_inr": "8200",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Heritage stay"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_tour_05",
+    "name": "Jaganmohan Palace Art Gallery",
+    "lat": 12.3057,
+    "lon": 76.6525,
+    "category": "tourist",
+    "area": "Mysuru",
+    "tags": {
+      "type": "palace",
+      "opening_hours": "10:00-17:30"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_tour_06",
+    "name": "Regional Museum of Natural History",
+    "lat": 12.281,
+    "lon": 76.653,
+    "category": "tourist",
+    "area": "Mysuru",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:30"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_tour_07",
+    "name": "Devaraja Market",
+    "lat": 12.3083,
+    "lon": 76.6509,
+    "category": "tourist",
+    "area": "Mysuru",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "08:00-21:00"
+    },
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_hosp_05",
+    "name": "Apollo BGS Hospital Mysuru",
+    "lat": 12.2962,
+    "lon": 76.6649,
+    "category": "hospital",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_fuel_05",
+    "name": "Shell Mysuru Ring Road",
+    "lat": 12.317,
+    "lon": 76.6322,
+    "category": "fuel",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_pack_repair_05",
+    "name": "Maruti Service Mysuru",
+    "lat": 12.3152,
+    "lon": 76.6418,
+    "category": "repair",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "aliases": [
+      "Mysore"
+    ]
   }
 ]

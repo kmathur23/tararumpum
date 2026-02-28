@@ -1,0 +1,82 @@
+[
+  {
+    "id": "noi_pack_rest_01",
+    "name": "Theos",
+    "lat": 28.5703,
+    "lon": 77.3272,
+    "category": "restaurant",
+    "area": "Sector 41",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Pastries, Cheesecake, Coffee",
+      "menu_highlights": "Bakery, Dessert, Coffee"
+    },
+    "city": "Noida",
+    "state": "Uttar Pradesh",
+    "locality": "Sector 41"
+  },
+  {
+    "id": "noi_pack_rest_02",
+    "name": "Desi Vibes",
+    "lat": 28.5707,
+    "lon": 77.3264,
+    "category": "restaurant",
+    "area": "Sector 18",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Dal, Tandoori platter",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Noida",
+    "state": "Uttar Pradesh",
+    "locality": "Sector 18"
+  },
+  {
+    "id": "noi_pack_rest_03",
+    "name": "Made in India",
+    "lat": 28.5675,
+    "lon": 77.324,
+    "category": "restaurant",
+    "area": "Sector 18",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Curries, Kebabs",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Noida",
+    "state": "Uttar Pradesh",
+    "locality": "Sector 18"
+  },
+  {
+    "id": "noi_pack_rest_04",
+    "name": "Burma Burma Noida",
+    "lat": 28.5672,
+    "lon": 77.3252,
+    "category": "restaurant",
+    "area": "Sector 18",
+    "tags": {
+      "cuisine": "burmese",
+      "recommended_dishes": "Khao suey, Samosa soup",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    },
+    "city": "Noida",
+    "state": "Uttar Pradesh",
+    "locality": "Sector 18"
+  },
+  {
+    "id": "noi_pack_rest_05",
+    "name": "Lakshmi Coffee House",
+    "lat": 28.5931,
+    "lon": 77.3152,
+    "category": "restaurant",
+    "area": "Sector 29",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Noida",
+    "state": "Uttar Pradesh",
+    "locality": "Sector 29"
+  }
+]

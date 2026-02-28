@@ -1,0 +1,129 @@
+[
+  {
+    "id": "dvc_rest_01",
+    "name": "Sri Guru Kottureshwara Benne Dose",
+    "lat": 14.4667,
+    "lon": 75.9201,
+    "category": "restaurant",
+    "area": "Davangere",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Benne dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "dvc_hotel_01",
+    "name": "Southern Star Davangere",
+    "lat": 14.4683,
+    "lon": 75.9155,
+    "category": "hotel",
+    "area": "Davangere",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "4800",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "dvc_tour_01",
+    "name": "Chitradurga Fort",
+    "lat": 14.2267,
+    "lon": 76.3987,
+    "category": "tourist",
+    "area": "Chitradurga",
+    "tags": {
+      "type": "fort",
+      "opening_hours": "09:00-17:30"
+    },
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Chitradurga"
+  },
+  {
+    "id": "dvc_tour_02",
+    "name": "Archaeological Museum Chitradurga",
+    "lat": 14.2306,
+    "lon": 76.3979,
+    "category": "tourist",
+    "area": "Chitradurga",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Chitradurga"
+  },
+  {
+    "id": "dvc_tour_03",
+    "name": "Davangere Market",
+    "lat": 14.4662,
+    "lon": 75.9237,
+    "category": "tourist",
+    "area": "Davangere",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "dvc_tour_04",
+    "name": "Kunduvada Kere",
+    "lat": 14.4794,
+    "lon": 75.9286,
+    "category": "tourist",
+    "area": "Davangere",
+    "tags": {
+      "type": "picnic",
+      "opening_hours": "06:00-19:00"
+    },
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "dvc_hosp_01",
+    "name": "Bapuji Hospital",
+    "lat": 14.4648,
+    "lon": 75.9214,
+    "category": "hospital",
+    "area": "Davangere",
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "dvc_fuel_01",
+    "name": "IndianOil NH48 Davangere",
+    "lat": 14.4748,
+    "lon": 75.9081,
+    "category": "fuel",
+    "area": "Davangere",
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "dvc_repair_01",
+    "name": "Maruti Service Davangere",
+    "lat": 14.4742,
+    "lon": 75.9054,
+    "category": "repair",
+    "area": "Davangere",
+    "city": "Davangere",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  }
+]

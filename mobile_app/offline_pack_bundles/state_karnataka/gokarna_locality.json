@@ -1,0 +1,134 @@
+[
+  {
+    "id": "gok_pack_rest_01",
+    "name": "Prema Restaurant",
+    "lat": 14.5502,
+    "lon": 74.3175,
+    "category": "restaurant",
+    "area": "Gokarna Main Beach",
+    "tags": {
+      "cuisine": "coastal",
+      "recommended_dishes": "Fish curry, Meals",
+      "menu_highlights": "Meals, Seafood, Curry"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna Main Beach"
+  },
+  {
+    "id": "gok_pack_rest_02",
+    "name": "Namaste Cafe",
+    "lat": 14.5313,
+    "lon": 74.3162,
+    "category": "restaurant",
+    "area": "Om Beach",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Breakfast, Smoothies",
+      "menu_highlights": "Breakfast combo, Coffee, Dessert"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Om Beach"
+  },
+  {
+    "id": "gok_pack_rest_03",
+    "name": "Shree Shakti Cold Drinks",
+    "lat": 14.5474,
+    "lon": 74.3195,
+    "category": "restaurant",
+    "area": "Temple Road",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Lassi, Snacks",
+      "menu_highlights": "Snacks, Dessert, Drinks"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Temple Road"
+  },
+  {
+    "id": "gok_pack_rest_04",
+    "name": "Om Beach Viewpoint",
+    "lat": 14.5342,
+    "lon": 74.3144,
+    "category": "tourist",
+    "area": "Gokarna",
+    "tags": {
+      "type": "viewpoint"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  },
+  {
+    "id": "gok_pack_hotel_05",
+    "name": "Kahani Paradise",
+    "lat": 14.5297,
+    "lon": 74.3197,
+    "category": "hotel",
+    "area": "Gokarna",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "6400",
+      "checkin": "13:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Pool"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  },
+  {
+    "id": "gok_pack_tour_05",
+    "name": "Mahabaleshwar Temple",
+    "lat": 14.5485,
+    "lon": 74.3193,
+    "category": "tourist",
+    "area": "Gokarna",
+    "tags": {
+      "type": "pilgrimage",
+      "opening_hours": "06:00-21:00"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  },
+  {
+    "id": "gok_pack_tour_06",
+    "name": "Gokarna Beach Market",
+    "lat": 14.5479,
+    "lon": 74.3185,
+    "category": "tourist",
+    "area": "Gokarna",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  },
+  {
+    "id": "gok_pack_hosp_05",
+    "name": "Government Hospital Gokarna",
+    "lat": 14.5511,
+    "lon": 74.3198,
+    "category": "hospital",
+    "area": "Gokarna",
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  },
+  {
+    "id": "gok_pack_fuel_05",
+    "name": "HP Petrol Pump Gokarna Road",
+    "lat": 14.5361,
+    "lon": 74.3222,
+    "category": "fuel",
+    "area": "Gokarna",
+    "city": "Gokarna",
+    "state": "Karnataka",
+    "locality": "Gokarna"
+  }
+]

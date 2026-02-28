@@ -1,0 +1,309 @@
+[
+  {
+    "id": "blr_pack_rest_01",
+    "name": "Brahmin's Coffee Bar",
+    "lat": 12.9389,
+    "lon": 77.5714,
+    "category": "restaurant",
+    "area": "Basavanagudi",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Vada, Filter coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Basavanagudi",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_02",
+    "name": "Veena Stores",
+    "lat": 13.0034,
+    "lon": 77.5712,
+    "category": "restaurant",
+    "area": "Malleshwaram",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Vada, Kesari bath",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Malleshwaram",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_03",
+    "name": "Toit",
+    "lat": 12.9794,
+    "lon": 77.6408,
+    "category": "restaurant",
+    "area": "Indiranagar",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Pizza, Burgers, House brews",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Indiranagar",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_04",
+    "name": "Koshy's",
+    "lat": 12.9743,
+    "lon": 77.6097,
+    "category": "restaurant",
+    "area": "St. Mark's Road",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Breakfast platter, Cutlets",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "St. Mark's Road",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_05",
+    "name": "Dyu Art Cafe",
+    "lat": 12.9399,
+    "lon": 77.6177,
+    "category": "restaurant",
+    "area": "Koramangala",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Crepes, Coffee, Desserts",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_06",
+    "name": "Smoke House Deli",
+    "lat": 12.9715,
+    "lon": 77.5958,
+    "category": "restaurant",
+    "area": "Lavelle Road",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Pasta, Desserts",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Lavelle Road",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_07",
+    "name": "Rameshwaram Cafe",
+    "lat": 12.9712,
+    "lon": 77.6405,
+    "category": "restaurant",
+    "area": "Indiranagar",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Ghee podi idli, Dosa",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Indiranagar",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_08",
+    "name": "Mavalli Tiffin Rooms Jayanagar",
+    "lat": 12.9298,
+    "lon": 77.583,
+    "category": "restaurant",
+    "area": "Jayanagar",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Rava idli",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Jayanagar",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_09",
+    "name": "Third Wave Coffee",
+    "lat": 12.9358,
+    "lon": 77.6247,
+    "category": "restaurant",
+    "area": "Koramangala",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Sandwiches",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_rest_10",
+    "name": "The Only Place",
+    "lat": 12.9748,
+    "lon": 77.6058,
+    "category": "restaurant",
+    "area": "Museum Road",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Steak, Burger",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Museum Road",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_hotel_11",
+    "name": "The Chancery Pavilion",
+    "lat": 12.9612,
+    "lon": 77.5993,
+    "category": "hotel",
+    "area": "Residency Road",
+    "tags": {
+      "star_rating": "5",
+      "nightly_fare_inr": "7600",
+      "checkin": "14:00",
+      "checkout": "12:00",
+      "facilities": "Wi-Fi, Pool, Breakfast"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Residency Road",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_tour_11",
+    "name": "Bangalore Palace",
+    "lat": 12.9987,
+    "lon": 77.592,
+    "category": "tourist",
+    "area": "Bengaluru",
+    "tags": {
+      "type": "palace",
+      "opening_hours": "10:00-17:30"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Bengaluru",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_tour_12",
+    "name": "Visvesvaraya Industrial and Technological Museum",
+    "lat": 12.976,
+    "lon": 77.595,
+    "category": "tourist",
+    "area": "Cubbon Park",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-18:00"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Cubbon Park",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_tour_13",
+    "name": "Commercial Street",
+    "lat": 12.9826,
+    "lon": 77.6089,
+    "category": "tourist",
+    "area": "Shivajinagar",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Shivajinagar",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_hosp_11",
+    "name": "Fortis Hospital Cunningham Road",
+    "lat": 12.9864,
+    "lon": 77.5929,
+    "category": "hospital",
+    "area": "Cunningham Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Cunningham Road",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_fuel_11",
+    "name": "Shell Koramangala",
+    "lat": 12.9347,
+    "lon": 77.6132,
+    "category": "fuel",
+    "area": "Koramangala",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_pack_repair_11",
+    "name": "Bosch Car Service Koramangala",
+    "lat": 12.9294,
+    "lon": 77.6248,
+    "category": "repair",
+    "area": "Koramangala",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "aliases": [
+      "Bangalore"
+    ]
+  }
+]

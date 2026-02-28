@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "bengaluru_locality",
+      "asset": "locality_packs/bengaluru_locality.json",
+      "center_lat": 12.9716,
+      "center_lon": 77.5946,
+      "radius_km": 18.0,
+      "cities": [
+        "Bengaluru",
+        "Bangalore"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 90,
+      "record_count": 17
+    },
+    {
+      "key": "bengaluru_mysuru_corridor",
+      "asset": "locality_packs/bengaluru_mysuru_corridor.json",
+      "center_lat": 12.65,
+      "center_lon": 77.05,
+      "radius_km": 55.0,
+      "cities": [
+        "Bengaluru",
+        "Mysuru",
+        "Ramanagara",
+        "Mandya"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 88,
+      "record_count": 4
+    },
+    {
+      "key": "mysuru_locality",
+      "asset": "locality_packs/mysuru_locality.json",
+      "center_lat": 12.2958,
+      "center_lon": 76.6394,
+      "radius_km": 14.0,
+      "cities": [
+        "Mysuru",
+        "Mysore"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "weekend-city",
+        "food"
+      ],
+      "priority": 82,
+      "record_count": 11
+    }
+  ]
+}

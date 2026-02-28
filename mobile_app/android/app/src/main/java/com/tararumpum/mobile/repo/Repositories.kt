@@ -4,6 +4,7 @@ import android.content.Context
 import com.tararumpum.mobile.BuildConfig
 import com.tararumpum.mobile.data.EndpointSettings
 import com.tararumpum.mobile.data.SessionStore
+import com.tararumpum.mobile.data.karnataka.KarnatakaPackRepository
 import com.tararumpum.mobile.data.local.AppDatabase
 import com.tararumpum.mobile.data.local.SearchHistoryEntity
 import com.tararumpum.mobile.data.local.UserEntity
@@ -318,11 +319,14 @@ class PlannerRepository(
 
     suspend fun redeemTrial(remoteUserId: String): RemoteRedeemResult =
         fastApiPlannerClient.redeemTrial(remoteUserId)
+
+    fun refreshOfflineBundles(): Int = plannerEngine.refreshOfflineBundles()
 }
 
 class AppContainer(context: Context) {
     private val appDb = AppDatabase.get(context)
     private val sessionStore = SessionStore(context)
+    val karnatakaPackRepository = KarnatakaPackRepository(context)
 
     val authRepository = AuthRepository(appDb, sessionStore)
     val historyRepository = HistoryRepository(appDb)

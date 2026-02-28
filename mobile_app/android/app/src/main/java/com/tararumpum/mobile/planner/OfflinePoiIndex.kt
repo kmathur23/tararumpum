@@ -2,6 +2,8 @@ package com.tararumpum.mobile.planner
 
 import android.content.Context
 import com.tararumpum.mobile.model.PoiPoint
+import java.io.File
+import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -17,8 +19,7 @@ import org.json.JSONObject
 class OfflinePoiIndex private constructor(
     initialPoints: List<PoiRecord>,
     private val cellDeg: Double,
-    private val localityRegistry: LocalityPackRegistry? = null,
-    private val assetTextLoader: ((String) -> String?)? = null,
+    private var localityPackSources: List<LocalityPackSource> = emptyList(),
 ) {
     private val packLoadLock = Any()
     private val loadedPackKeys = linkedSetOf<String>()
@@ -70,8 +71,8 @@ class OfflinePoiIndex private constructor(
             .take(limit)
             .map { scored ->
                 scored.poi.toPoiPoint(
-                    extraTags = mapOf(
-                        "distance_from_route_km" to String.format("%.2f", scored.distanceKm),
+                        extraTags = mapOf(
+                        "distance_from_route_km" to String.format(Locale.US, "%.2f", scored.distanceKm),
                         "offline_source" to "true",
                     ),
                 )
@@ -134,8 +135,8 @@ class OfflinePoiIndex private constructor(
             .take(limit)
             .map { scored ->
                 scored.poi.toPoiPoint(
-                    extraTags = mapOf(
-                        "distance_from_route_km" to String.format("%.2f", scored.distanceKm),
+                        extraTags = mapOf(
+                        "distance_from_route_km" to String.format(Locale.US, "%.2f", scored.distanceKm),
                         "offline_source" to "true",
                     ),
                 )
@@ -153,8 +154,20 @@ class OfflinePoiIndex private constructor(
             points = points.size,
             indexedCells = cellIndex.size,
             loadedPacks = synchronized(packLoadLock) { loadedPackKeys.size },
-            availablePacks = localityRegistry?.descriptors?.size ?: 0,
+            availablePacks = localityPackSources.sumOf { it.registry.descriptors.size },
         )
+
+    fun refreshDownloadedBundles(context: Context): Int {
+        val newSources = downloadedPackSources(context)
+        if (newSources.isEmpty()) return 0
+        synchronized(packLoadLock) {
+            val existingIds = localityPackSources.mapTo(linkedSetOf()) { it.id }
+            val delta = newSources.filterNot { existingIds.contains(it.id) }
+            if (delta.isEmpty()) return 0
+            localityPackSources = localityPackSources + delta
+            return delta.size
+        }
+    }
 
     data class Stats(
         val points: Int,
@@ -165,6 +178,7 @@ class OfflinePoiIndex private constructor(
 
     companion object {
         private const val DefaultLocalityPackManifest = "locality_packs/index.json"
+        private const val DownloadedBundleDirName = "offline_packs"
 
         fun fromSeededAsset(
             context: Context,
@@ -179,12 +193,22 @@ class OfflinePoiIndex private constructor(
             }
             val text = assetLoader(assetName).orEmpty().ifBlank { "[]" }
             val docs = parse(text)
-            val registry = parseLocalityPackRegistry(assetLoader(DefaultLocalityPackManifest))
+            val packSources = mutableListOf<LocalityPackSource>()
+            parseLocalityPackRegistry(
+                manifestText = assetLoader(DefaultLocalityPackManifest),
+                sourceId = "assets",
+            )?.let { registry ->
+                packSources += LocalityPackSource(
+                    id = "assets",
+                    registry = registry,
+                    textLoader = assetLoader,
+                )
+            }
+            packSources += downloadedPackSources(context)
             return OfflinePoiIndex(
                 initialPoints = docs,
                 cellDeg = normalizedCellDeg,
-                localityRegistry = registry,
-                assetTextLoader = assetLoader,
+                localityPackSources = packSources,
             )
         }
 
@@ -206,10 +230,23 @@ class OfflinePoiIndex private constructor(
             return OfflinePoiIndex(
                 initialPoints = parse(baseJsonText),
                 cellDeg = normalizedCellDeg,
-                localityRegistry = parseLocalityPackRegistry(localityManifestText),
-                assetTextLoader = { name -> packAssetTexts[name] },
+                localityPackSources = listOfNotNull(
+                    parseLocalityPackRegistry(
+                        manifestText = localityManifestText,
+                        sourceId = "test",
+                    )?.let { registry ->
+                        LocalityPackSource(
+                            id = "test",
+                            registry = registry,
+                            textLoader = { name -> packAssetTexts[name] },
+                        )
+                    },
+                ),
             )
         }
+
+        internal fun downloadableBundleDirectory(context: Context): File =
+            File(context.filesDir, DownloadedBundleDirName)
 
         private fun parse(jsonText: String): List<PoiRecord> {
             return runCatching {
@@ -270,7 +307,60 @@ class OfflinePoiIndex private constructor(
             }.getOrDefault(emptyList())
         }
 
-        private fun parseLocalityPackRegistry(manifestText: String?): LocalityPackRegistry? {
+        private fun downloadedPackSources(context: Context): List<LocalityPackSource> {
+            val roots = buildList {
+                add(downloadableBundleDirectory(context))
+                context.getExternalFilesDir(null)?.let { add(File(it, DownloadedBundleDirName)) }
+            }.distinctBy { it.absolutePath }
+
+            val sources = mutableListOf<LocalityPackSource>()
+            for (root in roots) {
+                if (!root.exists()) continue
+                val candidateDirs = buildList {
+                    add(root)
+                    root.listFiles()
+                        ?.filter { it.isDirectory }
+                        ?.sortedBy { it.name }
+                        ?.forEach(::add)
+                }
+                for (dir in candidateDirs) {
+                    val manifestFile = File(dir, "index.json")
+                    if (!manifestFile.exists()) continue
+                    val manifestText = runCatching { manifestFile.readText() }.getOrNull()
+                    val sourceId = "downloaded:${dir.absolutePath}"
+                    val registry = parseLocalityPackRegistry(
+                        manifestText = manifestText,
+                        sourceId = sourceId,
+                    ) ?: continue
+                    sources += LocalityPackSource(
+                        id = sourceId,
+                        registry = registry,
+                        textLoader = { name -> resolveBundlePackText(dir, name) },
+                    )
+                }
+            }
+            return sources
+        }
+
+        private fun resolveBundlePackText(root: File, requestedName: String): String? {
+            val candidateNames = linkedSetOf<String>().apply {
+                add(requestedName)
+                add(File(requestedName).name)
+                add("locality_packs/${File(requestedName).name}")
+            }
+            for (name in candidateNames) {
+                val file = File(root, name)
+                if (file.exists() && file.isFile) {
+                    return runCatching { file.readText() }.getOrNull()
+                }
+            }
+            return null
+        }
+
+        private fun parseLocalityPackRegistry(
+            manifestText: String?,
+            sourceId: String,
+        ): LocalityPackRegistry? {
             val raw = manifestText?.trim().orEmpty()
             if (raw.isBlank()) return null
             return runCatching {
@@ -296,6 +386,7 @@ class OfflinePoiIndex private constructor(
                         val priority = row.optInt("priority", 0)
                         add(
                             LocalityPackDescriptor(
+                                sourceId = sourceId,
                                 key = key,
                                 assetName = assetName,
                                 centerLat = centerLat,
@@ -338,8 +429,8 @@ class OfflinePoiIndex private constructor(
                 row.name.trim().lowercase(),
                 row.area.trim().lowercase(),
                 row.category.trim().lowercase(),
-                String.format("%.3f", row.lat),
-                String.format("%.3f", row.lon),
+                String.format(Locale.US, "%.3f", row.lat),
+                String.format(Locale.US, "%.3f", row.lon),
             ).joinToString("|")
 
         private fun buildCellIndex(points: List<PoiRecord>, cellDeg: Double): Map<Long, IntArray> {
@@ -387,23 +478,26 @@ class OfflinePoiIndex private constructor(
         samples: List<Pair<Double, Double>>,
         radiusKm: Double,
     ): Int {
-        val registry = localityRegistry ?: return 0
-        val loader = assetTextLoader ?: return 0
-        val candidateDescriptors = registry.selectForLocations(
-            samples = samples,
-            radiusKm = radiusKm,
-        )
+        if (localityPackSources.isEmpty()) return 0
+        val candidateDescriptors = localityPackSources.flatMap { source ->
+            source.registry.selectForLocations(
+                samples = samples,
+                radiusKm = radiusKm,
+            ).map { source to it }
+        }
         if (candidateDescriptors.isEmpty()) return 0
 
         synchronized(packLoadLock) {
-            val pending = candidateDescriptors.filterNot { loadedPackKeys.contains(it.key) }
+            val pending = candidateDescriptors.filterNot { (_, descriptor) ->
+                loadedPackKeys.contains(descriptor.loadKey)
+            }
             if (pending.isEmpty()) return 0
 
             val existing = points.toMutableList()
             val seenKeys = existing.mapTo(linkedSetOf()) { stableKey(it) }
             var loadedCount = 0
-            pending.forEach { descriptor ->
-                val packText = loader(descriptor.assetName).orEmpty()
+            pending.forEach { (source, descriptor) ->
+                val packText = source.textLoader(descriptor.assetName).orEmpty()
                 if (packText.isBlank()) return@forEach
                 val packPoints = parse(packText)
                 if (packPoints.isEmpty()) return@forEach
@@ -413,7 +507,7 @@ class OfflinePoiIndex private constructor(
                         existing += row
                     }
                 }
-                loadedPackKeys += descriptor.key
+                loadedPackKeys += descriptor.loadKey
                 loadedCount += 1
             }
             if (loadedCount > 0) {
@@ -493,6 +587,7 @@ class OfflinePoiIndex private constructor(
     )
 
     private data class LocalityPackDescriptor(
+        val sourceId: String,
         val key: String,
         val assetName: String,
         val centerLat: Double,
@@ -502,6 +597,15 @@ class OfflinePoiIndex private constructor(
         val stateHints: List<String>,
         val tags: List<String>,
         val priority: Int,
+    ) {
+        val loadKey: String
+            get() = "$sourceId:$key"
+    }
+
+    private data class LocalityPackSource(
+        val id: String,
+        val registry: LocalityPackRegistry,
+        val textLoader: (String) -> String?,
     )
 
     private data class LocalityPackRegistry(

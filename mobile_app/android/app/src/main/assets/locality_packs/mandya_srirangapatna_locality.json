@@ -1,0 +1,134 @@
+[
+  {
+    "id": "msp_rest_01",
+    "name": "Ranganna Military Hotel",
+    "lat": 12.419,
+    "lon": 76.6954,
+    "category": "restaurant",
+    "area": "Srirangapatna",
+    "tags": {
+      "cuisine": "karnataka",
+      "recommended_dishes": "Mutton meals, Ragi mudde",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  },
+  {
+    "id": "msp_rest_02",
+    "name": "Maddur Tiffany's",
+    "lat": 12.5827,
+    "lon": 77.0437,
+    "category": "restaurant",
+    "area": "Maddur",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Maddur vada, Coffee",
+      "menu_highlights": "Breakfast combo, Snacks, Coffee"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Maddur"
+  },
+  {
+    "id": "msp_hotel_01",
+    "name": "Royal Orchid Brindavan Gardens",
+    "lat": 12.4237,
+    "lon": 76.5718,
+    "category": "hotel",
+    "area": "KRS",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "7200",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Pool, Wi-Fi, Breakfast"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "KRS"
+  },
+  {
+    "id": "msp_tour_01",
+    "name": "Ranganathittu Bird Sanctuary",
+    "lat": 12.4259,
+    "lon": 76.6587,
+    "category": "tourist",
+    "area": "Srirangapatna",
+    "tags": {
+      "type": "wildlife",
+      "opening_hours": "09:00-18:00"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  },
+  {
+    "id": "msp_tour_02",
+    "name": "Daria Daulat Bagh",
+    "lat": 12.4216,
+    "lon": 76.6906,
+    "category": "tourist",
+    "area": "Srirangapatna",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "08:30-17:30"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  },
+  {
+    "id": "msp_tour_03",
+    "name": "Srirangapatna Fort",
+    "lat": 12.4219,
+    "lon": 76.69,
+    "category": "tourist",
+    "area": "Srirangapatna",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "09:00-17:30"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  },
+  {
+    "id": "msp_tour_04",
+    "name": "Mandya Market Circle",
+    "lat": 12.5222,
+    "lon": 76.895,
+    "category": "tourist",
+    "area": "Mandya",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Mandya"
+  },
+  {
+    "id": "msp_hosp_01",
+    "name": "Cauvery Hospital Srirangapatna",
+    "lat": 12.4201,
+    "lon": 76.6909,
+    "category": "hospital",
+    "area": "Srirangapatna",
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  },
+  {
+    "id": "msp_fuel_01",
+    "name": "Bharat Petroleum KRS Road",
+    "lat": 12.4302,
+    "lon": 76.6508,
+    "category": "fuel",
+    "area": "Srirangapatna",
+    "city": "Srirangapatna",
+    "state": "Karnataka",
+    "locality": "Srirangapatna"
+  }
+]

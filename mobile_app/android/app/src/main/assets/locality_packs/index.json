@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-02-28T02:40:16.818915+00:00",
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
   "packs": [
     {
       "key": "bengaluru_locality",
@@ -20,7 +20,7 @@
         "food"
       ],
       "priority": 90,
-      "record_count": 5
+      "record_count": 17
     },
     {
       "key": "mumbai_locality",
@@ -40,7 +40,7 @@
         "food"
       ],
       "priority": 90,
-      "record_count": 5
+      "record_count": 10
     },
     {
       "key": "pune_locality",
@@ -59,7 +59,7 @@
         "food"
       ],
       "priority": 85,
-      "record_count": 5
+      "record_count": 10
     },
     {
       "key": "delhi_locality",
@@ -79,7 +79,7 @@
         "food"
       ],
       "priority": 90,
-      "record_count": 5
+      "record_count": 10
     },
     {
       "key": "chennai_locality",
@@ -118,7 +118,7 @@
         "food"
       ],
       "priority": 86,
-      "record_count": 5
+      "record_count": 10
     },
     {
       "key": "jaipur_locality",
@@ -157,7 +157,7 @@
         "food"
       ],
       "priority": 82,
-      "record_count": 4
+      "record_count": 11
     },
     {
       "key": "kochi_locality",
@@ -519,6 +519,620 @@
       ],
       "priority": 78,
       "record_count": 4
+    },
+    {
+      "key": "gurugram_locality",
+      "asset": "locality_packs/gurugram_locality.json",
+      "center_lat": 28.4595,
+      "center_lon": 77.0266,
+      "radius_km": 18.0,
+      "cities": [
+        "Gurugram",
+        "Gurgaon"
+      ],
+      "states": [
+        "Haryana"
+      ],
+      "tags": [
+        "metro",
+        "food",
+        "ncr"
+      ],
+      "priority": 88,
+      "record_count": 5
+    },
+    {
+      "key": "noida_locality",
+      "asset": "locality_packs/noida_locality.json",
+      "center_lat": 28.5355,
+      "center_lon": 77.391,
+      "radius_km": 18.0,
+      "cities": [
+        "Noida"
+      ],
+      "states": [
+        "Uttar Pradesh"
+      ],
+      "tags": [
+        "metro",
+        "food",
+        "ncr"
+      ],
+      "priority": 86,
+      "record_count": 5
+    },
+    {
+      "key": "mangaluru_locality",
+      "asset": "locality_packs/mangaluru_locality.json",
+      "center_lat": 12.9141,
+      "center_lon": 74.856,
+      "radius_km": 18.0,
+      "cities": [
+        "Mangaluru",
+        "Mangalore"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "food"
+      ],
+      "priority": 84,
+      "record_count": 10
+    },
+    {
+      "key": "udupi_locality",
+      "asset": "locality_packs/udupi_locality.json",
+      "center_lat": 13.3409,
+      "center_lon": 74.7421,
+      "radius_km": 18.0,
+      "cities": [
+        "Udupi"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "pilgrimage"
+      ],
+      "priority": 82,
+      "record_count": 10
+    },
+    {
+      "key": "coorg_locality",
+      "asset": "locality_packs/coorg_locality.json",
+      "center_lat": 12.4244,
+      "center_lon": 75.7382,
+      "radius_km": 26.0,
+      "cities": [
+        "Madikeri",
+        "Coorg",
+        "Kodagu"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "hills",
+        "weekend"
+      ],
+      "priority": 84,
+      "record_count": 9
+    },
+    {
+      "key": "chikkamagaluru_locality",
+      "asset": "locality_packs/chikkamagaluru_locality.json",
+      "center_lat": 13.3153,
+      "center_lon": 75.7754,
+      "radius_km": 22.0,
+      "cities": [
+        "Chikkamagaluru",
+        "Chikmagalur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "hills",
+        "coffee"
+      ],
+      "priority": 82,
+      "record_count": 9
+    },
+    {
+      "key": "sakleshpur_locality",
+      "asset": "locality_packs/sakleshpur_locality.json",
+      "center_lat": 12.9416,
+      "center_lon": 75.7846,
+      "radius_km": 18.0,
+      "cities": [
+        "Sakleshpur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "hills",
+        "weekend"
+      ],
+      "priority": 78,
+      "record_count": 4
+    },
+    {
+      "key": "bandipur_kabini_locality",
+      "asset": "locality_packs/bandipur_kabini_locality.json",
+      "center_lat": 11.92,
+      "center_lon": 76.65,
+      "radius_km": 36.0,
+      "cities": [
+        "Bandipur",
+        "Kabini",
+        "Nanjangud"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "wildlife",
+        "weekend"
+      ],
+      "priority": 80,
+      "record_count": 4
+    },
+    {
+      "key": "hampi_locality",
+      "asset": "locality_packs/hampi_locality.json",
+      "center_lat": 15.335,
+      "center_lon": 76.46,
+      "radius_km": 26.0,
+      "cities": [
+        "Hampi",
+        "Hosapete",
+        "Hospet"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage",
+        "weekend"
+      ],
+      "priority": 82,
+      "record_count": 10
+    },
+    {
+      "key": "badami_locality",
+      "asset": "locality_packs/badami_locality.json",
+      "center_lat": 15.9149,
+      "center_lon": 75.6768,
+      "radius_km": 24.0,
+      "cities": [
+        "Badami",
+        "Aihole",
+        "Pattadakal"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "hassan_heritage_locality",
+      "asset": "locality_packs/hassan_heritage_locality.json",
+      "center_lat": 13.0068,
+      "center_lon": 76.0965,
+      "radius_km": 28.0,
+      "cities": [
+        "Hassan",
+        "Belur",
+        "Halebidu"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage"
+      ],
+      "priority": 80,
+      "record_count": 8
+    },
+    {
+      "key": "gokarna_locality",
+      "asset": "locality_packs/gokarna_locality.json",
+      "center_lat": 14.5479,
+      "center_lon": 74.3188,
+      "radius_km": 20.0,
+      "cities": [
+        "Gokarna"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "beach"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "state_karnataka_corridor",
+      "asset": "locality_packs/state_karnataka_corridor.json",
+      "center_lat": 13.15,
+      "center_lon": 76.2,
+      "radius_km": 140.0,
+      "cities": [
+        "Bengaluru",
+        "Mysuru",
+        "Hassan",
+        "Chikkamagaluru",
+        "Mangaluru"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "corridor",
+        "road-trip"
+      ],
+      "priority": 72,
+      "record_count": 4
+    },
+    {
+      "key": "nandi_hills_locality",
+      "asset": "locality_packs/nandi_hills_locality.json",
+      "center_lat": 13.3702,
+      "center_lon": 77.6835,
+      "radius_km": 26.0,
+      "cities": [
+        "Nandi Hills",
+        "Chikkaballapur",
+        "Devanahalli"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "weekend",
+        "hills",
+        "outing"
+      ],
+      "priority": 84,
+      "record_count": 9
+    },
+    {
+      "key": "mandya_srirangapatna_locality",
+      "asset": "locality_packs/mandya_srirangapatna_locality.json",
+      "center_lat": 12.4142,
+      "center_lon": 76.6892,
+      "radius_km": 24.0,
+      "cities": [
+        "Srirangapatna",
+        "Mandya",
+        "Maddur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "heritage",
+        "corridor",
+        "food"
+      ],
+      "priority": 82,
+      "record_count": 9
+    },
+    {
+      "key": "shivamogga_jog_locality",
+      "asset": "locality_packs/shivamogga_jog_locality.json",
+      "center_lat": 13.9299,
+      "center_lon": 75.5681,
+      "radius_km": 42.0,
+      "cities": [
+        "Shivamogga",
+        "Jog Falls",
+        "Sagara"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "waterfall",
+        "malnad",
+        "weekend"
+      ],
+      "priority": 82,
+      "record_count": 9
+    },
+    {
+      "key": "hubballi_dharwad_locality",
+      "asset": "locality_packs/hubballi_dharwad_locality.json",
+      "center_lat": 15.3647,
+      "center_lon": 75.124,
+      "radius_km": 26.0,
+      "cities": [
+        "Hubballi",
+        "Dharwad"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "city",
+        "food"
+      ],
+      "priority": 84,
+      "record_count": 9
+    },
+    {
+      "key": "belagavi_locality",
+      "asset": "locality_packs/belagavi_locality.json",
+      "center_lat": 15.8497,
+      "center_lon": 74.4977,
+      "radius_km": 24.0,
+      "cities": [
+        "Belagavi",
+        "Belgaum"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "city",
+        "heritage"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "vijayapura_locality",
+      "asset": "locality_packs/vijayapura_locality.json",
+      "center_lat": 16.8302,
+      "center_lon": 75.71,
+      "radius_km": 26.0,
+      "cities": [
+        "Vijayapura",
+        "Bijapur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "kalaburagi_locality",
+      "asset": "locality_packs/kalaburagi_locality.json",
+      "center_lat": 17.3297,
+      "center_lon": 76.8343,
+      "radius_km": 24.0,
+      "cities": [
+        "Kalaburagi",
+        "Gulbarga"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "bidar_locality",
+      "asset": "locality_packs/bidar_locality.json",
+      "center_lat": 17.9133,
+      "center_lon": 77.5301,
+      "radius_km": 22.0,
+      "cities": [
+        "Bidar"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 76,
+      "record_count": 9
+    },
+    {
+      "key": "davangere_chitradurga_locality",
+      "asset": "locality_packs/davangere_chitradurga_locality.json",
+      "center_lat": 14.4661,
+      "center_lon": 75.9216,
+      "radius_km": 36.0,
+      "cities": [
+        "Davangere",
+        "Chitradurga"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "central",
+        "road-trip",
+        "food"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "tumakuru_locality",
+      "asset": "locality_packs/tumakuru_locality.json",
+      "center_lat": 13.3409,
+      "center_lon": 77.101,
+      "radius_km": 24.0,
+      "cities": [
+        "Tumakuru",
+        "Tumkur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "central",
+        "weekend",
+        "temple"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "ballari_locality",
+      "asset": "locality_packs/ballari_locality.json",
+      "center_lat": 15.1394,
+      "center_lon": 76.9214,
+      "radius_km": 22.0,
+      "cities": [
+        "Ballari",
+        "Bellary"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 74,
+      "record_count": 9
+    },
+    {
+      "key": "karwar_dandeli_locality",
+      "asset": "locality_packs/karwar_dandeli_locality.json",
+      "center_lat": 14.818,
+      "center_lon": 74.122,
+      "radius_km": 42.0,
+      "cities": [
+        "Karwar",
+        "Dandeli"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "wildlife",
+        "weekend"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "sirsi_yana_locality",
+      "asset": "locality_packs/sirsi_yana_locality.json",
+      "center_lat": 14.6194,
+      "center_lon": 74.8354,
+      "radius_km": 34.0,
+      "cities": [
+        "Sirsi",
+        "Yana"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "malnad",
+        "weekend",
+        "nature"
+      ],
+      "priority": 76,
+      "record_count": 9
+    },
+    {
+      "key": "north_karnataka_corridor",
+      "asset": "locality_packs/north_karnataka_corridor.json",
+      "center_lat": 15.38,
+      "center_lon": 75.64,
+      "radius_km": 135.0,
+      "cities": [
+        "Tumakuru",
+        "Chitradurga",
+        "Davangere",
+        "Hubballi",
+        "Belagavi",
+        "Vijayapura"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "corridor",
+        "north",
+        "road-trip"
+      ],
+      "priority": 78,
+      "record_count": 8
+    },
+    {
+      "key": "coastal_karnataka_corridor",
+      "asset": "locality_packs/coastal_karnataka_corridor.json",
+      "center_lat": 14.04,
+      "center_lon": 74.39,
+      "radius_km": 120.0,
+      "cities": [
+        "Mangaluru",
+        "Udupi",
+        "Kundapura",
+        "Gokarna",
+        "Karwar"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "corridor",
+        "coast",
+        "road-trip"
+      ],
+      "priority": 78,
+      "record_count": 8
     }
   ]
 }

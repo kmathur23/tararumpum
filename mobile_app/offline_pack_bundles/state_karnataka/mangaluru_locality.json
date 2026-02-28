@@ -1,0 +1,181 @@
+[
+  {
+    "id": "mng_pack_rest_01",
+    "name": "Hotel Janatha Deluxe",
+    "lat": 12.869,
+    "lon": 74.8434,
+    "category": "restaurant",
+    "area": "Balmatta",
+    "tags": {
+      "cuisine": "coastal",
+      "recommended_dishes": "Chicken ghee roast, Neer dosa",
+      "menu_highlights": "Breakfast combo, Curry, Seafood"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Balmatta",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_rest_02",
+    "name": "Narayan Restaurant",
+    "lat": 12.9136,
+    "lon": 74.8555,
+    "category": "restaurant",
+    "area": "Bunder",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Goli baje, Buns, Coffee",
+      "menu_highlights": "Breakfast combo, Snacks, Coffee"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Bunder",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_rest_03",
+    "name": "Machali",
+    "lat": 12.8865,
+    "lon": 74.8412,
+    "category": "restaurant",
+    "area": "Kankanady",
+    "tags": {
+      "cuisine": "coastal",
+      "recommended_dishes": "Fish meals, Prawn fry",
+      "menu_highlights": "Meals, Seafood, Curry"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Kankanady",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_rest_04",
+    "name": "Diesel Cafe",
+    "lat": 12.8871,
+    "lon": 74.8421,
+    "category": "restaurant",
+    "area": "Kankanady",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Sandwiches",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Kankanady",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_hotel_05",
+    "name": "The Ocean Pearl",
+    "lat": 12.881,
+    "lon": 74.8417,
+    "category": "hotel",
+    "area": "Mangaluru",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "6400",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Mangaluru",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_tour_05",
+    "name": "Sultan Battery",
+    "lat": 12.8735,
+    "lon": 74.8384,
+    "category": "tourist",
+    "area": "Mangaluru",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "08:00-18:00"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Mangaluru",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_tour_06",
+    "name": "Aloyseum",
+    "lat": 12.8708,
+    "lon": 74.8387,
+    "category": "tourist",
+    "area": "Mangaluru",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "09:30-17:30"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Mangaluru",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_tour_07",
+    "name": "City Centre Mall",
+    "lat": 12.8847,
+    "lon": 74.8426,
+    "category": "tourist",
+    "area": "Mangaluru",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-22:00"
+    },
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Mangaluru",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_hosp_05",
+    "name": "A J Hospital",
+    "lat": 12.8848,
+    "lon": 74.842,
+    "category": "hospital",
+    "area": "Mangaluru",
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Mangaluru",
+    "aliases": [
+      "Mangalore"
+    ]
+  },
+  {
+    "id": "mng_pack_fuel_05",
+    "name": "IndianOil Kankanady",
+    "lat": 12.8888,
+    "lon": 74.8456,
+    "category": "fuel",
+    "area": "Mangaluru",
+    "city": "Mangaluru",
+    "state": "Karnataka",
+    "locality": "Mangaluru",
+    "aliases": [
+      "Mangalore"
+    ]
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "corr_chn_pdy_01",
+    "name": "Moonrakers",
+    "lat": 12.6206,
+    "lon": 80.1936,
+    "category": "restaurant",
+    "area": "Mahabalipuram",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Grilled fish, Prawns",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    },
+    "city": "Mahabalipuram",
+    "state": "Tamil Nadu",
+    "locality": "Mahabalipuram",
+    "aliases": [
+      "Pondicherry",
+      "Puducherry"
+    ]
+  },
+  {
+    "id": "corr_chn_pdy_02",
+    "name": "A2B ECR",
+    "lat": 12.779,
+    "lon": 80.2537,
+    "category": "restaurant",
+    "area": "ECR",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Meals, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Mahabalipuram",
+    "state": "Tamil Nadu",
+    "locality": "ECR",
+    "aliases": [
+      "Pondicherry",
+      "Puducherry"
+    ]
+  },
+  {
+    "id": "corr_chn_pdy_03",
+    "name": "Baker Street",
+    "lat": 11.936,
+    "lon": 79.8342,
+    "category": "restaurant",
+    "area": "White Town",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Croissant, Coffee",
+      "menu_highlights": "Bakery, Breakfast, Coffee"
+    },
+    "city": "Mahabalipuram",
+    "state": "Tamil Nadu",
+    "locality": "White Town",
+    "aliases": [
+      "Pondicherry",
+      "Puducherry"
+    ]
+  },
+  {
+    "id": "corr_chn_pdy_04",
+    "name": "Surguru",
+    "lat": 11.9364,
+    "lon": 79.8307,
+    "category": "restaurant",
+    "area": "White Town",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Mahabalipuram",
+    "state": "Tamil Nadu",
+    "locality": "White Town",
+    "aliases": [
+      "Pondicherry",
+      "Puducherry"
+    ]
+  }
+]

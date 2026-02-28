@@ -1,0 +1,156 @@
+[
+  {
+    "id": "tmk_rest_01",
+    "name": "Shree Sagar Tumakuru",
+    "lat": 13.3396,
+    "lon": 77.1042,
+    "category": "restaurant",
+    "area": "Tumakuru",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Breakfast combo, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_hotel_01",
+    "name": "Bluemoon Grand",
+    "lat": 13.3386,
+    "lon": 77.1037,
+    "category": "hotel",
+    "area": "Tumakuru",
+    "tags": {
+      "star_rating": "3",
+      "nightly_fare_inr": "3400",
+      "checkin": "13:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Parking"
+    },
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_tour_01",
+    "name": "Devarayanadurga",
+    "lat": 13.3739,
+    "lon": 77.1182,
+    "category": "tourist",
+    "area": "Tumakuru",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "07:00-18:00"
+    },
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_tour_02",
+    "name": "Siddaganga Mutt",
+    "lat": 13.3611,
+    "lon": 77.0957,
+    "category": "tourist",
+    "area": "Tumakuru",
+    "tags": {
+      "type": "pilgrimage",
+      "opening_hours": "06:00-20:00"
+    },
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_tour_03",
+    "name": "Tumakuru Main Market",
+    "lat": 13.3402,
+    "lon": 77.1032,
+    "category": "tourist",
+    "area": "Tumakuru",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_tour_04",
+    "name": "Namada Chilume",
+    "lat": 13.411,
+    "lon": 77.1038,
+    "category": "tourist",
+    "area": "Tumakuru",
+    "tags": {
+      "type": "picnic",
+      "opening_hours": "08:00-17:30"
+    },
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_hosp_01",
+    "name": "Siddaganga Hospital",
+    "lat": 13.3614,
+    "lon": 77.0951,
+    "category": "hospital",
+    "area": "Tumakuru",
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_fuel_01",
+    "name": "Shell Tumakuru Bypass",
+    "lat": 13.3538,
+    "lon": 77.1234,
+    "category": "fuel",
+    "area": "Tumakuru",
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "id": "tmk_repair_01",
+    "name": "TVS Service Tumakuru",
+    "lat": 13.3374,
+    "lon": 77.1195,
+    "category": "repair",
+    "area": "Tumakuru",
+    "city": "Tumakuru",
+    "state": "Karnataka",
+    "locality": "Tumakuru",
+    "aliases": [
+      "Tumkur"
+    ]
+  }
+]

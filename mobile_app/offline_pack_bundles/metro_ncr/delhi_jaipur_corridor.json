@@ -1,0 +1,64 @@
+[
+  {
+    "id": "corr_del_jai_01",
+    "name": "Old Rao Hotel",
+    "lat": 28.2057,
+    "lon": 76.7963,
+    "category": "restaurant",
+    "area": "Dharuhera",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Paratha, Tea",
+      "menu_highlights": "Breakfast combo, Curries, Tea"
+    },
+    "city": "Neemrana",
+    "state": "Rajasthan",
+    "locality": "Dharuhera"
+  },
+  {
+    "id": "corr_del_jai_02",
+    "name": "Haldiram Highway Treat",
+    "lat": 27.8814,
+    "lon": 76.2791,
+    "category": "restaurant",
+    "area": "Behror",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Thali, Snacks",
+      "menu_highlights": "Breakfast combo, Meals, Dessert"
+    },
+    "city": "Neemrana",
+    "state": "Rajasthan",
+    "locality": "Behror"
+  },
+  {
+    "id": "corr_del_jai_03",
+    "name": "Highway King",
+    "lat": 27.3635,
+    "lon": 75.9636,
+    "category": "restaurant",
+    "area": "Shahpura",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Paratha, Dal, Tea",
+      "menu_highlights": "Breakfast combo, Curries, Tea"
+    },
+    "city": "Neemrana",
+    "state": "Rajasthan",
+    "locality": "Shahpura"
+  },
+  {
+    "id": "corr_del_jai_04",
+    "name": "Neemrana Fort Palace",
+    "lat": 27.9887,
+    "lon": 76.3878,
+    "category": "tourist",
+    "area": "Neemrana",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "Neemrana",
+    "state": "Rajasthan",
+    "locality": "Neemrana"
+  }
+]

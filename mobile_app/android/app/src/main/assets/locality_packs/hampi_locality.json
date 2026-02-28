@@ -1,0 +1,193 @@
+[
+  {
+    "id": "hmp_pack_rest_01",
+    "name": "Mango Tree Restaurant",
+    "lat": 15.3385,
+    "lon": 76.4604,
+    "category": "restaurant",
+    "area": "Hampi Bazaar",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Breakfast platter, Thali",
+      "menu_highlights": "Breakfast combo, Meals, Dessert"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hampi Bazaar",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_rest_02",
+    "name": "Gopi Guest House Rooftop",
+    "lat": 15.3358,
+    "lon": 76.4598,
+    "category": "restaurant",
+    "area": "Hampi Bazaar",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Pancakes",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hampi Bazaar",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_rest_03",
+    "name": "Hyderabadi Biryani House Hospet",
+    "lat": 15.2681,
+    "lon": 76.387,
+    "category": "restaurant",
+    "area": "Hosapete",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Chicken biryani",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hosapete",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_rest_04",
+    "name": "Virupaksha Temple",
+    "lat": 15.3352,
+    "lon": 76.4602,
+    "category": "tourist",
+    "area": "Hampi",
+    "tags": {
+      "type": "pilgrimage"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hampi",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_hotel_05",
+    "name": "Evolve Back Hampi",
+    "lat": 15.2434,
+    "lon": 76.3901,
+    "category": "hotel",
+    "area": "Kamalapura",
+    "tags": {
+      "star_rating": "5",
+      "nightly_fare_inr": "14500",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Pool, Breakfast"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Kamalapura",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_tour_05",
+    "name": "Vittala Temple",
+    "lat": 15.3354,
+    "lon": 76.4685,
+    "category": "tourist",
+    "area": "Hampi",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "08:30-17:30"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hampi",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_tour_06",
+    "name": "Lotus Mahal",
+    "lat": 15.3277,
+    "lon": 76.4584,
+    "category": "tourist",
+    "area": "Hampi",
+    "tags": {
+      "type": "palace",
+      "opening_hours": "08:30-17:30"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hampi",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_tour_07",
+    "name": "Archaeological Museum Kamalapura",
+    "lat": 15.3169,
+    "lon": 76.4745,
+    "category": "tourist",
+    "area": "Kamalapura",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Kamalapura",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_tour_08",
+    "name": "Hampi Bazaar",
+    "lat": 15.336,
+    "lon": 76.4607,
+    "category": "tourist",
+    "area": "Hampi",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "09:00-20:00"
+    },
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hampi",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  },
+  {
+    "id": "hmp_pack_hosp_05",
+    "name": "Vijayanagara Institute of Medical Sciences",
+    "lat": 15.268,
+    "lon": 76.3872,
+    "category": "hospital",
+    "area": "Hosapete",
+    "city": "Hampi",
+    "state": "Karnataka",
+    "locality": "Hosapete",
+    "aliases": [
+      "Hospet",
+      "Hosapete"
+    ]
+  }
+]

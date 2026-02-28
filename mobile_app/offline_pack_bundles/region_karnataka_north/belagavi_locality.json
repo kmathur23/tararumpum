@@ -1,0 +1,157 @@
+[
+  {
+    "id": "blg_rest_01",
+    "name": "Niyaaz Restaurant",
+    "lat": 15.8602,
+    "lon": 74.4986,
+    "category": "restaurant",
+    "area": "Belagavi",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Kebabs, Biryani",
+      "menu_highlights": "Starters, Curry, Rice"
+    },
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_rest_02",
+    "name": "Hotel Ramdev",
+    "lat": 15.8548,
+    "lon": 74.5012,
+    "category": "restaurant",
+    "area": "Belagavi",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_hotel_01",
+    "name": "Fairfield by Marriott Belagavi",
+    "lat": 15.8913,
+    "lon": 74.5214,
+    "category": "hotel",
+    "area": "Belagavi",
+    "tags": {
+      "star_rating": "5",
+      "nightly_fare_inr": "6900",
+      "checkin": "14:00",
+      "checkout": "12:00",
+      "facilities": "Pool, Wi-Fi, Breakfast"
+    },
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_tour_01",
+    "name": "Belagavi Fort",
+    "lat": 15.854,
+    "lon": 74.5194,
+    "category": "tourist",
+    "area": "Belagavi",
+    "tags": {
+      "type": "fort",
+      "opening_hours": "09:00-18:00"
+    },
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_tour_02",
+    "name": "Kamal Basti",
+    "lat": 15.8547,
+    "lon": 74.519,
+    "category": "tourist",
+    "area": "Belagavi",
+    "tags": {
+      "type": "heritage",
+      "opening_hours": "09:00-18:00"
+    },
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_tour_03",
+    "name": "Khade Bazaar",
+    "lat": 15.8531,
+    "lon": 74.5019,
+    "category": "tourist",
+    "area": "Belagavi",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_hosp_01",
+    "name": "KLE Dr Prabhakar Kore Hospital",
+    "lat": 15.8291,
+    "lon": 74.503,
+    "category": "hospital",
+    "area": "Belagavi",
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_fuel_01",
+    "name": "IndianOil Nehru Nagar",
+    "lat": 15.8737,
+    "lon": 74.5175,
+    "category": "fuel",
+    "area": "Belagavi",
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  },
+  {
+    "id": "blg_repair_01",
+    "name": "TVS Service Belagavi",
+    "lat": 15.8842,
+    "lon": 74.5142,
+    "category": "repair",
+    "area": "Belagavi",
+    "city": "Belagavi",
+    "state": "Karnataka",
+    "locality": "Belagavi",
+    "aliases": [
+      "Belgaum"
+    ]
+  }
+]

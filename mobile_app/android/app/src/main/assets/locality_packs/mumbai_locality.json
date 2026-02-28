@@ -93,5 +93,100 @@
     "aliases": [
       "Bombay"
     ]
+  },
+  {
+    "id": "mum_pack_rest_06",
+    "name": "Candies",
+    "lat": 19.0545,
+    "lon": 72.829,
+    "category": "restaurant",
+    "area": "Bandra West",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Sandwiches, Desserts",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Bandra West",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_07",
+    "name": "Pali Village Cafe",
+    "lat": 19.061,
+    "lon": 72.8306,
+    "category": "restaurant",
+    "area": "Bandra West",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Brunch, Pasta",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Bandra West",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_08",
+    "name": "Prakash Shakahari Upahar Kendra",
+    "lat": 19.0289,
+    "lon": 72.857,
+    "category": "restaurant",
+    "area": "Dadar",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Sabudana khichdi, Thalipeeth",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Dadar",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_09",
+    "name": "Mahesh Lunch Home",
+    "lat": 18.9298,
+    "lon": 72.833,
+    "category": "restaurant",
+    "area": "Fort",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Crab, Fish curry",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Fort",
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_pack_rest_10",
+    "name": "Bombay Canteen",
+    "lat": 19.003,
+    "lon": 72.827,
+    "category": "restaurant",
+    "area": "Lower Parel",
+    "tags": {
+      "cuisine": "indian",
+      "recommended_dishes": "Regional tasting menu",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    },
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Lower Parel",
+    "aliases": [
+      "Bombay"
+    ]
   }
 ]

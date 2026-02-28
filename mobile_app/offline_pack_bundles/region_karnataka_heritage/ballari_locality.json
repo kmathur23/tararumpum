@@ -1,0 +1,156 @@
+[
+  {
+    "id": "blr2_rest_01",
+    "name": "Savera Restaurant",
+    "lat": 15.1443,
+    "lon": 76.9241,
+    "category": "restaurant",
+    "area": "Ballari",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Meals, Biryani",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_hotel_01",
+    "name": "Hotel Royal Fort",
+    "lat": 15.1454,
+    "lon": 76.9215,
+    "category": "hotel",
+    "area": "Ballari",
+    "tags": {
+      "star_rating": "3",
+      "nightly_fare_inr": "3600",
+      "checkin": "12:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Parking"
+    },
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_tour_01",
+    "name": "Ballari Fort",
+    "lat": 15.1484,
+    "lon": 76.9154,
+    "category": "tourist",
+    "area": "Ballari",
+    "tags": {
+      "type": "fort",
+      "opening_hours": "08:00-18:00"
+    },
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_tour_02",
+    "name": "Kuntegudda Park",
+    "lat": 15.1374,
+    "lon": 76.908,
+    "category": "tourist",
+    "area": "Ballari",
+    "tags": {
+      "type": "picnic",
+      "opening_hours": "06:00-19:00"
+    },
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_tour_03",
+    "name": "Ballari City Bazaar",
+    "lat": 15.144,
+    "lon": 76.9235,
+    "category": "tourist",
+    "area": "Ballari",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_tour_04",
+    "name": "Ballari Heritage Centre",
+    "lat": 15.1468,
+    "lon": 76.9198,
+    "category": "tourist",
+    "area": "Ballari",
+    "tags": {
+      "type": "museum",
+      "opening_hours": "10:00-17:00"
+    },
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_hosp_01",
+    "name": "VIMS Ballari",
+    "lat": 15.1581,
+    "lon": 76.927,
+    "category": "hospital",
+    "area": "Ballari",
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_fuel_01",
+    "name": "IndianOil Parvathi Nagar",
+    "lat": 15.1418,
+    "lon": 76.9353,
+    "category": "fuel",
+    "area": "Ballari",
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "id": "blr2_repair_01",
+    "name": "Maruti Service Ballari",
+    "lat": 15.1316,
+    "lon": 76.941,
+    "category": "repair",
+    "area": "Ballari",
+    "city": "Ballari",
+    "state": "Karnataka",
+    "locality": "Ballari",
+    "aliases": [
+      "Bellary"
+    ]
+  }
+]

@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "mangaluru_locality",
+      "asset": "locality_packs/mangaluru_locality.json",
+      "center_lat": 12.9141,
+      "center_lon": 74.856,
+      "radius_km": 18.0,
+      "cities": [
+        "Mangaluru",
+        "Mangalore"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "food"
+      ],
+      "priority": 84,
+      "record_count": 10
+    },
+    {
+      "key": "udupi_locality",
+      "asset": "locality_packs/udupi_locality.json",
+      "center_lat": 13.3409,
+      "center_lon": 74.7421,
+      "radius_km": 18.0,
+      "cities": [
+        "Udupi"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "pilgrimage"
+      ],
+      "priority": 82,
+      "record_count": 10
+    },
+    {
+      "key": "gokarna_locality",
+      "asset": "locality_packs/gokarna_locality.json",
+      "center_lat": 14.5479,
+      "center_lon": 74.3188,
+      "radius_km": 20.0,
+      "cities": [
+        "Gokarna"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "beach"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "karwar_dandeli_locality",
+      "asset": "locality_packs/karwar_dandeli_locality.json",
+      "center_lat": 14.818,
+      "center_lon": 74.122,
+      "radius_km": 42.0,
+      "cities": [
+        "Karwar",
+        "Dandeli"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "coast",
+        "wildlife",
+        "weekend"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "sirsi_yana_locality",
+      "asset": "locality_packs/sirsi_yana_locality.json",
+      "center_lat": 14.6194,
+      "center_lon": 74.8354,
+      "radius_km": 34.0,
+      "cities": [
+        "Sirsi",
+        "Yana"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "malnad",
+        "weekend",
+        "nature"
+      ],
+      "priority": 76,
+      "record_count": 9
+    },
+    {
+      "key": "coastal_karnataka_corridor",
+      "asset": "locality_packs/coastal_karnataka_corridor.json",
+      "center_lat": 14.04,
+      "center_lon": 74.39,
+      "radius_km": 120.0,
+      "cities": [
+        "Mangaluru",
+        "Udupi",
+        "Kundapura",
+        "Gokarna",
+        "Karwar"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "corridor",
+        "coast",
+        "road-trip"
+      ],
+      "priority": 78,
+      "record_count": 8
+    }
+  ]
+}

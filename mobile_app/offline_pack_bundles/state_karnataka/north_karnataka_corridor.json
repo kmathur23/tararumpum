@@ -1,0 +1,115 @@
+[
+  {
+    "id": "nkc_rest_01",
+    "name": "A2B Tumakuru Highway",
+    "lat": 13.3042,
+    "lon": 77.111,
+    "category": "restaurant",
+    "area": "Tumakuru Highway",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Breakfast combo, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Tumakuru Highway"
+  },
+  {
+    "id": "nkc_rest_02",
+    "name": "Sri Krishna Bhavan",
+    "lat": 15.2811,
+    "lon": 75.1062,
+    "category": "restaurant",
+    "area": "Hubballi Bypass",
+    "tags": {
+      "cuisine": "north_karnataka",
+      "recommended_dishes": "Jolada rotti meals",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Hubballi Bypass"
+  },
+  {
+    "id": "nkc_rest_03",
+    "name": "Kamat Upachar Belagavi Highway",
+    "lat": 15.5162,
+    "lon": 74.9875,
+    "category": "restaurant",
+    "area": "Haveri Highway",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Haveri Highway"
+  },
+  {
+    "id": "nkc_hosp_01",
+    "name": "SS Narayana Heart Centre Davangere",
+    "lat": 14.4705,
+    "lon": 75.9152,
+    "category": "hospital",
+    "area": "Davangere",
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Davangere"
+  },
+  {
+    "id": "nkc_fuel_01",
+    "name": "IndianOil Chitradurga NH48",
+    "lat": 14.2286,
+    "lon": 76.4002,
+    "category": "fuel",
+    "area": "Chitradurga Highway",
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Chitradurga Highway"
+  },
+  {
+    "id": "nkc_repair_01",
+    "name": "TVS Service Hubballi Bypass",
+    "lat": 15.3698,
+    "lon": 75.1416,
+    "category": "repair",
+    "area": "Hubballi Bypass",
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Hubballi Bypass"
+  },
+  {
+    "id": "nkc_tour_01",
+    "name": "Chitradurga Fort Exit Stop",
+    "lat": 14.2267,
+    "lon": 76.3987,
+    "category": "tourist",
+    "area": "Chitradurga",
+    "tags": {
+      "type": "heritage"
+    },
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Chitradurga"
+  },
+  {
+    "id": "nkc_hotel_01",
+    "name": "Fortune Park Hubballi",
+    "lat": 15.3627,
+    "lon": 75.1168,
+    "category": "hotel",
+    "area": "Hubballi",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "5600",
+      "checkin": "14:00",
+      "checkout": "11:00",
+      "facilities": "Wi-Fi, Breakfast, Parking"
+    },
+    "city": "North Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Hubballi"
+  }
+]

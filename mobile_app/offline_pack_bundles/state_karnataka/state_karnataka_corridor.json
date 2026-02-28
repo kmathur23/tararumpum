@@ -1,0 +1,66 @@
+[
+  {
+    "id": "ktk_corr_01",
+    "name": "Kamat Lokaruchi",
+    "lat": 12.8006,
+    "lon": 77.3867,
+    "category": "restaurant",
+    "area": "Ramanagara",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Breakfast buffet, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Ramanagara"
+  },
+  {
+    "id": "ktk_corr_02",
+    "name": "Empire Shivalli",
+    "lat": 12.9145,
+    "lon": 75.7873,
+    "category": "restaurant",
+    "area": "Sakleshpur Highway",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Sakleshpur Highway"
+  },
+  {
+    "id": "ktk_corr_03",
+    "name": "Hotel Apoorva Deluxe",
+    "lat": 13.3411,
+    "lon": 74.7429,
+    "category": "restaurant",
+    "area": "Udupi Highway",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Snacks",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Udupi Highway"
+  },
+  {
+    "id": "ktk_corr_04",
+    "name": "Sri Krishna Bhavan",
+    "lat": 15.2811,
+    "lon": 75.1062,
+    "category": "restaurant",
+    "area": "Hubballi Bypass",
+    "tags": {
+      "cuisine": "north_karnataka",
+      "recommended_dishes": "Jolada rotti meals",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Karnataka Corridor",
+    "state": "Karnataka",
+    "locality": "Hubballi Bypass"
+  }
+]

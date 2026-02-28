@@ -1,0 +1,66 @@
+[
+  {
+    "id": "ngp_pack_rest_01",
+    "name": "Haldiram's Thaat Baat",
+    "lat": 21.13,
+    "lon": 79.058,
+    "category": "restaurant",
+    "area": "Sitabuldi",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Chaat, Sweets, Thali",
+      "menu_highlights": "Snacks, Dessert, Tea"
+    },
+    "city": "Nagpur",
+    "state": "Maharashtra",
+    "locality": "Sitabuldi"
+  },
+  {
+    "id": "ngp_pack_rest_02",
+    "name": "Naivedyam",
+    "lat": 21.1214,
+    "lon": 79.0558,
+    "category": "restaurant",
+    "area": "Civil Lines",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Dosa, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Nagpur",
+    "state": "Maharashtra",
+    "locality": "Civil Lines"
+  },
+  {
+    "id": "ngp_pack_rest_03",
+    "name": "Barbeque Sadar",
+    "lat": 21.1623,
+    "lon": 79.0825,
+    "category": "restaurant",
+    "area": "Sadar",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Kebabs, Curry",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Nagpur",
+    "state": "Maharashtra",
+    "locality": "Sadar"
+  },
+  {
+    "id": "ngp_pack_rest_04",
+    "name": "Fuel Headquarters",
+    "lat": 21.1157,
+    "lon": 79.0522,
+    "category": "restaurant",
+    "area": "Civil Lines",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Burgers",
+      "menu_highlights": "Breakfast combo, Mains, Coffee"
+    },
+    "city": "Nagpur",
+    "state": "Maharashtra",
+    "locality": "Civil Lines"
+  }
+]

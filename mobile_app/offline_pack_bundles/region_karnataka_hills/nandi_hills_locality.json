@@ -1,0 +1,157 @@
+[
+  {
+    "id": "ndi_rest_01",
+    "name": "Nandi Upachar",
+    "lat": 13.2598,
+    "lon": 77.7162,
+    "category": "restaurant",
+    "area": "Devanahalli",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli, Dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Devanahalli",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_hotel_01",
+    "name": "Discovery Village Nandi Foothills",
+    "lat": 13.382,
+    "lon": 77.6995,
+    "category": "hotel",
+    "area": "Nandi Foothills",
+    "tags": {
+      "star_rating": "4",
+      "nightly_fare_inr": "6800",
+      "checkin": "13:00",
+      "checkout": "11:00",
+      "facilities": "Pool, Wi-Fi, Breakfast"
+    },
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Nandi Foothills",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_tour_01",
+    "name": "Nandi Hills Sunrise View",
+    "lat": 13.3861,
+    "lon": 77.6838,
+    "category": "tourist",
+    "area": "Nandi Hills",
+    "tags": {
+      "type": "viewpoint",
+      "opening_hours": "06:00-18:00",
+      "best_time": "sunrise"
+    },
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Nandi Hills",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_tour_02",
+    "name": "Bhoga Nandeeshwara Temple",
+    "lat": 13.3991,
+    "lon": 77.7043,
+    "category": "tourist",
+    "area": "Nandi",
+    "tags": {
+      "type": "pilgrimage",
+      "opening_hours": "07:00-20:00"
+    },
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Nandi",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_tour_03",
+    "name": "Skandagiri Base",
+    "lat": 13.4241,
+    "lon": 77.7076,
+    "category": "tourist",
+    "area": "Kalavara",
+    "tags": {
+      "type": "trek",
+      "best_time": "early_morning"
+    },
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Kalavara",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_tour_04",
+    "name": "Chikkaballapur Town Market",
+    "lat": 13.4342,
+    "lon": 77.7315,
+    "category": "tourist",
+    "area": "Chikkaballapur",
+    "tags": {
+      "type": "shopping",
+      "opening_hours": "10:00-21:00"
+    },
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Chikkaballapur",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_hosp_01",
+    "name": "District Hospital Chikkaballapur",
+    "lat": 13.4382,
+    "lon": 77.7311,
+    "category": "hospital",
+    "area": "Chikkaballapur",
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Chikkaballapur",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_fuel_01",
+    "name": "IndianOil Devanahalli Highway",
+    "lat": 13.2461,
+    "lon": 77.7135,
+    "category": "fuel",
+    "area": "Devanahalli",
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Devanahalli",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "id": "ndi_repair_01",
+    "name": "Bosch Car Service Devanahalli",
+    "lat": 13.2446,
+    "lon": 77.7078,
+    "category": "repair",
+    "area": "Devanahalli",
+    "city": "Nandi Hills",
+    "state": "Karnataka",
+    "locality": "Devanahalli",
+    "aliases": [
+      "Chikkaballapur"
+    ]
+  }
+]

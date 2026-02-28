@@ -78,5 +78,85 @@
     "city": "Pune",
     "state": "Maharashtra",
     "locality": "Karve Nagar"
+  },
+  {
+    "id": "pun_pack_rest_06",
+    "name": "Irani Cafe Deccan",
+    "lat": 18.5174,
+    "lon": 73.8413,
+    "category": "restaurant",
+    "area": "Deccan",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Bun maska, Chai",
+      "menu_highlights": "Breakfast combo, Bakery, Tea"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Deccan"
+  },
+  {
+    "id": "pun_pack_rest_07",
+    "name": "Marz-O-Rin",
+    "lat": 18.5201,
+    "lon": 73.8789,
+    "category": "restaurant",
+    "area": "Camp",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Cheese sandwiches",
+      "menu_highlights": "Breakfast combo, Snacks, Coffee"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Camp"
+  },
+  {
+    "id": "pun_pack_rest_08",
+    "name": "Kayani Bakery",
+    "lat": 18.5208,
+    "lon": 73.877,
+    "category": "restaurant",
+    "area": "Camp",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Shrewsbury biscuits",
+      "menu_highlights": "Bakery, Snacks, Tea"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Camp"
+  },
+  {
+    "id": "pun_pack_rest_09",
+    "name": "Le Plaisir",
+    "lat": 18.5155,
+    "lon": 73.8378,
+    "category": "restaurant",
+    "area": "Deccan",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Brunch, Pasta",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Deccan"
+  },
+  {
+    "id": "pun_pack_rest_10",
+    "name": "Chitale Bandhu Deccan",
+    "lat": 18.5134,
+    "lon": 73.8419,
+    "category": "restaurant",
+    "area": "Deccan",
+    "tags": {
+      "cuisine": "snacks",
+      "recommended_dishes": "Bakharwadi, Sweets",
+      "menu_highlights": "Snacks, Dessert, Tea"
+    },
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Deccan"
   }
 ]

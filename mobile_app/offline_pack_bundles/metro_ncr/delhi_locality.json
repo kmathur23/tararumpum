@@ -1,0 +1,162 @@
+[
+  {
+    "id": "del_pack_rest_01",
+    "name": "Bukhara",
+    "lat": 28.5925,
+    "lon": 77.17,
+    "category": "restaurant",
+    "area": "Chanakyapuri",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Dal Bukhara, Kebabs",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Chanakyapuri"
+  },
+  {
+    "id": "del_pack_rest_02",
+    "name": "Andhra Bhavan Canteen",
+    "lat": 28.617,
+    "lon": 77.2322,
+    "category": "restaurant",
+    "area": "India Gate",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Andhra meals, Fry",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "India Gate"
+  },
+  {
+    "id": "del_pack_rest_03",
+    "name": "Big Chill Khan Market",
+    "lat": 28.6006,
+    "lon": 77.227,
+    "category": "restaurant",
+    "area": "Khan Market",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Pasta, Cheesecake",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Khan Market"
+  },
+  {
+    "id": "del_pack_rest_04",
+    "name": "Al Jawahar",
+    "lat": 28.6506,
+    "lon": 77.2332,
+    "category": "restaurant",
+    "area": "Jama Masjid",
+    "tags": {
+      "cuisine": "mughlai",
+      "recommended_dishes": "Chicken jahangiri, Kebabs",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Jama Masjid"
+  },
+  {
+    "id": "del_pack_rest_05",
+    "name": "Rajinder Da Dhaba",
+    "lat": 28.587,
+    "lon": 77.188,
+    "category": "restaurant",
+    "area": "Safdarjung",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Butter chicken, Kebab roll",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Safdarjung"
+  },
+  {
+    "id": "del_pack_rest_06",
+    "name": "Khan Chacha",
+    "lat": 28.599,
+    "lon": 77.2273,
+    "category": "restaurant",
+    "area": "Khan Market",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Kebab rolls",
+      "menu_highlights": "Snacks, Wraps, Tea"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Khan Market"
+  },
+  {
+    "id": "del_pack_rest_07",
+    "name": "Moolchand Paratha",
+    "lat": 28.5738,
+    "lon": 77.2369,
+    "category": "restaurant",
+    "area": "Defence Colony",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Parathas, Tea",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Defence Colony"
+  },
+  {
+    "id": "del_pack_rest_08",
+    "name": "Sita Ram Diwan Chand",
+    "lat": 28.6421,
+    "lon": 77.2185,
+    "category": "restaurant",
+    "area": "Paharganj",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Chole bhature",
+      "menu_highlights": "Breakfast combo, Snacks, Tea"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Paharganj"
+  },
+  {
+    "id": "del_pack_rest_09",
+    "name": "Juggernaut",
+    "lat": 28.6316,
+    "lon": 77.2209,
+    "category": "restaurant",
+    "area": "Connaught Place",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mini tiffin, Filter coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Connaught Place"
+  },
+  {
+    "id": "del_pack_rest_10",
+    "name": "Diggin",
+    "lat": 28.5937,
+    "lon": 77.2259,
+    "category": "restaurant",
+    "area": "Lodhi Colony",
+    "tags": {
+      "cuisine": "continental",
+      "recommended_dishes": "Pasta, Desserts",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    },
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Lodhi Colony"
+  }
+]

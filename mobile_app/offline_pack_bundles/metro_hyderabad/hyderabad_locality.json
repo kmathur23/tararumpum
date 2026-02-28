@@ -1,0 +1,162 @@
+[
+  {
+    "id": "hyd_pack_rest_01",
+    "name": "Cafe Niloufer",
+    "lat": 17.3995,
+    "lon": 78.4628,
+    "category": "restaurant",
+    "area": "Lakdikapul",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Osmania biscuits, Chai",
+      "menu_highlights": "Bakery, Tea, Snacks"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Lakdikapul"
+  },
+  {
+    "id": "hyd_pack_rest_02",
+    "name": "Ram Ki Bandi",
+    "lat": 17.399,
+    "lon": 78.476,
+    "category": "restaurant",
+    "area": "Nampally",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Butter dosa, Idli",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Nampally"
+  },
+  {
+    "id": "hyd_pack_rest_03",
+    "name": "Pista House",
+    "lat": 17.3875,
+    "lon": 78.4754,
+    "category": "restaurant",
+    "area": "Charminar",
+    "tags": {
+      "cuisine": "hyderabadi",
+      "recommended_dishes": "Haleem, Biryani",
+      "menu_highlights": "Biryani, Curry, Dessert"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Charminar"
+  },
+  {
+    "id": "hyd_pack_rest_04",
+    "name": "Shadab Hotel",
+    "lat": 17.3629,
+    "lon": 78.4771,
+    "category": "restaurant",
+    "area": "Charminar",
+    "tags": {
+      "cuisine": "hyderabadi",
+      "recommended_dishes": "Biryani, Kebabs",
+      "menu_highlights": "Biryani, Starters, Curry"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Charminar"
+  },
+  {
+    "id": "hyd_pack_rest_05",
+    "name": "Ram Ki Bandi Hitech City",
+    "lat": 17.4477,
+    "lon": 78.3816,
+    "category": "restaurant",
+    "area": "Hitech City",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Dosa, Coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Hitech City"
+  },
+  {
+    "id": "hyd_pack_rest_06",
+    "name": "Sarvi Restaurant",
+    "lat": 17.414,
+    "lon": 78.4622,
+    "category": "restaurant",
+    "area": "Banjara Hills",
+    "tags": {
+      "cuisine": "hyderabadi",
+      "recommended_dishes": "Mutton biryani, Kebabs",
+      "menu_highlights": "Biryani, Starters, Curry"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Banjara Hills"
+  },
+  {
+    "id": "hyd_pack_rest_07",
+    "name": "Roastery Coffee House",
+    "lat": 17.4309,
+    "lon": 78.4097,
+    "category": "restaurant",
+    "area": "Banjara Hills",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Desserts",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Banjara Hills"
+  },
+  {
+    "id": "hyd_pack_rest_08",
+    "name": "Rayalaseema Ruchulu",
+    "lat": 17.4192,
+    "lon": 78.4482,
+    "category": "restaurant",
+    "area": "Jubilee Hills",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Ragi sangati, Chicken fry",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Jubilee Hills"
+  },
+  {
+    "id": "hyd_pack_rest_09",
+    "name": "Tatva",
+    "lat": 17.4397,
+    "lon": 78.3698,
+    "category": "restaurant",
+    "area": "Hitech City",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Kebabs, Curries",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Hitech City"
+  },
+  {
+    "id": "hyd_pack_rest_10",
+    "name": "Concu",
+    "lat": 17.4318,
+    "lon": 78.4126,
+    "category": "restaurant",
+    "area": "Jubilee Hills",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Croissants, Cheesecake",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Jubilee Hills"
+  }
+]

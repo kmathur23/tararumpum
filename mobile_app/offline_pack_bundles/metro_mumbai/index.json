@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "mumbai_locality",
+      "asset": "locality_packs/mumbai_locality.json",
+      "center_lat": 19.076,
+      "center_lon": 72.8777,
+      "radius_km": 22.0,
+      "cities": [
+        "Mumbai",
+        "Bombay"
+      ],
+      "states": [
+        "Maharashtra"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 90,
+      "record_count": 10
+    },
+    {
+      "key": "mumbai_pune_corridor",
+      "asset": "locality_packs/mumbai_pune_corridor.json",
+      "center_lat": 18.79,
+      "center_lon": 73.35,
+      "radius_km": 45.0,
+      "cities": [
+        "Mumbai",
+        "Pune",
+        "Lonavala"
+      ],
+      "states": [
+        "Maharashtra"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 84,
+      "record_count": 4
+    }
+  ]
+}

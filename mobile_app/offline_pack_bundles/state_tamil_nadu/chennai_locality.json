@@ -1,0 +1,97 @@
+[
+  {
+    "id": "chn_pack_rest_01",
+    "name": "Sangeetha Veg Restaurant",
+    "lat": 13.0604,
+    "lon": 80.2496,
+    "category": "restaurant",
+    "area": "Nungambakkam",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mini tiffin, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Nungambakkam",
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_pack_rest_02",
+    "name": "Junior Kuppanna",
+    "lat": 13.0483,
+    "lon": 80.2427,
+    "category": "restaurant",
+    "area": "T Nagar",
+    "tags": {
+      "cuisine": "kongu",
+      "recommended_dishes": "Mutton biryani, Pallipalayam",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "T Nagar",
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_pack_rest_03",
+    "name": "Mathsya",
+    "lat": 13.0603,
+    "lon": 80.251,
+    "category": "restaurant",
+    "area": "Egmore",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Thali, Tandoori",
+      "menu_highlights": "Starters, Curries, Breads"
+    },
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Egmore",
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_pack_rest_04",
+    "name": "Absolute Barbecues T Nagar",
+    "lat": 13.0405,
+    "lon": 80.2321,
+    "category": "restaurant",
+    "area": "T Nagar",
+    "tags": {
+      "cuisine": "buffet",
+      "recommended_dishes": "Grill buffet, Desserts",
+      "menu_highlights": "Buffet, Mains, Dessert"
+    },
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "T Nagar",
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_pack_rest_05",
+    "name": "Nair Mess",
+    "lat": 13.0259,
+    "lon": 80.2554,
+    "category": "restaurant",
+    "area": "Teynampet",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Fish fry",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Teynampet",
+    "aliases": [
+      "Madras"
+    ]
+  }
+]

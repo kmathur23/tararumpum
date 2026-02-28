@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "chennai_locality",
+      "asset": "locality_packs/chennai_locality.json",
+      "center_lat": 13.0827,
+      "center_lon": 80.2707,
+      "radius_km": 20.0,
+      "cities": [
+        "Chennai",
+        "Madras"
+      ],
+      "states": [
+        "Tamil Nadu"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 84,
+      "record_count": 5
+    },
+    {
+      "key": "chennai_pondicherry_corridor",
+      "asset": "locality_packs/chennai_pondicherry_corridor.json",
+      "center_lat": 12.4,
+      "center_lon": 80.15,
+      "radius_km": 65.0,
+      "cities": [
+        "Chennai",
+        "Puducherry",
+        "Pondicherry",
+        "Mahabalipuram"
+      ],
+      "states": [
+        "Tamil Nadu",
+        "Puducherry"
+      ],
+      "tags": [
+        "corridor",
+        "weekend"
+      ],
+      "priority": 78,
+      "record_count": 4
+    },
+    {
+      "key": "coimbatore_locality",
+      "asset": "locality_packs/coimbatore_locality.json",
+      "center_lat": 11.0168,
+      "center_lon": 76.9558,
+      "radius_km": 16.0,
+      "cities": [
+        "Coimbatore"
+      ],
+      "states": [
+        "Tamil Nadu"
+      ],
+      "tags": [
+        "metro",
+        "food"
+      ],
+      "priority": 68,
+      "record_count": 5
+    }
+  ]
+}

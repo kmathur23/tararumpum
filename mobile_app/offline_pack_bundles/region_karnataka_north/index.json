@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "generated_at": "2026-02-28T06:52:56.898050+00:00",
+  "packs": [
+    {
+      "key": "tumakuru_locality",
+      "asset": "locality_packs/tumakuru_locality.json",
+      "center_lat": 13.3409,
+      "center_lon": 77.101,
+      "radius_km": 24.0,
+      "cities": [
+        "Tumakuru",
+        "Tumkur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "central",
+        "weekend",
+        "temple"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "davangere_chitradurga_locality",
+      "asset": "locality_packs/davangere_chitradurga_locality.json",
+      "center_lat": 14.4661,
+      "center_lon": 75.9216,
+      "radius_km": 36.0,
+      "cities": [
+        "Davangere",
+        "Chitradurga"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "central",
+        "road-trip",
+        "food"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "hubballi_dharwad_locality",
+      "asset": "locality_packs/hubballi_dharwad_locality.json",
+      "center_lat": 15.3647,
+      "center_lon": 75.124,
+      "radius_km": 26.0,
+      "cities": [
+        "Hubballi",
+        "Dharwad"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "city",
+        "food"
+      ],
+      "priority": 84,
+      "record_count": 9
+    },
+    {
+      "key": "belagavi_locality",
+      "asset": "locality_packs/belagavi_locality.json",
+      "center_lat": 15.8497,
+      "center_lon": 74.4977,
+      "radius_km": 24.0,
+      "cities": [
+        "Belagavi",
+        "Belgaum"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "city",
+        "heritage"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "vijayapura_locality",
+      "asset": "locality_packs/vijayapura_locality.json",
+      "center_lat": 16.8302,
+      "center_lon": 75.71,
+      "radius_km": 26.0,
+      "cities": [
+        "Vijayapura",
+        "Bijapur"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 80,
+      "record_count": 9
+    },
+    {
+      "key": "kalaburagi_locality",
+      "asset": "locality_packs/kalaburagi_locality.json",
+      "center_lat": 17.3297,
+      "center_lon": 76.8343,
+      "radius_km": 24.0,
+      "cities": [
+        "Kalaburagi",
+        "Gulbarga"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 78,
+      "record_count": 9
+    },
+    {
+      "key": "bidar_locality",
+      "asset": "locality_packs/bidar_locality.json",
+      "center_lat": 17.9133,
+      "center_lon": 77.5301,
+      "radius_km": 22.0,
+      "cities": [
+        "Bidar"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 76,
+      "record_count": 9
+    },
+    {
+      "key": "ballari_locality",
+      "asset": "locality_packs/ballari_locality.json",
+      "center_lat": 15.1394,
+      "center_lon": 76.9214,
+      "radius_km": 22.0,
+      "cities": [
+        "Ballari",
+        "Bellary"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "north",
+        "heritage",
+        "city"
+      ],
+      "priority": 74,
+      "record_count": 9
+    },
+    {
+      "key": "north_karnataka_corridor",
+      "asset": "locality_packs/north_karnataka_corridor.json",
+      "center_lat": 15.38,
+      "center_lon": 75.64,
+      "radius_km": 135.0,
+      "cities": [
+        "Tumakuru",
+        "Chitradurga",
+        "Davangere",
+        "Hubballi",
+        "Belagavi",
+        "Vijayapura"
+      ],
+      "states": [
+        "Karnataka"
+      ],
+      "tags": [
+        "karnataka",
+        "corridor",
+        "north",
+        "road-trip"
+      ],
+      "priority": 78,
+      "record_count": 8
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "id": "koc_pack_rest_01",
+    "name": "Paragon Restaurant",
+    "lat": 9.9814,
+    "lon": 76.2788,
+    "category": "restaurant",
+    "area": "Marine Drive",
+    "tags": {
+      "cuisine": "kerala",
+      "recommended_dishes": "Fish mango curry, Biryani",
+      "menu_highlights": "Meals, Curry, Dessert"
+    },
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Marine Drive",
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_pack_rest_02",
+    "name": "Fort House Restaurant",
+    "lat": 9.9664,
+    "lon": 76.2437,
+    "category": "restaurant",
+    "area": "Fort Kochi",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Grilled fish, Appam",
+      "menu_highlights": "Seafood, Mains, Dessert"
+    },
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_pack_rest_03",
+    "name": "Seagull",
+    "lat": 9.9641,
+    "lon": 76.2427,
+    "category": "restaurant",
+    "area": "Fort Kochi",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Fish curry, Prawns",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    },
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_pack_rest_04",
+    "name": "Qissa Cafe",
+    "lat": 9.9665,
+    "lon": 76.243,
+    "category": "restaurant",
+    "area": "Fort Kochi",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Coffee, Cakes",
+      "menu_highlights": "Bakery, Coffee, Dessert"
+    },
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "aliases": [
+      "Cochin"
+    ]
+  }
+]
