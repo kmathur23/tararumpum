@@ -18,7 +18,7 @@ val defaultOllamaUrl =
         ?: "http://10.0.2.2:11434/api/generate"
 val defaultLlamaModel =
     (project.findProperty("LOCAL_LLM_MODEL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
-        ?: "gemma3:1b"
+        ?: "llama3.2"
 val defaultLoraModel =
     (project.findProperty("LOCAL_LORA_MODEL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
         ?: "tararumpum-grounded-lora:latest"
@@ -42,7 +42,7 @@ val defaultOnDeviceModelUrl =
         ?: ""
 val defaultOnDeviceModelFile =
     (project.findProperty("ONDEVICE_MODEL_FILE") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
-        ?: "gemma3-1b-it-int4.task"
+        ?: "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
 val defaultFastApiBaseUrl =
     (project.findProperty("FASTAPI_BASE_URL") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
         ?: ""

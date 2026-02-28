@@ -11,6 +11,7 @@ import com.tararumpum.mobile.model.ItineraryPlan
 import com.tararumpum.mobile.model.TripRequest
 import com.tararumpum.mobile.model.ViaStop
 import com.tararumpum.mobile.planner.NativePlannerEngine
+import com.tararumpum.mobile.planner.PlannerProgressUpdate
 import com.tararumpum.mobile.util.SecurityUtils
 import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -275,6 +276,7 @@ class PlannerRepository(
         endpointSettings: EndpointSettings,
         userName: String,
         userEmail: String,
+        onProgress: ((PlannerProgressUpdate) -> Unit)? = null,
     ): ItineraryPlan {
         val canUseRemote = fastApiPlannerClient.isConfigured() && userEmail.isNotBlank()
         if (canUseRemote) {
@@ -293,7 +295,7 @@ class PlannerRepository(
             }
         }
         _remoteContext.value = null
-        return plannerEngine.generate(request, endpointSettings)
+        return plannerEngine.generate(request, endpointSettings, onProgress = onProgress)
     }
 
     suspend fun submitFeedback(

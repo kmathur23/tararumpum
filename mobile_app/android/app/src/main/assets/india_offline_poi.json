@@ -1,50 +1,3691 @@
 [
-  {"id":"blr_rest_01","name":"CTR Bengaluru","lat":12.9987,"lon":77.5696,"category":"restaurant","area":"Malleshwaram","tags":{"cuisine":"south_indian","recommended_dishes":"Benne dosa, Filter coffee"}},
-  {"id":"blr_rest_02","name":"MTR Lalbagh","lat":12.9505,"lon":77.5848,"category":"restaurant","area":"Lalbagh","tags":{"cuisine":"south_indian","recommended_dishes":"Rava idli, Meals"}},
-  {"id":"blr_hosp_01","name":"Manipal Hospital Old Airport Road","lat":12.9602,"lon":77.6486,"category":"hospital","area":"Old Airport Road","tags":{"phone":"080-22221111"}},
-  {"id":"blr_hosp_02","name":"Narayana Health City","lat":12.8000,"lon":77.7050,"category":"hospital","area":"Bommasandra","tags":{"phone":"080-71222222"}},
-  {"id":"blr_repair_01","name":"Bosch Car Service Koramangala","lat":12.9352,"lon":77.6245,"category":"repair","area":"Koramangala","tags":{"phone":"080-40001111"}},
-  {"id":"blr_fuel_01","name":"Shell NICE Road","lat":12.9138,"lon":77.4797,"category":"fuel","area":"NICE Corridor","tags":{"open":"24x7"}},
-  {"id":"ram_rest_01","name":"Kamat Lokaruchi","lat":12.7190,"lon":77.2790,"category":"restaurant","area":"Ramanagara","tags":{"cuisine":"karnataka","recommended_dishes":"Ragi mudde, Jolada rotti"}},
-  {"id":"ram_hosp_01","name":"Ramanagara District Hospital","lat":12.7180,"lon":77.2830,"category":"hospital","area":"Ramanagara","tags":{"phone":"080-27271111"}},
-  {"id":"bidadi_rest_01","name":"Bidadi Thatte Idli","lat":12.7972,"lon":77.3848,"category":"restaurant","area":"Bidadi","tags":{"recommended_dishes":"Thatte idli, Vada"}},
-  {"id":"mandya_rest_01","name":"Adyar Ananda Bhavan Mandya","lat":12.5239,"lon":76.8970,"category":"restaurant","area":"Mandya","tags":{"cuisine":"south_indian"}},
-  {"id":"mandya_hosp_01","name":"MIMS Mandya","lat":12.5234,"lon":76.8938,"category":"hospital","area":"Mandya","tags":{"phone":"08232-220000"}},
-  {"id":"mys_rest_01","name":"RRR Mysore","lat":12.3051,"lon":76.6551,"category":"restaurant","area":"Mysuru","tags":{"cuisine":"andhra","recommended_dishes":"Chicken fry, Mutton meals"}},
-  {"id":"mys_rest_02","name":"Mylari Hotel","lat":12.3136,"lon":76.6491,"category":"restaurant","area":"Mysuru","tags":{"cuisine":"south_indian","recommended_dishes":"Mysore masala dosa"}},
-  {"id":"mys_hosp_01","name":"Apollo BGS Hospitals Mysore","lat":12.2818,"lon":76.6449,"category":"hospital","area":"Kuvempunagar","tags":{"phone":"0821-2568888"}},
-  {"id":"mys_hosp_02","name":"JSS Hospital Mysuru","lat":12.2943,"lon":76.6508,"category":"hospital","area":"Mysuru","tags":{"phone":"0821-2548255"}},
-  {"id":"mys_repair_01","name":"TVS Service Mysuru","lat":12.3032,"lon":76.6701,"category":"repair","area":"Mysuru","tags":{"phone":"0821-4007000"}},
-  {"id":"mys_fuel_01","name":"IndianOil Mysuru Ring Road","lat":12.2830,"lon":76.6902,"category":"fuel","area":"Mysuru","tags":{"open":"24x7"}},
-  {"id":"mys_hotel_01","name":"Radisson Blu Plaza Mysore","lat":12.3058,"lon":76.6637,"category":"hotel","area":"Mysuru","tags":{"stars":"5"}},
-  {"id":"mys_hotel_02","name":"Royal Orchid Metropole","lat":12.3080,"lon":76.6504,"category":"hotel","area":"Mysuru","tags":{"stars":"4"}},
-  {"id":"mys_spot_01","name":"Mysore Palace","lat":12.3051,"lon":76.6551,"category":"tourist","area":"Mysuru","tags":{"type":"heritage"}},
-  {"id":"mys_spot_02","name":"Chamundi Hills","lat":12.2723,"lon":76.6707,"category":"tourist","area":"Mysuru","tags":{"type":"viewpoint"}},
-  {"id":"sri_rest_01","name":"A2B Srirangapatna","lat":12.4201,"lon":76.6948,"category":"restaurant","area":"Srirangapatna","tags":{"cuisine":"south_indian"}},
-  {"id":"sri_hosp_01","name":"Srirangapatna General Hospital","lat":12.4208,"lon":76.6938,"category":"hospital","area":"Srirangapatna","tags":{"phone":"08236-252222"}},
-  {"id":"chn_rest_01","name":"Murugan Idli Shop T Nagar","lat":13.0409,"lon":80.2337,"category":"restaurant","area":"Chennai","tags":{"cuisine":"south_indian","recommended_dishes":"Mini idli, Ghee podi dosa"}},
-  {"id":"chn_hosp_01","name":"Apollo Hospitals Greams Road","lat":13.0635,"lon":80.2519,"category":"hospital","area":"Chennai","tags":{"phone":"044-28293333"}},
-  {"id":"chn_repair_01","name":"CarzSpa Chennai","lat":13.0510,"lon":80.2125,"category":"repair","area":"Chennai","tags":{"phone":"044-40000000"}},
-  {"id":"chn_hotel_01","name":"ITC Grand Chola","lat":13.0106,"lon":80.2207,"category":"hotel","area":"Chennai","tags":{"stars":"5"}},
-  {"id":"chn_spot_01","name":"Marina Beach","lat":13.0499,"lon":80.2824,"category":"tourist","area":"Chennai","tags":{"type":"beach"}},
-  {"id":"hyd_rest_01","name":"Paradise Biryani Secunderabad","lat":17.4420,"lon":78.4983,"category":"restaurant","area":"Hyderabad","tags":{"cuisine":"biryani","recommended_dishes":"Chicken biryani, Double ka meetha"}},
-  {"id":"hyd_hosp_01","name":"Yashoda Hospitals Secunderabad","lat":17.4408,"lon":78.5002,"category":"hospital","area":"Hyderabad","tags":{"phone":"040-27713333"}},
-  {"id":"hyd_hotel_01","name":"Taj Krishna","lat":17.4230,"lon":78.4565,"category":"hotel","area":"Hyderabad","tags":{"stars":"5"}},
-  {"id":"hyd_spot_01","name":"Charminar","lat":17.3616,"lon":78.4747,"category":"tourist","area":"Hyderabad","tags":{"type":"heritage"}},
-  {"id":"mum_rest_01","name":"Britannia and Co","lat":18.9378,"lon":72.8332,"category":"restaurant","area":"Mumbai","tags":{"cuisine":"parsi","recommended_dishes":"Berry pulao"}},
-  {"id":"mum_hosp_01","name":"Lilavati Hospital","lat":19.0509,"lon":72.8269,"category":"hospital","area":"Mumbai","tags":{"phone":"022-26751000"}},
-  {"id":"mum_hotel_01","name":"The Taj Mahal Palace","lat":18.9218,"lon":72.8330,"category":"hotel","area":"Mumbai","tags":{"stars":"5"}},
-  {"id":"mum_spot_01","name":"Gateway of India","lat":18.9220,"lon":72.8347,"category":"tourist","area":"Mumbai","tags":{"type":"landmark"}},
-  {"id":"del_rest_01","name":"Karim's Jama Masjid","lat":28.6507,"lon":77.2334,"category":"restaurant","area":"Delhi","tags":{"cuisine":"mughlai","recommended_dishes":"Mutton korma"}},
-  {"id":"del_hosp_01","name":"AIIMS Delhi","lat":28.5672,"lon":77.2100,"category":"hospital","area":"Delhi","tags":{"phone":"011-26588500"}},
-  {"id":"del_spot_01","name":"India Gate","lat":28.6129,"lon":77.2295,"category":"tourist","area":"Delhi","tags":{"type":"monument"}},
-  {"id":"jai_rest_01","name":"Laxmi Misthan Bhandar","lat":26.9155,"lon":75.8196,"category":"restaurant","area":"Jaipur","tags":{"cuisine":"rajasthani","recommended_dishes":"Dal baati churma"}},
-  {"id":"jai_hosp_01","name":"SMS Hospital Jaipur","lat":26.9044,"lon":75.8077,"category":"hospital","area":"Jaipur","tags":{"phone":"0141-2518201"}},
-  {"id":"jai_spot_01","name":"Amber Fort","lat":26.9855,"lon":75.8513,"category":"tourist","area":"Jaipur","tags":{"type":"fort"}},
-  {"id":"goa_rest_01","name":"Fisherman's Wharf","lat":15.1452,"lon":73.9737,"category":"restaurant","area":"Goa","tags":{"cuisine":"seafood","recommended_dishes":"Goan fish curry"}},
-  {"id":"goa_hosp_01","name":"Goa Medical College","lat":15.4639,"lon":73.8544,"category":"hospital","area":"Goa","tags":{"phone":"0832-2458700"}},
-  {"id":"goa_spot_01","name":"Baga Beach","lat":15.5568,"lon":73.7517,"category":"tourist","area":"Goa","tags":{"type":"beach"}},
-  {"id":"leh_hosp_01","name":"SNM Hospital Leh","lat":34.1663,"lon":77.5849,"category":"hospital","area":"Leh","tags":{"phone":"01982-252042"}},
-  {"id":"leh_rest_01","name":"Gesmo Restaurant Leh","lat":34.1657,"lon":77.5846,"category":"restaurant","area":"Leh","tags":{"recommended_dishes":"Thukpa, Momos"}},
-  {"id":"leh_spot_01","name":"Shanti Stupa","lat":34.1566,"lon":77.5897,"category":"tourist","area":"Leh","tags":{"type":"viewpoint"}}
+  {
+    "id": "blr_rest_01",
+    "name": "CTR Bengaluru",
+    "lat": 12.9987,
+    "lon": 77.5696,
+    "category": "restaurant",
+    "area": "Malleshwaram",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Malleshwaram",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Benne dosa, Filter coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_02",
+    "name": "MTR Lalbagh",
+    "lat": 12.9505,
+    "lon": 77.5848,
+    "category": "restaurant",
+    "area": "Lalbagh",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Lalbagh",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Rava idli, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_03",
+    "name": "Vidyarthi Bhavan",
+    "lat": 12.9416,
+    "lon": 77.5737,
+    "category": "restaurant",
+    "area": "Basavanagudi",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Basavanagudi",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Masala dosa, Vada, Filter coffee",
+      "menu_highlights": "Breakfast combo, Dosa, Coffee"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_04",
+    "name": "Airlines Hotel",
+    "lat": 12.9718,
+    "lon": 77.6008,
+    "category": "restaurant",
+    "area": "Lavelle Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Lavelle Road",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Idli-vada, Benne dosa, Filter coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_05",
+    "name": "Nagarjuna Residency Road",
+    "lat": 12.9698,
+    "lon": 77.6037,
+    "category": "restaurant",
+    "area": "Residency Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Residency Road",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Chicken meals, Andhra thali",
+      "menu_highlights": "Meals, Curry, Rice"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_06",
+    "name": "Meghana Foods Indiranagar",
+    "lat": 12.9719,
+    "lon": 77.6412,
+    "category": "restaurant",
+    "area": "Indiranagar",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Indiranagar",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Boneless biryani, Andhra chilli chicken",
+      "menu_highlights": "Biryani, Starters, Curry"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_07",
+    "name": "Truffles Koramangala",
+    "lat": 12.9351,
+    "lon": 77.6134,
+    "category": "restaurant",
+    "area": "Koramangala",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Burgers, Pasta, Sundae",
+      "menu_highlights": "Burgers, Mains, Dessert"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_08",
+    "name": "Harima",
+    "lat": 12.9752,
+    "lon": 77.6031,
+    "category": "restaurant",
+    "area": "Residency Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Residency Road",
+    "tags": {
+      "cuisine": "japanese",
+      "recommended_dishes": "Sushi, Tempura, Ramen",
+      "menu_highlights": "Sushi, Small plates, Noodles"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_09",
+    "name": "Yauatcha Bengaluru",
+    "lat": 12.9718,
+    "lon": 77.5946,
+    "category": "restaurant",
+    "area": "MG Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "MG Road",
+    "tags": {
+      "cuisine": "chinese",
+      "recommended_dishes": "Dimsum, Bao, Noodles",
+      "menu_highlights": "Dimsum, Small plates, Rice bowl"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_rest_10",
+    "name": "The Pump House",
+    "lat": 12.9077,
+    "lon": 77.5851,
+    "category": "restaurant",
+    "area": "JP Nagar",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "JP Nagar",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Wood-fired pizza, Grill platter, Mocktails",
+      "menu_highlights": "Appetizers, Mains, Desserts"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hosp_01",
+    "name": "Manipal Hospital Old Airport Road",
+    "lat": 12.9602,
+    "lon": 77.6486,
+    "category": "hospital",
+    "area": "Old Airport Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Old Airport Road",
+    "tags": {
+      "phone": "080-22221111"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hosp_02",
+    "name": "Narayana Health City",
+    "lat": 12.8,
+    "lon": 77.705,
+    "category": "hospital",
+    "area": "Bommasandra",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Bommasandra",
+    "tags": {
+      "phone": "080-71222222"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hosp_03",
+    "name": "St John's Medical College Hospital",
+    "lat": 12.9346,
+    "lon": 77.6207,
+    "category": "hospital",
+    "area": "Koramangala",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "tags": {
+      "phone": "080-22065000"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hosp_04",
+    "name": "Apollo Hospitals Bannerghatta Road",
+    "lat": 12.888,
+    "lon": 77.5966,
+    "category": "hospital",
+    "area": "Bannerghatta Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Bannerghatta Road",
+    "tags": {
+      "phone": "080-26304050"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hotel_01",
+    "name": "Taj West End",
+    "lat": 12.9847,
+    "lon": 77.5848,
+    "category": "hotel",
+    "area": "Race Course Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Race Course Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hotel_02",
+    "name": "ITC Gardenia",
+    "lat": 12.9609,
+    "lon": 77.5952,
+    "category": "hotel",
+    "area": "Residency Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Residency Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.itchotels.com"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hotel_03",
+    "name": "The Leela Palace Bengaluru",
+    "lat": 12.9607,
+    "lon": 77.648,
+    "category": "hotel",
+    "area": "Old Airport Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Old Airport Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.theleela.com"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_hotel_04",
+    "name": "Shangri-La Bengaluru",
+    "lat": 12.9896,
+    "lon": 77.5907,
+    "category": "hotel",
+    "area": "Palace Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Palace Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.shangri-la.com"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_spot_01",
+    "name": "Lalbagh Botanical Garden",
+    "lat": 12.9507,
+    "lon": 77.5848,
+    "category": "tourist",
+    "area": "Lalbagh",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Lalbagh",
+    "tags": {
+      "type": "garden"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_spot_02",
+    "name": "Cubbon Park",
+    "lat": 12.9763,
+    "lon": 77.5929,
+    "category": "tourist",
+    "area": "Cubbon Park",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Cubbon Park",
+    "tags": {
+      "type": "park"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_spot_03",
+    "name": "Bangalore Palace",
+    "lat": 12.9987,
+    "lon": 77.592,
+    "category": "tourist",
+    "area": "Vasanth Nagar",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Vasanth Nagar",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_spot_04",
+    "name": "ISKCON Temple Bengaluru",
+    "lat": 13.0098,
+    "lon": 77.5511,
+    "category": "tourist",
+    "area": "Rajajinagar",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Rajajinagar",
+    "tags": {
+      "type": "pilgrimage"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_spot_05",
+    "name": "Nandi Hills",
+    "lat": 13.3702,
+    "lon": 77.6835,
+    "category": "tourist",
+    "area": "Chikkaballapur",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Chikkaballapur",
+    "tags": {
+      "type": "viewpoint"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_repair_01",
+    "name": "Bosch Car Service Koramangala",
+    "lat": 12.9352,
+    "lon": 77.6245,
+    "category": "repair",
+    "area": "Koramangala",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "tags": {
+      "phone": "080-40001111"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "blr_fuel_01",
+    "name": "Shell NICE Road",
+    "lat": 12.9138,
+    "lon": 77.4797,
+    "category": "fuel",
+    "area": "NICE Corridor",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "NICE Corridor",
+    "tags": {
+      "open": "24x7"
+    },
+    "aliases": [
+      "Bangalore"
+    ]
+  },
+  {
+    "id": "bidadi_rest_01",
+    "name": "Bidadi Thatte Idli",
+    "lat": 12.7972,
+    "lon": 77.3848,
+    "category": "restaurant",
+    "area": "Bidadi",
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Bidadi",
+    "tags": {
+      "recommended_dishes": "Thatte idli, Vada",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    }
+  },
+  {
+    "id": "ram_rest_01",
+    "name": "Kamat Lokaruchi",
+    "lat": 12.719,
+    "lon": 77.279,
+    "category": "restaurant",
+    "area": "Ramanagara",
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Ramanagara",
+    "tags": {
+      "cuisine": "karnataka",
+      "recommended_dishes": "Ragi mudde, Jolada rotti",
+      "menu_highlights": "Meals, Curry, Coffee"
+    }
+  },
+  {
+    "id": "ram_hosp_01",
+    "name": "Ramanagara District Hospital",
+    "lat": 12.718,
+    "lon": 77.283,
+    "category": "hospital",
+    "area": "Ramanagara",
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Ramanagara",
+    "tags": {
+      "phone": "080-27271111"
+    }
+  },
+  {
+    "id": "ram_spot_01",
+    "name": "Janapada Loka",
+    "lat": 12.7802,
+    "lon": 77.2678,
+    "category": "tourist",
+    "area": "Ramanagara",
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Ramanagara",
+    "tags": {
+      "type": "folk_museum"
+    }
+  },
+  {
+    "id": "chp_spot_01",
+    "name": "Channapatna Craft Town",
+    "lat": 12.6513,
+    "lon": 77.2063,
+    "category": "tourist",
+    "area": "Channapatna",
+    "city": "Ramanagara",
+    "state": "Karnataka",
+    "locality": "Channapatna",
+    "tags": {
+      "type": "crafts"
+    }
+  },
+  {
+    "id": "maddur_rest_01",
+    "name": "Maddur Tiffany's",
+    "lat": 12.5827,
+    "lon": 77.0437,
+    "category": "restaurant",
+    "area": "Maddur",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Maddur",
+    "tags": {
+      "recommended_dishes": "Maddur vada, Coffee",
+      "menu_highlights": "Snacks, Tiffin, Coffee"
+    }
+  },
+  {
+    "id": "mandya_rest_01",
+    "name": "Adyar Ananda Bhavan Mandya",
+    "lat": 12.5239,
+    "lon": 76.897,
+    "category": "restaurant",
+    "area": "Mandya",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Mandya",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Dosa",
+      "menu_highlights": "Breakfast combo, Meals, Sweets"
+    }
+  },
+  {
+    "id": "mandya_hosp_01",
+    "name": "MIMS Mandya",
+    "lat": 12.5234,
+    "lon": 76.8938,
+    "category": "hospital",
+    "area": "Mandya",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Mandya",
+    "tags": {
+      "phone": "08232-220000"
+    }
+  },
+  {
+    "id": "sri_rest_01",
+    "name": "A2B Srirangapatna",
+    "lat": 12.4201,
+    "lon": 76.6948,
+    "category": "restaurant",
+    "area": "Srirangapatna",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Srirangapatna",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mini tiffin, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    }
+  },
+  {
+    "id": "sri_hosp_01",
+    "name": "Srirangapatna General Hospital",
+    "lat": 12.4208,
+    "lon": 76.6938,
+    "category": "hospital",
+    "area": "Srirangapatna",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Srirangapatna",
+    "tags": {
+      "phone": "08236-252222"
+    }
+  },
+  {
+    "id": "sri_spot_01",
+    "name": "Ranganathittu Bird Sanctuary",
+    "lat": 12.4218,
+    "lon": 76.6553,
+    "category": "tourist",
+    "area": "Srirangapatna",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Srirangapatna",
+    "tags": {
+      "type": "nature"
+    }
+  },
+  {
+    "id": "sri_spot_02",
+    "name": "Srirangapatna Fort",
+    "lat": 12.4216,
+    "lon": 76.6909,
+    "category": "tourist",
+    "area": "Srirangapatna",
+    "city": "Mandya",
+    "state": "Karnataka",
+    "locality": "Srirangapatna",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "mys_rest_01",
+    "name": "RRR Mysore",
+    "lat": 12.3051,
+    "lon": 76.6551,
+    "category": "restaurant",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "cuisine": "andhra",
+      "recommended_dishes": "Chicken fry, Mutton meals",
+      "menu_highlights": "Meals, Fry, Curry"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_rest_02",
+    "name": "Mylari Hotel",
+    "lat": 12.3136,
+    "lon": 76.6491,
+    "category": "restaurant",
+    "area": "Nazarbad",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Nazarbad",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mysore masala dosa",
+      "menu_highlights": "Breakfast combo, Dosa, Coffee"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_rest_03",
+    "name": "Hotel Hanumanthu",
+    "lat": 12.2972,
+    "lon": 76.6498,
+    "category": "restaurant",
+    "area": "Lashkar Mohalla",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Lashkar Mohalla",
+    "tags": {
+      "cuisine": "karnataka",
+      "recommended_dishes": "Mutton pulao, Kheema ball",
+      "menu_highlights": "Meals, Biryani, Curry"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_rest_04",
+    "name": "Vinayaka Mylari",
+    "lat": 12.3201,
+    "lon": 76.6504,
+    "category": "restaurant",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Set dosa, Filter coffee",
+      "menu_highlights": "Breakfast combo, Dosa, Coffee"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_rest_05",
+    "name": "Oyster Bay",
+    "lat": 12.3124,
+    "lon": 76.6519,
+    "category": "restaurant",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Mains, Seafood, Dessert",
+      "menu_highlights": "Soup, Mains, Dessert"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hosp_01",
+    "name": "Apollo BGS Hospitals Mysore",
+    "lat": 12.2818,
+    "lon": 76.6449,
+    "category": "hospital",
+    "area": "Kuvempunagar",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Kuvempunagar",
+    "tags": {
+      "phone": "0821-2568888"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hosp_02",
+    "name": "JSS Hospital Mysuru",
+    "lat": 12.2943,
+    "lon": 76.6508,
+    "category": "hospital",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "phone": "0821-2548255"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hosp_03",
+    "name": "Columbia Asia Hospital Mysore",
+    "lat": 12.3343,
+    "lon": 76.6188,
+    "category": "hospital",
+    "area": "Hebbal",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Hebbal",
+    "tags": {
+      "phone": "0821-3989898"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hotel_01",
+    "name": "Radisson Blu Plaza Mysore",
+    "lat": 12.3058,
+    "lon": 76.6637,
+    "category": "hotel",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.radissonhotels.com"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hotel_02",
+    "name": "Royal Orchid Metropole",
+    "lat": 12.308,
+    "lon": 76.6504,
+    "category": "hotel",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "stars": "4",
+      "website": "https://www.royalorchidhotels.com"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hotel_03",
+    "name": "Grand Mercure Mysore",
+    "lat": 12.3235,
+    "lon": 76.6627,
+    "category": "hotel",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "stars": "5",
+      "website": "https://all.accor.com"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_hotel_04",
+    "name": "Sandesh The Prince",
+    "lat": 12.3046,
+    "lon": 76.6558,
+    "category": "hotel",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "stars": "4",
+      "website": "https://www.sandeshtheprince.com"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_spot_01",
+    "name": "Mysore Palace",
+    "lat": 12.3051,
+    "lon": 76.6551,
+    "category": "tourist",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_spot_02",
+    "name": "Chamundi Hills",
+    "lat": 12.2723,
+    "lon": 76.6707,
+    "category": "tourist",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "type": "viewpoint"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_spot_03",
+    "name": "St. Philomena's Cathedral",
+    "lat": 12.3175,
+    "lon": 76.6598,
+    "category": "tourist",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_spot_04",
+    "name": "Mysuru Zoo",
+    "lat": 12.3022,
+    "lon": 76.664,
+    "category": "tourist",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "type": "family"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_spot_05",
+    "name": "Karanji Lake",
+    "lat": 12.2953,
+    "lon": 76.6684,
+    "category": "tourist",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "type": "nature"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_repair_01",
+    "name": "TVS Service Mysuru",
+    "lat": 12.3032,
+    "lon": 76.6701,
+    "category": "repair",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "phone": "0821-4007000"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mys_fuel_01",
+    "name": "IndianOil Mysuru Ring Road",
+    "lat": 12.283,
+    "lon": 76.6902,
+    "category": "fuel",
+    "area": "Mysuru",
+    "city": "Mysuru",
+    "state": "Karnataka",
+    "locality": "Mysuru",
+    "tags": {
+      "open": "24x7"
+    },
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "id": "mum_rest_01",
+    "name": "Britannia and Co",
+    "lat": 18.9378,
+    "lon": 72.8332,
+    "category": "restaurant",
+    "area": "Ballard Estate",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Ballard Estate",
+    "tags": {
+      "cuisine": "parsi",
+      "recommended_dishes": "Berry pulao",
+      "menu_highlights": "Mains, Rice, Dessert"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_rest_02",
+    "name": "Leopold Cafe",
+    "lat": 18.9228,
+    "lon": 72.8313,
+    "category": "restaurant",
+    "area": "Colaba",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Colaba",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Seafood platter, Sizzler",
+      "menu_highlights": "Appetizers, Mains, Dessert"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_rest_03",
+    "name": "Trishna",
+    "lat": 18.9285,
+    "lon": 72.8335,
+    "category": "restaurant",
+    "area": "Fort",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Fort",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Butter garlic crab",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_rest_04",
+    "name": "Bademiya",
+    "lat": 18.9224,
+    "lon": 72.833,
+    "category": "restaurant",
+    "area": "Colaba",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Colaba",
+    "tags": {
+      "cuisine": "mughlai",
+      "recommended_dishes": "Seekh kebab, Roomali roti",
+      "menu_highlights": "Starters, Kebab, Wraps"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_rest_05",
+    "name": "Aaswad",
+    "lat": 19.0189,
+    "lon": 72.8421,
+    "category": "restaurant",
+    "area": "Dadar",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Dadar",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Misal pav, Sabudana vada",
+      "menu_highlights": "Snacks, Breakfast, Sweets"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_rest_06",
+    "name": "Kyani and Co",
+    "lat": 18.9446,
+    "lon": 72.8284,
+    "category": "restaurant",
+    "area": "Marine Lines",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Marine Lines",
+    "tags": {
+      "cuisine": "parsi",
+      "recommended_dishes": "Bun maska, Irani chai",
+      "menu_highlights": "Breakfast combo, Bakery, Tea"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_hosp_01",
+    "name": "Lilavati Hospital",
+    "lat": 19.0509,
+    "lon": 72.8269,
+    "category": "hospital",
+    "area": "Bandra",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Bandra",
+    "tags": {
+      "phone": "022-26751000"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_hosp_02",
+    "name": "Kokilaben Dhirubhai Ambani Hospital",
+    "lat": 19.1297,
+    "lon": 72.8247,
+    "category": "hospital",
+    "area": "Andheri West",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Andheri West",
+    "tags": {
+      "phone": "022-30999999"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_hosp_03",
+    "name": "Jaslok Hospital",
+    "lat": 18.9714,
+    "lon": 72.8097,
+    "category": "hospital",
+    "area": "Peddar Road",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Peddar Road",
+    "tags": {
+      "phone": "022-66573333"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_hotel_01",
+    "name": "The Taj Mahal Palace",
+    "lat": 18.9218,
+    "lon": 72.833,
+    "category": "hotel",
+    "area": "Colaba",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Colaba",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_hotel_02",
+    "name": "Trident Nariman Point",
+    "lat": 18.9267,
+    "lon": 72.823,
+    "category": "hotel",
+    "area": "Nariman Point",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Nariman Point",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.oberoihotels.com"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_hotel_03",
+    "name": "The St. Regis Mumbai",
+    "lat": 18.9943,
+    "lon": 72.8252,
+    "category": "hotel",
+    "area": "Lower Parel",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Lower Parel",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.marriott.com"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_spot_01",
+    "name": "Gateway of India",
+    "lat": 18.922,
+    "lon": 72.8347,
+    "category": "tourist",
+    "area": "Colaba",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Colaba",
+    "tags": {
+      "type": "landmark"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_spot_02",
+    "name": "Marine Drive",
+    "lat": 18.9441,
+    "lon": 72.8236,
+    "category": "tourist",
+    "area": "Marine Drive",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Marine Drive",
+    "tags": {
+      "type": "sunset"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_spot_03",
+    "name": "Elephanta Caves",
+    "lat": 18.9633,
+    "lon": 72.9315,
+    "category": "tourist",
+    "area": "Elephanta Island",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Elephanta Island",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_spot_04",
+    "name": "Siddhivinayak Temple",
+    "lat": 19.0169,
+    "lon": 72.8304,
+    "category": "tourist",
+    "area": "Prabhadevi",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Prabhadevi",
+    "tags": {
+      "type": "pilgrimage"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "mum_spot_05",
+    "name": "Haji Ali Dargah",
+    "lat": 18.9827,
+    "lon": 72.8089,
+    "category": "tourist",
+    "area": "Worli",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Worli",
+    "tags": {
+      "type": "pilgrimage"
+    },
+    "aliases": [
+      "Bombay"
+    ]
+  },
+  {
+    "id": "lonavala_rest_01",
+    "name": "German Bakery Wunderbar",
+    "lat": 18.7562,
+    "lon": 73.4056,
+    "category": "restaurant",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Pizza, Coffee, Dessert",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    }
+  },
+  {
+    "id": "lonavala_rest_02",
+    "name": "Rama Krishna",
+    "lat": 18.7529,
+    "lon": 73.4066,
+    "category": "restaurant",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Dosa, Coffee, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    }
+  },
+  {
+    "id": "lonavala_spot_01",
+    "name": "Bhushi Dam",
+    "lat": 18.723,
+    "lon": 73.3922,
+    "category": "tourist",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "type": "picnic"
+    }
+  },
+  {
+    "id": "lonavala_spot_02",
+    "name": "Tiger Point",
+    "lat": 18.689,
+    "lon": 73.3845,
+    "category": "tourist",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "type": "viewpoint"
+    }
+  },
+  {
+    "id": "lonavala_spot_03",
+    "name": "Karla Caves",
+    "lat": 18.7832,
+    "lon": 73.471,
+    "category": "tourist",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "lonavala_hotel_01",
+    "name": "Fariyas Resort Lonavala",
+    "lat": 18.7463,
+    "lon": 73.3956,
+    "category": "hotel",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.fariyas.com"
+    }
+  },
+  {
+    "id": "lonavala_hosp_01",
+    "name": "Sanjeevani Hospital Lonavala",
+    "lat": 18.7514,
+    "lon": 73.4049,
+    "category": "hospital",
+    "area": "Lonavala",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Lonavala",
+    "tags": {
+      "phone": "02114-273600"
+    }
+  },
+  {
+    "id": "pun_rest_01",
+    "name": "Vaishali",
+    "lat": 18.5169,
+    "lon": 73.8417,
+    "category": "restaurant",
+    "area": "FC Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "FC Road",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "SPDP, Dosa, Filter coffee",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    }
+  },
+  {
+    "id": "pun_rest_02",
+    "name": "Goodluck Cafe",
+    "lat": 18.5208,
+    "lon": 73.8426,
+    "category": "restaurant",
+    "area": "Deccan",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Deccan",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Bun maska, Keema pav, Chai",
+      "menu_highlights": "Breakfast combo, Bakery, Tea"
+    }
+  },
+  {
+    "id": "pun_rest_03",
+    "name": "Shabree",
+    "lat": 18.5138,
+    "lon": 73.8488,
+    "category": "restaurant",
+    "area": "FC Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "FC Road",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Thali, Puran poli",
+      "menu_highlights": "Thali, Curry, Dessert"
+    }
+  },
+  {
+    "id": "pun_rest_04",
+    "name": "Durvankur",
+    "lat": 18.5074,
+    "lon": 73.8498,
+    "category": "restaurant",
+    "area": "Tilak Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Tilak Road",
+    "tags": {
+      "cuisine": "maharashtrian",
+      "recommended_dishes": "Vegetarian thali",
+      "menu_highlights": "Thali, Curry, Dessert"
+    }
+  },
+  {
+    "id": "pun_rest_05",
+    "name": "Malaka Spice",
+    "lat": 18.536,
+    "lon": 73.8933,
+    "category": "restaurant",
+    "area": "Koregaon Park",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Koregaon Park",
+    "tags": {
+      "cuisine": "asian",
+      "recommended_dishes": "Curries, Satay, Desserts",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    }
+  },
+  {
+    "id": "pun_hosp_01",
+    "name": "Ruby Hall Clinic",
+    "lat": 18.5314,
+    "lon": 73.8746,
+    "category": "hospital",
+    "area": "Sassoon Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Sassoon Road",
+    "tags": {
+      "phone": "020-26123391"
+    }
+  },
+  {
+    "id": "pun_hosp_02",
+    "name": "Jehangir Hospital",
+    "lat": 18.5307,
+    "lon": 73.874,
+    "category": "hospital",
+    "area": "Sassoon Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Sassoon Road",
+    "tags": {
+      "phone": "020-66819999"
+    }
+  },
+  {
+    "id": "pun_hosp_03",
+    "name": "Deenanath Mangeshkar Hospital",
+    "lat": 18.5008,
+    "lon": 73.8144,
+    "category": "hospital",
+    "area": "Erandwane",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Erandwane",
+    "tags": {
+      "phone": "020-40151000"
+    }
+  },
+  {
+    "id": "pun_hotel_01",
+    "name": "JW Marriott Pune",
+    "lat": 18.531,
+    "lon": 73.8366,
+    "category": "hotel",
+    "area": "Senapati Bapat Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Senapati Bapat Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.marriott.com"
+    }
+  },
+  {
+    "id": "pun_hotel_02",
+    "name": "Conrad Pune",
+    "lat": 18.5356,
+    "lon": 73.8852,
+    "category": "hotel",
+    "area": "Bund Garden Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Bund Garden Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.hilton.com"
+    }
+  },
+  {
+    "id": "pun_hotel_03",
+    "name": "Blue Diamond Pune",
+    "lat": 18.5366,
+    "lon": 73.8858,
+    "category": "hotel",
+    "area": "Koregaon Park",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Koregaon Park",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    }
+  },
+  {
+    "id": "pun_spot_01",
+    "name": "Shaniwar Wada",
+    "lat": 18.5195,
+    "lon": 73.8553,
+    "category": "tourist",
+    "area": "Shaniwar Peth",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Shaniwar Peth",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "pun_spot_02",
+    "name": "Aga Khan Palace",
+    "lat": 18.5523,
+    "lon": 73.901,
+    "category": "tourist",
+    "area": "Kalyani Nagar",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Kalyani Nagar",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "pun_spot_03",
+    "name": "Pataleshwar Cave Temple",
+    "lat": 18.5236,
+    "lon": 73.8478,
+    "category": "tourist",
+    "area": "JM Road",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "JM Road",
+    "tags": {
+      "type": "pilgrimage"
+    }
+  },
+  {
+    "id": "pun_spot_04",
+    "name": "Sinhagad Fort",
+    "lat": 18.3663,
+    "lon": 73.7559,
+    "category": "tourist",
+    "area": "Sinhagad",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Sinhagad",
+    "tags": {
+      "type": "viewpoint"
+    }
+  },
+  {
+    "id": "del_rest_01",
+    "name": "Karim's Jama Masjid",
+    "lat": 28.6507,
+    "lon": 77.2334,
+    "category": "restaurant",
+    "area": "Old Delhi",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Old Delhi",
+    "tags": {
+      "cuisine": "mughlai",
+      "recommended_dishes": "Mutton korma, Seekh kebab",
+      "menu_highlights": "Starters, Kebab, Curry"
+    }
+  },
+  {
+    "id": "del_rest_02",
+    "name": "Indian Accent",
+    "lat": 28.5733,
+    "lon": 77.2204,
+    "category": "restaurant",
+    "area": "Lodhi Road",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Lodhi Road",
+    "tags": {
+      "cuisine": "fine_dining",
+      "recommended_dishes": "Kulcha, Seasonal tasting",
+      "menu_highlights": "Tasting menu, Mains, Dessert"
+    }
+  },
+  {
+    "id": "del_rest_03",
+    "name": "Saravana Bhavan CP",
+    "lat": 28.6329,
+    "lon": 77.2203,
+    "category": "restaurant",
+    "area": "Connaught Place",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Connaught Place",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mini tiffin, Filter coffee",
+      "menu_highlights": "Breakfast combo, Meals, Coffee"
+    }
+  },
+  {
+    "id": "del_rest_04",
+    "name": "Wenger's Deli",
+    "lat": 28.6315,
+    "lon": 77.2195,
+    "category": "restaurant",
+    "area": "Connaught Place",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Connaught Place",
+    "tags": {
+      "cuisine": "bakery",
+      "recommended_dishes": "Pastries, Sandwiches, Patties",
+      "menu_highlights": "Bakery, Snacks, Coffee"
+    }
+  },
+  {
+    "id": "del_rest_05",
+    "name": "Gulati",
+    "lat": 28.599,
+    "lon": 77.2283,
+    "category": "restaurant",
+    "area": "Pandara Road",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Pandara Road",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Butter chicken, Kebabs",
+      "menu_highlights": "Starters, Curries, Breads"
+    }
+  },
+  {
+    "id": "del_rest_06",
+    "name": "Paranthe Wali Gali",
+    "lat": 28.6501,
+    "lon": 77.2315,
+    "category": "restaurant",
+    "area": "Chandni Chowk",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Chandni Chowk",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Stuffed parathas",
+      "menu_highlights": "Breakfast combo, Snacks, Sweets"
+    }
+  },
+  {
+    "id": "del_hosp_01",
+    "name": "AIIMS Delhi",
+    "lat": 28.5672,
+    "lon": 77.21,
+    "category": "hospital",
+    "area": "Ansari Nagar",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Ansari Nagar",
+    "tags": {
+      "phone": "011-26588500"
+    }
+  },
+  {
+    "id": "del_hosp_02",
+    "name": "Max Super Speciality Hospital Saket",
+    "lat": 28.5274,
+    "lon": 77.2158,
+    "category": "hospital",
+    "area": "Saket",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Saket",
+    "tags": {
+      "phone": "011-26515050"
+    }
+  },
+  {
+    "id": "del_hosp_03",
+    "name": "Sir Ganga Ram Hospital",
+    "lat": 28.638,
+    "lon": 77.1898,
+    "category": "hospital",
+    "area": "Rajinder Nagar",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Rajinder Nagar",
+    "tags": {
+      "phone": "011-42251000"
+    }
+  },
+  {
+    "id": "del_hotel_01",
+    "name": "The Imperial New Delhi",
+    "lat": 28.6257,
+    "lon": 77.2187,
+    "category": "hotel",
+    "area": "Janpath",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Janpath",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.theimperialindia.com"
+    }
+  },
+  {
+    "id": "del_hotel_02",
+    "name": "Taj Palace New Delhi",
+    "lat": 28.5973,
+    "lon": 77.1702,
+    "category": "hotel",
+    "area": "Chanakyapuri",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Chanakyapuri",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    }
+  },
+  {
+    "id": "del_hotel_03",
+    "name": "The Leela Palace New Delhi",
+    "lat": 28.5946,
+    "lon": 77.1697,
+    "category": "hotel",
+    "area": "Chanakyapuri",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Chanakyapuri",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.theleela.com"
+    }
+  },
+  {
+    "id": "del_spot_01",
+    "name": "India Gate",
+    "lat": 28.6129,
+    "lon": 77.2295,
+    "category": "tourist",
+    "area": "Central Delhi",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Central Delhi",
+    "tags": {
+      "type": "monument"
+    }
+  },
+  {
+    "id": "del_spot_02",
+    "name": "Humayun's Tomb",
+    "lat": 28.5933,
+    "lon": 77.2507,
+    "category": "tourist",
+    "area": "Nizamuddin",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Nizamuddin",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "del_spot_03",
+    "name": "Qutub Minar",
+    "lat": 28.5244,
+    "lon": 77.1855,
+    "category": "tourist",
+    "area": "Mehrauli",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Mehrauli",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "del_spot_04",
+    "name": "Lodhi Garden",
+    "lat": 28.5933,
+    "lon": 77.2197,
+    "category": "tourist",
+    "area": "Lodhi Road",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Lodhi Road",
+    "tags": {
+      "type": "park"
+    }
+  },
+  {
+    "id": "del_spot_05",
+    "name": "National Museum",
+    "lat": 28.6118,
+    "lon": 77.2196,
+    "category": "tourist",
+    "area": "Janpath",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Janpath",
+    "tags": {
+      "type": "museum"
+    }
+  },
+  {
+    "id": "nee_rest_01",
+    "name": "Neemrana Fort Restaurant",
+    "lat": 27.9886,
+    "lon": 76.3875,
+    "category": "restaurant",
+    "area": "Neemrana",
+    "city": "Alwar",
+    "state": "Rajasthan",
+    "locality": "Neemrana",
+    "tags": {
+      "recommended_dishes": "Rajasthani thali, Laal maas",
+      "menu_highlights": "Thali, Curry, Dessert"
+    }
+  },
+  {
+    "id": "nee_hotel_01",
+    "name": "Neemrana Fort Palace",
+    "lat": 27.9887,
+    "lon": 76.3878,
+    "category": "hotel",
+    "area": "Neemrana",
+    "city": "Alwar",
+    "state": "Rajasthan",
+    "locality": "Neemrana",
+    "tags": {
+      "stars": "4",
+      "website": "https://www.neemranahotels.com"
+    }
+  },
+  {
+    "id": "nee_spot_01",
+    "name": "Neemrana Fort Palace",
+    "lat": 27.9887,
+    "lon": 76.3878,
+    "category": "tourist",
+    "area": "Neemrana",
+    "city": "Alwar",
+    "state": "Rajasthan",
+    "locality": "Neemrana",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "jai_rest_01",
+    "name": "Laxmi Misthan Bhandar",
+    "lat": 26.9155,
+    "lon": 75.8196,
+    "category": "restaurant",
+    "area": "Johari Bazaar",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Johari Bazaar",
+    "tags": {
+      "cuisine": "rajasthani",
+      "recommended_dishes": "Dal baati churma",
+      "menu_highlights": "Thali, Snacks, Sweets"
+    }
+  },
+  {
+    "id": "jai_rest_02",
+    "name": "Rawat Misthan Bhandar",
+    "lat": 26.9196,
+    "lon": 75.7974,
+    "category": "restaurant",
+    "area": "Sindhi Camp",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Sindhi Camp",
+    "tags": {
+      "cuisine": "rajasthani",
+      "recommended_dishes": "Pyaaz kachori, Mawa kachori",
+      "menu_highlights": "Breakfast combo, Snacks, Sweets"
+    }
+  },
+  {
+    "id": "jai_rest_03",
+    "name": "Bar Palladio",
+    "lat": 26.9238,
+    "lon": 75.825,
+    "category": "restaurant",
+    "area": "Narain Niwas",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Narain Niwas",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Cocktails, Mains",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    }
+  },
+  {
+    "id": "jai_rest_04",
+    "name": "Handi",
+    "lat": 26.9031,
+    "lon": 75.7991,
+    "category": "restaurant",
+    "area": "MI Road",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "MI Road",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Laal maas, Butter chicken",
+      "menu_highlights": "Starters, Curries, Breads"
+    }
+  },
+  {
+    "id": "jai_rest_05",
+    "name": "Spice Court",
+    "lat": 26.9084,
+    "lon": 75.8064,
+    "category": "restaurant",
+    "area": "Civil Lines",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Civil Lines",
+    "tags": {
+      "cuisine": "rajasthani",
+      "recommended_dishes": "Ker sangri, Gatte ki sabzi",
+      "menu_highlights": "Thali, Curries, Dessert"
+    }
+  },
+  {
+    "id": "jai_rest_06",
+    "name": "Chokhi Dhani",
+    "lat": 26.7766,
+    "lon": 75.8495,
+    "category": "restaurant",
+    "area": "Tonk Road",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Tonk Road",
+    "tags": {
+      "cuisine": "rajasthani",
+      "recommended_dishes": "Rajasthani thali",
+      "menu_highlights": "Thali, Folk dining, Dessert"
+    }
+  },
+  {
+    "id": "jai_hosp_01",
+    "name": "SMS Hospital Jaipur",
+    "lat": 26.9044,
+    "lon": 75.8077,
+    "category": "hospital",
+    "area": "Jaipur",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Jaipur",
+    "tags": {
+      "phone": "0141-2518201"
+    }
+  },
+  {
+    "id": "jai_hosp_02",
+    "name": "Fortis Hospital Jaipur",
+    "lat": 26.8442,
+    "lon": 75.8036,
+    "category": "hospital",
+    "area": "Malviya Nagar",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Malviya Nagar",
+    "tags": {
+      "phone": "0141-2547000"
+    }
+  },
+  {
+    "id": "jai_hosp_03",
+    "name": "EHCC Jaipur",
+    "lat": 26.8539,
+    "lon": 75.8091,
+    "category": "hospital",
+    "area": "Malviya Nagar",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Malviya Nagar",
+    "tags": {
+      "phone": "0141-5197000"
+    }
+  },
+  {
+    "id": "jai_hotel_01",
+    "name": "Rambagh Palace",
+    "lat": 26.8988,
+    "lon": 75.8051,
+    "category": "hotel",
+    "area": "Bhawani Singh Road",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Bhawani Singh Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    }
+  },
+  {
+    "id": "jai_hotel_02",
+    "name": "Jai Mahal Palace",
+    "lat": 26.9125,
+    "lon": 75.7888,
+    "category": "hotel",
+    "area": "Civil Lines",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Civil Lines",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    }
+  },
+  {
+    "id": "jai_hotel_03",
+    "name": "ITC Rajputana",
+    "lat": 26.9183,
+    "lon": 75.787,
+    "category": "hotel",
+    "area": "Station Road",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Station Road",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.itchotels.com"
+    }
+  },
+  {
+    "id": "jai_spot_01",
+    "name": "Amber Fort",
+    "lat": 26.9855,
+    "lon": 75.8513,
+    "category": "tourist",
+    "area": "Amer",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Amer",
+    "tags": {
+      "type": "fort"
+    }
+  },
+  {
+    "id": "jai_spot_02",
+    "name": "City Palace Jaipur",
+    "lat": 26.9258,
+    "lon": 75.8237,
+    "category": "tourist",
+    "area": "Pink City",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Pink City",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "jai_spot_03",
+    "name": "Hawa Mahal",
+    "lat": 26.9239,
+    "lon": 75.8267,
+    "category": "tourist",
+    "area": "Pink City",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Pink City",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "jai_spot_04",
+    "name": "Jantar Mantar Jaipur",
+    "lat": 26.9248,
+    "lon": 75.8246,
+    "category": "tourist",
+    "area": "Pink City",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Pink City",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "jai_spot_05",
+    "name": "Nahargarh Fort",
+    "lat": 26.9373,
+    "lon": 75.815,
+    "category": "tourist",
+    "area": "Nahargarh",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Nahargarh",
+    "tags": {
+      "type": "viewpoint"
+    }
+  },
+  {
+    "id": "chn_rest_01",
+    "name": "Murugan Idli Shop T Nagar",
+    "lat": 13.0409,
+    "lon": 80.2337,
+    "category": "restaurant",
+    "area": "T Nagar",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "T Nagar",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Mini idli, Ghee podi dosa",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_rest_02",
+    "name": "Ratna Cafe Triplicane",
+    "lat": 13.0564,
+    "lon": 80.275,
+    "category": "restaurant",
+    "area": "Triplicane",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Triplicane",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Sambar idli, Pongal",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_rest_03",
+    "name": "Buhari Mount Road",
+    "lat": 13.0626,
+    "lon": 80.2579,
+    "category": "restaurant",
+    "area": "Anna Salai",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Anna Salai",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Chicken 65, Biryani",
+      "menu_highlights": "Biryani, Starters, Curry"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_rest_04",
+    "name": "Benjarong",
+    "lat": 13.0438,
+    "lon": 80.2519,
+    "category": "restaurant",
+    "area": "Teynampet",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Teynampet",
+    "tags": {
+      "cuisine": "thai",
+      "recommended_dishes": "Curries, Rice bowls",
+      "menu_highlights": "Starters, Mains, Dessert"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_rest_05",
+    "name": "Southern Spice",
+    "lat": 13.0408,
+    "lon": 80.2208,
+    "category": "restaurant",
+    "area": "Guindy",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Guindy",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Appam, Chettinad specials",
+      "menu_highlights": "Breakfast combo, Meals, Dessert"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_hosp_01",
+    "name": "Apollo Hospitals Greams Road",
+    "lat": 13.0635,
+    "lon": 80.2519,
+    "category": "hospital",
+    "area": "Greams Road",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Greams Road",
+    "tags": {
+      "phone": "044-28293333"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_hosp_02",
+    "name": "MIOT International",
+    "lat": 13.0153,
+    "lon": 80.1856,
+    "category": "hospital",
+    "area": "Manapakkam",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Manapakkam",
+    "tags": {
+      "phone": "044-42002288"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_hosp_03",
+    "name": "Fortis Malar Hospital",
+    "lat": 13.0066,
+    "lon": 80.2578,
+    "category": "hospital",
+    "area": "Adyar",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Adyar",
+    "tags": {
+      "phone": "044-42892222"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_hotel_01",
+    "name": "ITC Grand Chola",
+    "lat": 13.0106,
+    "lon": 80.2207,
+    "category": "hotel",
+    "area": "Guindy",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Guindy",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.itchotels.com"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_hotel_02",
+    "name": "Taj Coromandel",
+    "lat": 13.0606,
+    "lon": 80.2472,
+    "category": "hotel",
+    "area": "Nungambakkam",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Nungambakkam",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_hotel_03",
+    "name": "The Leela Palace Chennai",
+    "lat": 13.0188,
+    "lon": 80.2727,
+    "category": "hotel",
+    "area": "MRC Nagar",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "MRC Nagar",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.theleela.com"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_spot_01",
+    "name": "Marina Beach",
+    "lat": 13.0499,
+    "lon": 80.2824,
+    "category": "tourist",
+    "area": "Marina",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Marina",
+    "tags": {
+      "type": "beach"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_spot_02",
+    "name": "Kapaleeshwarar Temple",
+    "lat": 13.0339,
+    "lon": 80.2696,
+    "category": "tourist",
+    "area": "Mylapore",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Mylapore",
+    "tags": {
+      "type": "pilgrimage"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_spot_03",
+    "name": "Fort St. George",
+    "lat": 13.0805,
+    "lon": 80.287,
+    "category": "tourist",
+    "area": "Fort St. George",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Fort St. George",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "chn_spot_04",
+    "name": "Government Museum Chennai",
+    "lat": 13.0717,
+    "lon": 80.2642,
+    "category": "tourist",
+    "area": "Egmore",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Egmore",
+    "tags": {
+      "type": "museum"
+    },
+    "aliases": [
+      "Madras"
+    ]
+  },
+  {
+    "id": "hyd_rest_01",
+    "name": "Paradise Biryani Secunderabad",
+    "lat": 17.442,
+    "lon": 78.4983,
+    "category": "restaurant",
+    "area": "Secunderabad",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Secunderabad",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Chicken biryani, Double ka meetha",
+      "menu_highlights": "Biryani, Curry, Dessert"
+    }
+  },
+  {
+    "id": "hyd_rest_02",
+    "name": "Bawarchi",
+    "lat": 17.4128,
+    "lon": 78.4487,
+    "category": "restaurant",
+    "area": "RTC X Roads",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "RTC X Roads",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Mutton biryani, Kebabs",
+      "menu_highlights": "Biryani, Starters, Curry"
+    }
+  },
+  {
+    "id": "hyd_rest_03",
+    "name": "Cafe Bahar",
+    "lat": 17.4046,
+    "lon": 78.4748,
+    "category": "restaurant",
+    "area": "Basheer Bagh",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Basheer Bagh",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Chicken biryani, Haleem",
+      "menu_highlights": "Biryani, Curry, Dessert"
+    }
+  },
+  {
+    "id": "hyd_rest_04",
+    "name": "Chutneys",
+    "lat": 17.4306,
+    "lon": 78.4421,
+    "category": "restaurant",
+    "area": "Jubilee Hills",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Jubilee Hills",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Pesarattu, Idli, Chutneys",
+      "menu_highlights": "Breakfast combo, Tiffin, Coffee"
+    }
+  },
+  {
+    "id": "hyd_rest_05",
+    "name": "Shah Ghouse",
+    "lat": 17.4148,
+    "lon": 78.4345,
+    "category": "restaurant",
+    "area": "Tolichowki",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Tolichowki",
+    "tags": {
+      "cuisine": "biryani",
+      "recommended_dishes": "Special biryani, Kebab",
+      "menu_highlights": "Biryani, Starters, Curry"
+    }
+  },
+  {
+    "id": "hyd_rest_06",
+    "name": "Jewel of Nizam",
+    "lat": 17.4235,
+    "lon": 78.4589,
+    "category": "restaurant",
+    "area": "Banjara Hills",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Banjara Hills",
+    "tags": {
+      "cuisine": "fine_dining",
+      "recommended_dishes": "Hyderabadi tasting menu",
+      "menu_highlights": "Tasting menu, Mains, Dessert"
+    }
+  },
+  {
+    "id": "hyd_hosp_01",
+    "name": "Yashoda Hospitals Secunderabad",
+    "lat": 17.4408,
+    "lon": 78.5002,
+    "category": "hospital",
+    "area": "Secunderabad",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Secunderabad",
+    "tags": {
+      "phone": "040-27713333"
+    }
+  },
+  {
+    "id": "hyd_hosp_02",
+    "name": "KIMS Hospitals",
+    "lat": 17.4185,
+    "lon": 78.4882,
+    "category": "hospital",
+    "area": "Secunderabad",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Secunderabad",
+    "tags": {
+      "phone": "040-44885000"
+    }
+  },
+  {
+    "id": "hyd_hosp_03",
+    "name": "Apollo Hospitals Jubilee Hills",
+    "lat": 17.4156,
+    "lon": 78.4107,
+    "category": "hospital",
+    "area": "Jubilee Hills",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Jubilee Hills",
+    "tags": {
+      "phone": "040-23607777"
+    }
+  },
+  {
+    "id": "hyd_hotel_01",
+    "name": "Taj Krishna",
+    "lat": 17.423,
+    "lon": 78.4565,
+    "category": "hotel",
+    "area": "Banjara Hills",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Banjara Hills",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    }
+  },
+  {
+    "id": "hyd_hotel_02",
+    "name": "ITC Kohenur",
+    "lat": 17.4348,
+    "lon": 78.395,
+    "category": "hotel",
+    "area": "Hitec City",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Hitec City",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.itchotels.com"
+    }
+  },
+  {
+    "id": "hyd_hotel_03",
+    "name": "Park Hyatt Hyderabad",
+    "lat": 17.4234,
+    "lon": 78.4336,
+    "category": "hotel",
+    "area": "Banjara Hills",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Banjara Hills",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.hyatt.com"
+    }
+  },
+  {
+    "id": "hyd_spot_01",
+    "name": "Charminar",
+    "lat": 17.3616,
+    "lon": 78.4747,
+    "category": "tourist",
+    "area": "Old City",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Old City",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "hyd_spot_02",
+    "name": "Golconda Fort",
+    "lat": 17.3833,
+    "lon": 78.4011,
+    "category": "tourist",
+    "area": "Golconda",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Golconda",
+    "tags": {
+      "type": "fort"
+    }
+  },
+  {
+    "id": "hyd_spot_03",
+    "name": "Salar Jung Museum",
+    "lat": 17.3713,
+    "lon": 78.4804,
+    "category": "tourist",
+    "area": "Darulshifa",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Darulshifa",
+    "tags": {
+      "type": "museum"
+    }
+  },
+  {
+    "id": "hyd_spot_04",
+    "name": "Chowmahalla Palace",
+    "lat": 17.3578,
+    "lon": 78.4717,
+    "category": "tourist",
+    "area": "Old City",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Old City",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "hyd_spot_05",
+    "name": "Hussain Sagar Lake",
+    "lat": 17.4239,
+    "lon": 78.4738,
+    "category": "tourist",
+    "area": "Tank Bund",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Tank Bund",
+    "tags": {
+      "type": "sunset"
+    }
+  },
+  {
+    "id": "goa_rest_01",
+    "name": "Fisherman's Wharf",
+    "lat": 15.1452,
+    "lon": 73.9737,
+    "category": "restaurant",
+    "area": "Cavelossim",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Cavelossim",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Goan fish curry",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    }
+  },
+  {
+    "id": "goa_rest_02",
+    "name": "Martin's Corner",
+    "lat": 15.28,
+    "lon": 73.9134,
+    "category": "restaurant",
+    "area": "Betalbatim",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Betalbatim",
+    "tags": {
+      "cuisine": "goan",
+      "recommended_dishes": "Prawn balchao, Fish thali",
+      "menu_highlights": "Seafood, Thali, Dessert"
+    }
+  },
+  {
+    "id": "goa_rest_03",
+    "name": "Vinayak Family Restaurant",
+    "lat": 15.497,
+    "lon": 73.8123,
+    "category": "restaurant",
+    "area": "Assagao",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Assagao",
+    "tags": {
+      "cuisine": "goan",
+      "recommended_dishes": "Seafood thali, Crab xec xec",
+      "menu_highlights": "Seafood, Thali, Curry"
+    }
+  },
+  {
+    "id": "goa_rest_04",
+    "name": "Pousada by the Beach",
+    "lat": 15.5171,
+    "lon": 73.7664,
+    "category": "restaurant",
+    "area": "Calangute",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Calangute",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Calamari, Fish curry",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    }
+  },
+  {
+    "id": "goa_rest_05",
+    "name": "Thalassa",
+    "lat": 15.5965,
+    "lon": 73.7445,
+    "category": "restaurant",
+    "area": "Siolim",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Siolim",
+    "tags": {
+      "cuisine": "mediterranean",
+      "recommended_dishes": "Grill platter, Mezze",
+      "menu_highlights": "Small plates, Mains, Dessert"
+    }
+  },
+  {
+    "id": "goa_rest_06",
+    "name": "Mum's Kitchen",
+    "lat": 15.4663,
+    "lon": 73.8113,
+    "category": "restaurant",
+    "area": "Miramar",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Miramar",
+    "tags": {
+      "cuisine": "goan",
+      "recommended_dishes": "Pork sorpotel, Crab xec xec",
+      "menu_highlights": "Seafood, Curry, Dessert"
+    }
+  },
+  {
+    "id": "goa_hosp_01",
+    "name": "Goa Medical College",
+    "lat": 15.4639,
+    "lon": 73.8544,
+    "category": "hospital",
+    "area": "Bambolim",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Bambolim",
+    "tags": {
+      "phone": "0832-2458700"
+    }
+  },
+  {
+    "id": "goa_hosp_02",
+    "name": "Manipal Hospitals Goa",
+    "lat": 15.3471,
+    "lon": 73.9558,
+    "category": "hospital",
+    "area": "Dona Paula",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Dona Paula",
+    "tags": {
+      "phone": "0832-6636666"
+    }
+  },
+  {
+    "id": "goa_hosp_03",
+    "name": "Healthway Hospital",
+    "lat": 15.4979,
+    "lon": 73.8139,
+    "category": "hospital",
+    "area": "Old Goa",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Old Goa",
+    "tags": {
+      "phone": "0832-6744444"
+    }
+  },
+  {
+    "id": "goa_hotel_01",
+    "name": "Taj Exotica Resort and Spa",
+    "lat": 15.2237,
+    "lon": 73.9229,
+    "category": "hotel",
+    "area": "Benaulim",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Benaulim",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    }
+  },
+  {
+    "id": "goa_hotel_02",
+    "name": "W Goa",
+    "lat": 15.5938,
+    "lon": 73.7435,
+    "category": "hotel",
+    "area": "Vagator",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Vagator",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.marriott.com"
+    }
+  },
+  {
+    "id": "goa_hotel_03",
+    "name": "Alila Diwa Goa",
+    "lat": 15.2602,
+    "lon": 73.9191,
+    "category": "hotel",
+    "area": "Majorda",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Majorda",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.alilahotels.com"
+    }
+  },
+  {
+    "id": "goa_spot_01",
+    "name": "Baga Beach",
+    "lat": 15.5568,
+    "lon": 73.7517,
+    "category": "tourist",
+    "area": "Baga",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Baga",
+    "tags": {
+      "type": "beach"
+    }
+  },
+  {
+    "id": "goa_spot_02",
+    "name": "Fort Aguada",
+    "lat": 15.4927,
+    "lon": 73.7666,
+    "category": "tourist",
+    "area": "Sinquerim",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Sinquerim",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "goa_spot_03",
+    "name": "Basilica of Bom Jesus",
+    "lat": 15.5009,
+    "lon": 73.9114,
+    "category": "tourist",
+    "area": "Old Goa",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Old Goa",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "goa_spot_04",
+    "name": "Chapora Fort",
+    "lat": 15.6015,
+    "lon": 73.7345,
+    "category": "tourist",
+    "area": "Vagator",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Vagator",
+    "tags": {
+      "type": "sunset"
+    }
+  },
+  {
+    "id": "goa_spot_05",
+    "name": "Colva Beach",
+    "lat": 15.2797,
+    "lon": 73.9226,
+    "category": "tourist",
+    "area": "Colva",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Colva",
+    "tags": {
+      "type": "beach"
+    }
+  },
+  {
+    "id": "koc_rest_01",
+    "name": "Kashi Art Cafe",
+    "lat": 9.9669,
+    "lon": 76.2423,
+    "category": "restaurant",
+    "area": "Fort Kochi",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Toast, Coffee, Desserts",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_rest_02",
+    "name": "Dhe Puttu",
+    "lat": 10.0154,
+    "lon": 76.3084,
+    "category": "restaurant",
+    "area": "Edappally",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Edappally",
+    "tags": {
+      "cuisine": "kerala",
+      "recommended_dishes": "Puttu varieties, Kadala curry",
+      "menu_highlights": "Breakfast combo, Meals, Curry"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_rest_03",
+    "name": "Kayees Rahmathulla Cafe",
+    "lat": 9.9658,
+    "lon": 76.278,
+    "category": "restaurant",
+    "area": "Mattancherry",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Mattancherry",
+    "tags": {
+      "cuisine": "kerala",
+      "recommended_dishes": "Biryani, Cutlet",
+      "menu_highlights": "Biryani, Snacks, Curry"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_rest_04",
+    "name": "Oceanos",
+    "lat": 9.9647,
+    "lon": 76.2418,
+    "category": "restaurant",
+    "area": "Fort Kochi",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "tags": {
+      "cuisine": "seafood",
+      "recommended_dishes": "Grilled fish, Prawns",
+      "menu_highlights": "Seafood, Mains, Dessert"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_rest_05",
+    "name": "Grand Pavilion",
+    "lat": 9.9718,
+    "lon": 76.2864,
+    "category": "restaurant",
+    "area": "MG Road",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "MG Road",
+    "tags": {
+      "cuisine": "kerala",
+      "recommended_dishes": "Appam, Stew, Meals",
+      "menu_highlights": "Breakfast combo, Meals, Dessert"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_hosp_01",
+    "name": "Aster Medcity",
+    "lat": 10.0299,
+    "lon": 76.2808,
+    "category": "hospital",
+    "area": "Cheranallur",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Cheranallur",
+    "tags": {
+      "phone": "0484-6699999"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_hosp_02",
+    "name": "Amrita Hospital",
+    "lat": 10.0562,
+    "lon": 76.3127,
+    "category": "hospital",
+    "area": "Edappally",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Edappally",
+    "tags": {
+      "phone": "0484-2851234"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_hosp_03",
+    "name": "Lakeshore Hospital",
+    "lat": 9.9417,
+    "lon": 76.3186,
+    "category": "hospital",
+    "area": "Nettoor",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Nettoor",
+    "tags": {
+      "phone": "0484-2701032"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_hotel_01",
+    "name": "Brunton Boatyard",
+    "lat": 9.9666,
+    "lon": 76.2432,
+    "category": "hotel",
+    "area": "Fort Kochi",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.cghearth.com"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_hotel_02",
+    "name": "Grand Hyatt Kochi Bolgatty",
+    "lat": 10.0067,
+    "lon": 76.2604,
+    "category": "hotel",
+    "area": "Bolgatty",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Bolgatty",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.hyatt.com"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_hotel_03",
+    "name": "Taj Malabar Resort and Spa",
+    "lat": 9.9662,
+    "lon": 76.2603,
+    "category": "hotel",
+    "area": "Willingdon Island",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Willingdon Island",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_spot_01",
+    "name": "Fort Kochi Beach",
+    "lat": 9.9668,
+    "lon": 76.2407,
+    "category": "tourist",
+    "area": "Fort Kochi",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Fort Kochi",
+    "tags": {
+      "type": "sunset"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_spot_02",
+    "name": "Mattancherry Palace",
+    "lat": 9.9587,
+    "lon": 76.2602,
+    "category": "tourist",
+    "area": "Mattancherry",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Mattancherry",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_spot_03",
+    "name": "Jew Town",
+    "lat": 9.9583,
+    "lon": 76.2592,
+    "category": "tourist",
+    "area": "Mattancherry",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Mattancherry",
+    "tags": {
+      "type": "culture"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "koc_spot_04",
+    "name": "Marine Drive Kochi",
+    "lat": 9.9816,
+    "lon": 76.2769,
+    "category": "tourist",
+    "area": "Marine Drive",
+    "city": "Kochi",
+    "state": "Kerala",
+    "locality": "Marine Drive",
+    "tags": {
+      "type": "waterfront"
+    },
+    "aliases": [
+      "Cochin"
+    ]
+  },
+  {
+    "id": "mun_spot_01",
+    "name": "Mattupetty Dam",
+    "lat": 10.1312,
+    "lon": 77.1236,
+    "category": "tourist",
+    "area": "Munnar",
+    "city": "Munnar",
+    "state": "Kerala",
+    "locality": "Munnar",
+    "tags": {
+      "type": "nature"
+    }
+  },
+  {
+    "id": "mun_spot_02",
+    "name": "Tea Museum Munnar",
+    "lat": 10.0925,
+    "lon": 77.0596,
+    "category": "tourist",
+    "area": "Munnar",
+    "city": "Munnar",
+    "state": "Kerala",
+    "locality": "Munnar",
+    "tags": {
+      "type": "museum"
+    }
+  },
+  {
+    "id": "mun_spot_03",
+    "name": "Top Station",
+    "lat": 10.1234,
+    "lon": 77.2353,
+    "category": "tourist",
+    "area": "Munnar",
+    "city": "Munnar",
+    "state": "Kerala",
+    "locality": "Munnar",
+    "tags": {
+      "type": "viewpoint"
+    }
+  },
+  {
+    "id": "mun_hotel_01",
+    "name": "Tea County Munnar",
+    "lat": 10.0892,
+    "lon": 77.0607,
+    "category": "hotel",
+    "area": "Munnar",
+    "city": "Munnar",
+    "state": "Kerala",
+    "locality": "Munnar",
+    "tags": {
+      "stars": "4",
+      "website": "https://www.ktdc.com"
+    }
+  },
+  {
+    "id": "mun_hotel_02",
+    "name": "SpiceTree Munnar",
+    "lat": 10.1758,
+    "lon": 77.0122,
+    "category": "hotel",
+    "area": "Munnar",
+    "city": "Munnar",
+    "state": "Kerala",
+    "locality": "Munnar",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.spicetreemunnar.com"
+    }
+  },
+  {
+    "id": "var_rest_01",
+    "name": "Kashi Chat Bhandar",
+    "lat": 25.3094,
+    "lon": 82.988,
+    "category": "restaurant",
+    "area": "Godowlia",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Godowlia",
+    "tags": {
+      "cuisine": "street_food",
+      "recommended_dishes": "Tamatar chaat, Chaat",
+      "menu_highlights": "Snacks, Street food, Sweets"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_rest_02",
+    "name": "Brown Bread Bakery",
+    "lat": 25.3038,
+    "lon": 83.0108,
+    "category": "restaurant",
+    "area": "Assi Ghat",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Assi Ghat",
+    "tags": {
+      "cuisine": "cafe",
+      "recommended_dishes": "Bakery, Breakfast platter",
+      "menu_highlights": "Breakfast combo, Bakery, Coffee"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_rest_03",
+    "name": "Baati Chokha",
+    "lat": 25.3178,
+    "lon": 82.9912,
+    "category": "restaurant",
+    "area": "Sigra",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Sigra",
+    "tags": {
+      "cuisine": "north_indian",
+      "recommended_dishes": "Baati chokha, Litti",
+      "menu_highlights": "Thali, Mains, Dessert"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_rest_04",
+    "name": "Deena Chaat Bhandar",
+    "lat": 25.3123,
+    "lon": 82.9874,
+    "category": "restaurant",
+    "area": "Luxa Road",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Luxa Road",
+    "tags": {
+      "cuisine": "street_food",
+      "recommended_dishes": "Chaat, Kachori",
+      "menu_highlights": "Snacks, Street food, Sweets"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_hosp_01",
+    "name": "Sir Sunderlal Hospital BHU",
+    "lat": 25.2737,
+    "lon": 82.9913,
+    "category": "hospital",
+    "area": "BHU",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "BHU",
+    "tags": {
+      "phone": "0542-2367568"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_hosp_02",
+    "name": "Heritage Hospitals",
+    "lat": 25.3125,
+    "lon": 82.9768,
+    "category": "hospital",
+    "area": "Lanka",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Lanka",
+    "tags": {
+      "phone": "0542-7181818"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_hotel_01",
+    "name": "Taj Ganges Varanasi",
+    "lat": 25.3176,
+    "lon": 82.9882,
+    "category": "hotel",
+    "area": "Nadesar",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Nadesar",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.tajhotels.com"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_hotel_02",
+    "name": "BrijRama Palace",
+    "lat": 25.306,
+    "lon": 83.0133,
+    "category": "hotel",
+    "area": "Darbhanga Ghat",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Darbhanga Ghat",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.brijrama.com"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_spot_01",
+    "name": "Kashi Vishwanath Temple",
+    "lat": 25.3109,
+    "lon": 83.0107,
+    "category": "tourist",
+    "area": "Godowlia",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Godowlia",
+    "tags": {
+      "type": "pilgrimage"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_spot_02",
+    "name": "Dashashwamedh Ghat",
+    "lat": 25.3064,
+    "lon": 83.0106,
+    "category": "tourist",
+    "area": "Ghat Area",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Ghat Area",
+    "tags": {
+      "type": "ghat"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_spot_03",
+    "name": "Assi Ghat",
+    "lat": 25.287,
+    "lon": 83.0076,
+    "category": "tourist",
+    "area": "Assi",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Assi",
+    "tags": {
+      "type": "ghat"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "var_spot_04",
+    "name": "Sarnath",
+    "lat": 25.381,
+    "lon": 83.0214,
+    "category": "tourist",
+    "area": "Sarnath",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Sarnath",
+    "tags": {
+      "type": "heritage"
+    },
+    "aliases": [
+      "Banaras"
+    ]
+  },
+  {
+    "id": "leh_rest_01",
+    "name": "Gesmo Restaurant",
+    "lat": 34.1657,
+    "lon": 77.5846,
+    "category": "restaurant",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "recommended_dishes": "Thukpa, Momos",
+      "menu_highlights": "Soup, Mains, Tea"
+    }
+  },
+  {
+    "id": "leh_rest_02",
+    "name": "The Tibetan Kitchen",
+    "lat": 34.1668,
+    "lon": 77.5851,
+    "category": "restaurant",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "cuisine": "tibetan",
+      "recommended_dishes": "Thenthuk, Momos",
+      "menu_highlights": "Soup, Mains, Tea"
+    }
+  },
+  {
+    "id": "leh_rest_03",
+    "name": "Bon Appetit Leh",
+    "lat": 34.1619,
+    "lon": 77.587,
+    "category": "restaurant",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "cuisine": "multicuisine",
+      "recommended_dishes": "Pizza, Pasta, Momos",
+      "menu_highlights": "Breakfast combo, Mains, Dessert"
+    }
+  },
+  {
+    "id": "leh_hosp_01",
+    "name": "SNM Hospital Leh",
+    "lat": 34.1663,
+    "lon": 77.5849,
+    "category": "hospital",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "phone": "01982-252042"
+    }
+  },
+  {
+    "id": "leh_hotel_01",
+    "name": "The Grand Dragon Ladakh",
+    "lat": 34.1635,
+    "lon": 77.5724,
+    "category": "hotel",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "stars": "5",
+      "website": "https://www.thegranddragonladakh.com"
+    }
+  },
+  {
+    "id": "leh_hotel_02",
+    "name": "Hotel Omasila",
+    "lat": 34.1681,
+    "lon": 77.5817,
+    "category": "hotel",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "stars": "4",
+      "website": "https://www.omasila.com"
+    }
+  },
+  {
+    "id": "leh_spot_01",
+    "name": "Shanti Stupa",
+    "lat": 34.1566,
+    "lon": 77.5897,
+    "category": "tourist",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "type": "viewpoint"
+    }
+  },
+  {
+    "id": "leh_spot_02",
+    "name": "Leh Palace",
+    "lat": 34.1675,
+    "lon": 77.5863,
+    "category": "tourist",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "type": "heritage"
+    }
+  },
+  {
+    "id": "leh_spot_03",
+    "name": "Hall of Fame",
+    "lat": 34.1731,
+    "lon": 77.5697,
+    "category": "tourist",
+    "area": "Leh",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Leh",
+    "tags": {
+      "type": "museum"
+    }
+  },
+  {
+    "id": "leh_spot_04",
+    "name": "Thiksey Monastery",
+    "lat": 34.0568,
+    "lon": 77.6674,
+    "category": "tourist",
+    "area": "Thiksey",
+    "city": "Leh",
+    "state": "Ladakh",
+    "locality": "Thiksey",
+    "tags": {
+      "type": "pilgrimage"
+    }
+  },
+  {
+    "id": "sal_rest_01",
+    "name": "Selvi Mess Salem",
+    "lat": 11.6643,
+    "lon": 78.146,
+    "category": "restaurant",
+    "area": "Salem",
+    "city": "Salem",
+    "state": "Tamil Nadu",
+    "locality": "Salem",
+    "tags": {
+      "cuisine": "south_indian",
+      "recommended_dishes": "Meals, Biryani",
+      "menu_highlights": "Meals, Curry, Coffee"
+    }
+  },
+  {
+    "id": "sal_hosp_01",
+    "name": "Gokulam Hospital Salem",
+    "lat": 11.6764,
+    "lon": 78.1205,
+    "category": "hospital",
+    "area": "Salem",
+    "city": "Salem",
+    "state": "Tamil Nadu",
+    "locality": "Salem",
+    "tags": {
+      "phone": "0427-2448171"
+    }
+  },
+  {
+    "id": "sal_spot_01",
+    "name": "Yercaud Lake",
+    "lat": 11.7756,
+    "lon": 78.2097,
+    "category": "tourist",
+    "area": "Yercaud",
+    "city": "Salem",
+    "state": "Tamil Nadu",
+    "locality": "Yercaud",
+    "tags": {
+      "type": "hill_station"
+    }
+  },
+  {
+    "id": "man_spot_01",
+    "name": "Hadimba Devi Temple",
+    "lat": 32.25,
+    "lon": 77.187,
+    "category": "tourist",
+    "area": "Manali",
+    "city": "Manali",
+    "state": "Himachal Pradesh",
+    "locality": "Manali",
+    "tags": {
+      "type": "pilgrimage"
+    }
+  },
+  {
+    "id": "man_spot_02",
+    "name": "Solang Valley",
+    "lat": 32.3174,
+    "lon": 77.157,
+    "category": "tourist",
+    "area": "Manali",
+    "city": "Manali",
+    "state": "Himachal Pradesh",
+    "locality": "Manali",
+    "tags": {
+      "type": "snow"
+    }
+  }
 ]

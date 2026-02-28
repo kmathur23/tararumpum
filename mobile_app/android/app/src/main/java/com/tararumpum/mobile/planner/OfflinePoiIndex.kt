@@ -148,6 +148,9 @@ class OfflinePoiIndex private constructor(
                         if (!lat.isFinite() || !lon.isFinite()) continue
                         val category = row.optString("category").trim().ifBlank { "poi" }
                         val area = row.optString("area").trim().ifBlank { "-" }
+                        val city = row.optString("city").trim()
+                        val state = row.optString("state").trim()
+                        val locality = row.optString("locality").trim()
                         val tags = mutableMapOf<String, String>()
                         row.optJSONObject("tags")?.let { tagObj ->
                             tagObj.keys().forEach { key ->
@@ -155,6 +158,24 @@ class OfflinePoiIndex private constructor(
                                 if (value.isNotBlank()) {
                                     tags[key] = value
                                 }
+                            }
+                        }
+                        if (city.isNotBlank() && tags["city"].isNullOrBlank()) {
+                            tags["city"] = city
+                        }
+                        if (state.isNotBlank() && tags["state"].isNullOrBlank()) {
+                            tags["state"] = state
+                        }
+                        if (locality.isNotBlank() && tags["locality"].isNullOrBlank()) {
+                            tags["locality"] = locality
+                        }
+                        row.optJSONArray("aliases")?.let { aliases ->
+                            val aliasList = mutableListOf<String>()
+                            for (aliasIndex in 0 until aliases.length()) {
+                                aliases.optString(aliasIndex).trim().takeIf { it.isNotBlank() }?.let(aliasList::add)
+                            }
+                            if (aliasList.isNotEmpty() && tags["aliases"].isNullOrBlank()) {
+                                tags["aliases"] = aliasList.joinToString(", ")
                             }
                         }
                         add(

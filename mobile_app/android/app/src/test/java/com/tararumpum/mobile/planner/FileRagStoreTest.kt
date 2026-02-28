@@ -176,6 +176,73 @@ class FileRagStoreTest {
         assertTrue(grounded.stopFacts.isNotEmpty())
         assertTrue(grounded.stopFacts.values.first().isNotEmpty())
         assertTrue(grounded.stopFacts.values.first().first().factId.startsWith("S") || grounded.stopFacts.values.first().first().factId.startsWith("R"))
+        assertTrue(grounded.routeFactMeta.isNotEmpty())
+        assertTrue(grounded.confidence > 0.0)
+        assertEquals(QueryIntent.DayPlan, grounded.querySpec.intent)
+    }
+
+    @Test
+    fun aliasAndSourcePriorityImproveRanking() {
+        val json = """
+            [
+              {
+                "id": "c1",
+                "city": "Bengaluru",
+                "title": "Bengaluru breakfast corridor",
+                "content": "Start early from Bengaluru for a quicker Mysuru run.",
+                "tags": ["bengaluru", "mysuru", "food"],
+                "source": "curated guide",
+                "source_type": "curated-offline"
+              },
+              {
+                "id": "c2",
+                "city": "Bangalore",
+                "title": "Bangalore food update",
+                "content": "Late live update from a food stop.",
+                "tags": ["bangalore", "food"],
+                "source": "overpass sync",
+                "source_type": "overpass-live"
+              }
+            ]
+        """.trimIndent()
+        val store = FileRagStore.fromJsonText(json)
+        val insights = store.retrieve(
+            source = "Bangaluru",
+            destination = "Mysore",
+            viaCities = emptyList(),
+            interests = listOf("food"),
+            startDate = LocalDate.parse("2026-02-17"),
+            topK = 2,
+        )
+
+        assertEquals("Bengaluru breakfast corridor", insights.firstOrNull()?.title)
+    }
+
+    @Test
+    fun fuzzyAliasesHandleIndianCityVariants() {
+        val json = """
+            [
+              {
+                "id": "v1",
+                "city": "Varanasi",
+                "title": "Varanasi ghat timing",
+                "content": "Arrive before late morning crowds at the ghats.",
+                "tags": ["varanasi", "heritage", "ghat"],
+                "source": "curated guide"
+              }
+            ]
+        """.trimIndent()
+        val store = FileRagStore.fromJsonText(json)
+        val insights = store.retrieve(
+            source = "Banaras",
+            destination = "Banaras",
+            viaCities = emptyList(),
+            interests = listOf("heritage"),
+            startDate = LocalDate.parse("2026-11-10"),
+            topK = 1,
+        )
+
+        assertEquals("Varanasi ghat timing", insights.firstOrNull()?.title)
     }
 
     private fun buildDocsJson(size: Int): String {

@@ -1,0 +1,44 @@
+{
+  "alias_groups": [
+    ["bengaluru", "bangalore"],
+    ["mysuru", "mysore"],
+    ["varanasi", "banaras", "benares"],
+    ["thiruvananthapuram", "trivandrum"],
+    ["kochi", "cochin"],
+    ["mumbai", "bombay"],
+    ["kolkata", "calcutta"],
+    ["chennai", "madras"],
+    ["prayagraj", "allahabad"],
+    ["pune", "poona"],
+    ["vadodara", "baroda"],
+    ["thrissur", "trichur"],
+    ["alappuzha", "alleppey"],
+    ["tiruchirappalli", "trichy"],
+    ["thoothukudi", "tuticorin"],
+    ["kanniyakumari", "kanyakumari"],
+    ["odisha", "orissa"],
+    ["uttarakhand", "uttaranchal"]
+  ],
+  "interest_synonyms": {
+    "beach": ["beaches", "coast", "coastal", "sea", "shore"],
+    "heritage": ["history", "historical", "monument", "fort", "palace", "museum"],
+    "food": ["cuisine", "eatery", "street food", "breakfast", "lunch", "dinner"],
+    "pilgrimage": ["temple", "mandir", "darshan", "shrine", "church", "mosque"],
+    "nature": ["forest", "garden", "green", "lake", "waterfall"],
+    "mountain": ["hill", "ghat", "peak", "valley"],
+    "snow": ["snowfall", "glacier", "winter"],
+    "kids": ["children", "family", "zoo", "theme park"],
+    "nightlife": ["pub", "bar", "music"],
+    "explore": ["offbeat", "hidden", "local", "less known"]
+  },
+  "category_synonyms": {
+    "restaurant": ["cafe", "eatery", "diner", "food court"],
+    "hotel": ["stay", "resort", "guest house", "hostel"],
+    "hospital": ["clinic", "doctor", "emergency"],
+    "repair": ["garage", "mechanic", "tyre", "service"],
+    "fuel": ["petrol", "diesel", "pump"],
+    "tourist": ["attraction", "museum", "palace", "temple", "fort", "viewpoint"],
+    "rest_stop": ["break", "halt", "rest area", "washroom"],
+    "scenic": ["viewpoint", "sunrise", "sunset", "lake", "waterfall"]
+  }
+}
