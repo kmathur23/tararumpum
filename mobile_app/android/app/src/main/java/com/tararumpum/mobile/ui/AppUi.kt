@@ -75,6 +75,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Home
@@ -118,6 +119,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -169,6 +171,7 @@ import com.tararumpum.mobile.data.karnataka.SearchResult
 import com.tararumpum.mobile.data.karnataka.ValidationStats
 import com.tararumpum.mobile.model.DayPlan
 import com.tararumpum.mobile.model.ItineraryPlan
+import com.tararumpum.mobile.model.AgendaItem
 import com.tararumpum.mobile.model.PoiPoint
 import com.tararumpum.mobile.model.TripRequest
 import com.tararumpum.mobile.model.ViaStop
@@ -641,15 +644,19 @@ fun TaraRumPumNativeApp(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AuthShell(container: AppContainer) {
-    var showRegister by rememberSaveable { mutableStateOf(false) }
     var loginMode by rememberSaveable { mutableStateOf("Email") }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = context as? FragmentActivity
+    val componentActivity = context as? androidx.activity.ComponentActivity
+    val googleConfigured = remember { container.providerAuthManager.isConfigured("gmail") }
+    val facebookConfigured = remember { container.providerAuthManager.isConfigured("facebook") }
+    val outlookConfigured = remember { container.providerAuthManager.isConfigured("outlook") }
     val biometricCandidateUserId = container.authRepository.biometricCandidateUserId().collectAsState(initial = null).value
     val biometricStatus = remember(context) {
         BiometricManager.from(context).canAuthenticate(
@@ -657,7 +664,59 @@ private fun AuthShell(container: AppContainer) {
         )
     }
     val biometricAvailable = biometricStatus == BiometricManager.BIOMETRIC_SUCCESS
-    val canBiometricLogin = biometricAvailable && biometricCandidateUserId != null && !showRegister
+    val canBiometricLogin = biometricAvailable && biometricCandidateUserId != null
+    var biometricPromptStarted by rememberSaveable { mutableStateOf(false) }
+
+    fun launchBiometricLogin(isAutomatic: Boolean) {
+        val host = activity
+        if (host == null) {
+            message = "Biometric login unavailable on this screen."
+            return
+        }
+        val executor = ContextCompat.getMainExecutor(context)
+        val prompt = BiometricPrompt(
+            host,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    loading = true
+                    message = ""
+                    scope.launch {
+                        val authResult = container.authRepository.biometricLogin()
+                        message = authResult.message
+                        loading = false
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    val silentAutoDismiss = isAutomatic && errorCode in setOf(
+                        BiometricPrompt.ERROR_USER_CANCELED,
+                        BiometricPrompt.ERROR_CANCELED,
+                        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+                    )
+                    if (!silentAutoDismiss) {
+                        message = errString.toString()
+                    }
+                }
+            },
+        )
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Biometric login")
+            .setSubtitle("Unlock TaraRumPum")
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build()
+        prompt.authenticate(promptInfo)
+    }
+
+    LaunchedEffect(canBiometricLogin, activity) {
+        if (canBiometricLogin && activity != null && !biometricPromptStarted) {
+            biometricPromptStarted = true
+            launchBiometricLogin(isAutomatic = true)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -686,137 +745,179 @@ private fun AuthShell(container: AppContainer) {
                 verticalArrangement = Arrangement.spacedBy(AppSpacing),
             ) {
                 Text(
-                    if (showRegister) "Create your account" else "Welcome back",
+                    "Sign in to TaraRumPum",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
+                Text(
+                    "Use Gmail or Facebook first. Outlook stays available when it is configured. Email is the fallback.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
-                if (showRegister) {
-                    var fullName by rememberSaveable { mutableStateOf("") }
-                    var email by rememberSaveable { mutableStateOf("") }
-                    var password by rememberSaveable { mutableStateOf("") }
-                    var ageText by rememberSaveable { mutableStateOf("") }
-                    var phone by rememberSaveable { mutableStateOf("") }
-                    OutlinedTextField(fullName, { fullName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") })
+                var email by rememberSaveable { mutableStateOf("") }
+                var password by rememberSaveable { mutableStateOf("") }
+
+                Text("Continue with", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ProviderAuthButton(
+                        provider = "Gmail",
+                        selected = false,
+                        enabled = !loading && googleConfigured,
+                        onClick = {
+                            val host = componentActivity
+                            if (host == null) {
+                                message = "Google sign-in unavailable on this screen."
+                                return@ProviderAuthButton
+                            }
+                            loading = true
+                            message = ""
+                            scope.launch {
+                                when (val result = container.providerAuthManager.signIn("gmail", host)) {
+                                    is com.tararumpum.mobile.auth.ProviderAuthResult.Success -> {
+                                        val auth = container.authRepository.loginWithProvider(
+                                            provider = result.identity.provider,
+                                            fullName = result.identity.fullName,
+                                            email = result.identity.email,
+                                        )
+                                        message = auth.message
+                                    }
+
+                                    is com.tararumpum.mobile.auth.ProviderAuthResult.Failure -> {
+                                        message = result.message
+                                    }
+
+                                    com.tararumpum.mobile.auth.ProviderAuthResult.Cancelled -> {
+                                        message = "Google sign-in cancelled."
+                                    }
+                                }
+                                loading = false
+                            }
+                        },
+                    )
+                    ProviderAuthButton(
+                        provider = "Facebook",
+                        selected = false,
+                        enabled = !loading && facebookConfigured,
+                        onClick = {
+                            val host = componentActivity
+                            if (host == null) {
+                                message = "Facebook sign-in unavailable on this screen."
+                                return@ProviderAuthButton
+                            }
+                            loading = true
+                            message = ""
+                            scope.launch {
+                                when (val result = container.providerAuthManager.signIn("facebook", host)) {
+                                    is com.tararumpum.mobile.auth.ProviderAuthResult.Success -> {
+                                        val auth = container.authRepository.loginWithProvider(
+                                            provider = result.identity.provider,
+                                            fullName = result.identity.fullName,
+                                            email = result.identity.email,
+                                        )
+                                        message = auth.message
+                                    }
+
+                                    is com.tararumpum.mobile.auth.ProviderAuthResult.Failure -> {
+                                        message = result.message
+                                    }
+
+                                    com.tararumpum.mobile.auth.ProviderAuthResult.Cancelled -> {
+                                        message = "Facebook sign-in cancelled."
+                                    }
+                                }
+                                loading = false
+                            }
+                        },
+                    )
+                    if (outlookConfigured) {
+                        ProviderAuthButton(
+                            provider = "Outlook",
+                            selected = false,
+                            enabled = !loading,
+                            onClick = {
+                                val host = componentActivity
+                                if (host == null) {
+                                    message = "Outlook sign-in unavailable on this screen."
+                                    return@ProviderAuthButton
+                                }
+                                loading = true
+                                message = ""
+                                scope.launch {
+                                    when (val result = container.providerAuthManager.signIn("outlook", host)) {
+                                        is com.tararumpum.mobile.auth.ProviderAuthResult.Success -> {
+                                            val auth = container.authRepository.loginWithProvider(
+                                                provider = result.identity.provider,
+                                                fullName = result.identity.fullName,
+                                                email = result.identity.email,
+                                            )
+                                            message = auth.message
+                                        }
+
+                                        is com.tararumpum.mobile.auth.ProviderAuthResult.Failure -> {
+                                            message = result.message
+                                        }
+
+                                        com.tararumpum.mobile.auth.ProviderAuthResult.Cancelled -> {
+                                            message = "Outlook sign-in cancelled."
+                                        }
+                                    }
+                                    loading = false
+                                }
+                            },
+                        )
+                    }
+                    ProviderAuthButton(
+                        provider = "Email",
+                        selected = loginMode == "Email",
+                        onClick = { loginMode = "Email" },
+                    )
+                }
+
+                if (loginMode == "Email") {
                     OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") })
-                    OutlinedTextField(ageText, { ageText = it.filter { ch -> ch.isDigit() }.take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Age (optional)") })
-                    OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Phone number (optional)") })
                     OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") })
                     Button(
                         onClick = {
                             loading = true
                             message = ""
                             scope.launch {
-                                val result = container.authRepository.register(
-                                    fullName = fullName,
-                                    email = email,
-                                    password = password,
-                                    age = ageText.toIntOrNull(),
-                                    phoneNumber = phone,
-                                )
+                                val result = container.authRepository.login(email, password)
                                 message = result.message
                                 loading = false
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !loading,
-                    ) { Text("Create account") }
-                    TextButton(onClick = { showRegister = false }) { Text("Already registered? Login") }
-                } else {
-                    var email by rememberSaveable { mutableStateOf("") }
-                    var password by rememberSaveable { mutableStateOf("") }
-                    var fullName by rememberSaveable { mutableStateOf("") }
-                    Text("Login method", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToggleChip(label = "Email", active = loginMode == "Email", onToggle = { loginMode = "Email" })
-                        ToggleChip(label = "Gmail", active = loginMode == "Gmail", onToggle = { loginMode = "Gmail" })
-                        ToggleChip(label = "Apple", active = loginMode == "Apple", onToggle = { loginMode = "Apple" })
-                    }
-                    if (loginMode == "Email") {
-                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") })
-                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") })
-                        Button(
-                            onClick = {
-                                loading = true
-                                message = ""
-                                scope.launch {
-                                    val result = container.authRepository.login(email, password)
-                                    message = result.message
-                                    loading = false
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !loading,
-                        ) { Text("Login") }
-                    } else {
-                        OutlinedTextField(fullName, { fullName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") })
-                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("${loginMode} email") })
-                        Button(
-                            onClick = {
-                                loading = true
-                                message = ""
-                                scope.launch {
-                                    val result = container.authRepository.loginWithProvider(
-                                        provider = loginMode,
-                                        fullName = fullName,
-                                        email = email,
-                                    )
-                                    message = result.message
-                                    loading = false
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !loading,
-                        ) { Text("Continue with $loginMode") }
-                        Text(
-                            "Quick provider sign-in is enabled locally. Full OAuth token exchange can be plugged in release setup.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (canBiometricLogin) {
-                        OutlinedButton(
-                            onClick = {
-                                val host = activity
-                                if (host == null) {
-                                    message = "Biometric login unavailable on this screen."
-                                    return@OutlinedButton
-                                }
-                                val executor = ContextCompat.getMainExecutor(context)
-                                val prompt = BiometricPrompt(
-                                    host,
-                                    executor,
-                                    object : BiometricPrompt.AuthenticationCallback() {
-                                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                                            loading = true
-                                            message = ""
-                                            scope.launch {
-                                                val authResult = container.authRepository.biometricLogin()
-                                                message = authResult.message
-                                                loading = false
-                                            }
-                                        }
-
-                                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                                            message = errString.toString()
-                                        }
-                                    },
-                                )
-                                val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                                    .setTitle("Biometric login")
-                                    .setSubtitle("Unlock TaraRumPum")
-                                    .setAllowedAuthenticators(
-                                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                                            BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-                                    )
-                                    .build()
-                                prompt.authenticate(promptInfo)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !loading,
-                        ) { Text("Login with biometrics") }
-                    }
-                    TextButton(onClick = { showRegister = true }) { Text("New user? Register") }
+                    ) { Text("Continue with email") }
+                    Text(
+                        "Email sign-in is kept as a fallback for existing accounts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        buildString {
+                            append("Provider sign-in requires configured credentials. ")
+                            append("Primary: Gmail, Facebook.")
+                            if (outlookConfigured) {
+                                append(" Outlook is also enabled.")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (canBiometricLogin) {
+                    OutlinedButton(
+                        onClick = {
+                            launchBiometricLogin(isAutomatic = false)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !loading,
+                    ) { Text("Login with biometrics") }
                 }
 
                 if (loading) {
@@ -827,6 +928,103 @@ private fun AuthShell(container: AppContainer) {
                 }
                 CopyrightNotice()
             }
+        }
+    }
+}
+
+@Composable
+private fun ProviderAuthButton(
+    provider: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    val background = if (selected) {
+        Brush.horizontalGradient(
+            listOf(
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
+            ),
+        )
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.66f),
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            ),
+        )
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
+            .background(background)
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProviderLogoBadge(provider = provider)
+        Text(
+            text = provider,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun ProviderLogoBadge(provider: String) {
+    when (provider) {
+        "Gmail" -> Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("G", color = Color(0xFF4285F4), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        "Facebook" -> Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF1877F2)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("f", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        "Outlook" -> Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xFF0A64D0)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Email,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+
+        else -> Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Email,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(14.dp),
+            )
         }
     }
 }
@@ -2753,8 +2951,13 @@ private fun MapScreen(plan: ItineraryPlan?) {
     val routeWindowMinutes = remember(plan.summary.roadTimeHr) {
         (plan.summary.roadTimeHr * 60.0).toInt().coerceAtLeast(70)
     }
-    val routeRestaurants = remember(plan.summary.routeOverview, routeWindowMinutes) {
-        onRoutePois(curatedPois(plan.restaurants), routeWindowMinutes)
+    val selectedRouteMealStops = remember(plan.selectedRouteStops) {
+        curatedPois(plan.selectedRouteStops).filter { it.category.contains("restaurant", ignoreCase = true) }
+    }
+    val routeRestaurants = remember(plan.summary.routeOverview, routeWindowMinutes, plan.selectedRouteStops) {
+        (selectedRouteMealStops + onRoutePois(curatedPois(plan.restaurants), routeWindowMinutes))
+            .distinctBy { "${it.name.lowercase(Locale.US)}|${it.area.lowercase(Locale.US)}" }
+            .take(5)
     }
     val routeHospitals = remember(plan.summary.routeOverview, routeWindowMinutes) {
         onRoutePois(curatedPois(plan.hospitals), routeWindowMinutes)
@@ -5355,7 +5558,20 @@ private fun buildDriveBreakMarkers(durationHr: Double, recommendedStartTime: Str
 }
 
 private fun parseHourToDecimal(label: String): Double? {
-    val parts = label.split(":")
+    val clean = label.trim()
+    val amPmMatch = Regex("""^(\d{1,2}):(\d{2})\s*(AM|PM)$""", RegexOption.IGNORE_CASE).find(clean)
+    if (amPmMatch != null) {
+        val hourRaw = amPmMatch.groupValues[1].toIntOrNull() ?: return null
+        val minute = amPmMatch.groupValues[2].toIntOrNull() ?: return null
+        val amPm = amPmMatch.groupValues[3].uppercase(Locale.US)
+        val hour24 = when {
+            amPm == "AM" && hourRaw == 12 -> 0
+            amPm == "PM" && hourRaw != 12 -> hourRaw + 12
+            else -> hourRaw
+        }
+        return hour24 + (minute / 60.0)
+    }
+    val parts = clean.split(":")
     if (parts.size != 2) return null
     val hour = parts[0].toIntOrNull() ?: return null
     val minute = parts[1].toIntOrNull() ?: return null
@@ -5472,6 +5688,21 @@ private fun buildDayAgendaEntries(
     plan: ItineraryPlan,
     showHotels: Boolean,
 ): List<DayAgendaEntry> {
+    val structuredEntries = day.agendaEvents
+        .sortedBy { parseTime24Minutes(it.startTime24) ?: Int.MAX_VALUE }
+        .filterNot { !showHotels && it.type.contains("hotel", ignoreCase = true) }
+        .map { item ->
+            DayAgendaEntry(
+                time = formatDisplayTime(item.startTime24),
+                dateLabel = formatShortDate(item.dateIso.ifBlank { day.dateIso }),
+                title = item.title,
+                detail = item.detail.ifBlank { item.city.ifBlank { "Planned stop" } },
+                imageQuery = item.poiName.ifBlank { item.title },
+            )
+        }
+    if (structuredEntries.isNotEmpty()) {
+        return structuredEntries
+    }
     val dateLabel = formatShortDate(day.dateIso)
     val sourceName = plan.source.name.ifBlank { "Start" }
     val timelineLines = (day.morning + day.afternoon + day.evening)
@@ -5523,9 +5754,13 @@ private fun parseDayAgendaEntry(
     sourceName: String,
     transportMode: String,
 ): DayAgendaEntry? {
-    val match = Regex("""^(\d{2}:\d{2})\s+(.*)$""").find(line) ?: return null
-    val time = match.groupValues[1]
-    val rawBody = match.groupValues[2].trim()
+    val match = Regex("""^(\d{2}:\d{2})(?:\s+(AM|PM))?\s+(.*)$""", RegexOption.IGNORE_CASE).find(line) ?: return null
+    val time = if (match.groupValues[2].isNotBlank()) {
+        "${match.groupValues[1]} ${match.groupValues[2].uppercase(Locale.US)}"
+    } else {
+        formatDisplayTime(match.groupValues[1])
+    }
+    val rawBody = match.groupValues[3].trim()
     val lower = rawBody.lowercase(Locale.US)
     if (lower.startsWith("stay options:")) return null
 
@@ -5622,6 +5857,26 @@ private fun parseDayAgendaEntry(
         }
         else -> buildActivityEntry(time, dateLabel, "Planned stop", rawBody, day.baseCity)
     }
+}
+
+private fun parseTime24Minutes(value: String): Int? {
+    val clean = value.trim()
+    val match = Regex("""^(\d{1,2}):(\d{2})$""").find(clean) ?: return null
+    val hour = match.groupValues[1].toIntOrNull()?.coerceIn(0, 23) ?: return null
+    val minute = match.groupValues[2].toIntOrNull()?.coerceIn(0, 59) ?: return null
+    return (hour * 60) + minute
+}
+
+private fun formatDisplayTime(time24: String): String {
+    val total = parseTime24Minutes(time24) ?: return time24
+    val hour24 = total / 60
+    val minute = total % 60
+    val amPm = if (hour24 >= 12) "PM" else "AM"
+    val hour12 = when (val value = hour24 % 12) {
+        0 -> 12
+        else -> value
+    }
+    return String.format(Locale.US, "%02d:%02d %s", hour12, minute, amPm)
 }
 
 private fun buildActivityEntry(
@@ -6594,7 +6849,7 @@ private fun NativeMapSection(
                     map.onResume()
                     map.overlays.clear()
                     val routePoints = sanitizeRoutePolyline(plan.routePolyline)
-                    if (routePoints.size >= 2) {
+                    if (plan.routeGeometryReliable && routePoints.size >= 2) {
                         val line = Polyline().apply {
                             outlinePaint.color = android.graphics.Color.parseColor("#0ea5e9")
                             outlinePaint.strokeWidth = 7f
@@ -6607,6 +6862,9 @@ private fun NativeMapSection(
                     addMarker(map, plan.destination.lat, plan.destination.lon, "Destination: ${plan.destination.name}", android.graphics.Color.parseColor("#dc2626"))
                     plan.viaPoints.forEachIndexed { idx, point ->
                         addMarker(map, point.lat, point.lon, "Via ${idx + 1}: ${point.name}", android.graphics.Color.parseColor("#2563eb"))
+                    }
+                    plan.selectedRouteStops.take(6).forEach {
+                        addMarker(map, it.lat, it.lon, "Selected stop: ${it.name}", android.graphics.Color.parseColor("#f59e0b"))
                     }
                     restaurants.take(5).forEach { addMarker(map, it.lat, it.lon, "Restaurant: ${it.name}", android.graphics.Color.parseColor("#f59e0b")) }
                     hospitals.take(5).forEach {
@@ -6637,7 +6895,7 @@ private fun NativeMapSection(
                     }
                     map.invalidate()
                 }.onSuccess {
-                    mapError = null
+                    mapError = if (plan.routeGeometryReliable) null else "Validated road geometry unavailable for this trip. Stops are shown, but the route line is hidden."
                 }.onFailure { err ->
                     mapError = "Map preview unavailable. ${err.message ?: "Try regenerating itinerary."}"
                 }
@@ -6847,8 +7105,11 @@ private fun openGoogleMapsNavigation(
 ): String {
     val waypointList = buildList {
         plan.viaPoints.forEach { add("${it.lat},${it.lon}") }
-        plan.restaurants.take(2).forEach { add("${it.lat},${it.lon}") }
-        plan.fuelStations.take(1).forEach { add("${it.lat},${it.lon}") }
+        plan.selectedRouteStops.take(4).forEach { add("${it.lat},${it.lon}") }
+        if (plan.selectedRouteStops.isEmpty()) {
+            plan.restaurants.take(2).forEach { add("${it.lat},${it.lon}") }
+            plan.fuelStations.take(1).forEach { add("${it.lat},${it.lon}") }
+        }
     }.take(8)
     val sourceDistanceKm = if (currentLat != null && currentLon != null) {
         haversineKm(currentLat, currentLon, plan.source.lat, plan.source.lon)

@@ -2,6 +2,7 @@ package com.tararumpum.mobile.repo
 
 import android.content.Context
 import com.tararumpum.mobile.BuildConfig
+import com.tararumpum.mobile.auth.ProviderAuthManager
 import com.tararumpum.mobile.data.EndpointSettings
 import com.tararumpum.mobile.data.SessionStore
 import com.tararumpum.mobile.data.karnataka.KarnatakaPackRepository
@@ -327,6 +328,7 @@ class AppContainer(context: Context) {
     private val appDb = AppDatabase.get(context)
     private val sessionStore = SessionStore(context)
     val karnatakaPackRepository = KarnatakaPackRepository(context)
+    val providerAuthManager = ProviderAuthManager(context)
 
     val authRepository = AuthRepository(appDb, sessionStore)
     val historyRepository = HistoryRepository(appDb)

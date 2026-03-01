@@ -158,9 +158,15 @@ object ItineraryPdfExporter {
 
     private fun writeDay(writer: PdfWriter, day: DayPlan) {
         writer.subHeading("Day ${day.day} - ${day.baseCity}")
-        writer.bullet("Morning: ${day.morning.joinToString(", ")}")
-        writer.bullet("Afternoon: ${day.afternoon.joinToString(", ")}")
-        writer.bullet("Evening: ${day.evening.joinToString(", ")}")
+        if (day.agendaEvents.isNotEmpty()) {
+            day.agendaEvents.forEach { event ->
+                writer.bullet("${event.startTime24} ${event.title}${if (event.detail.isNotBlank()) " | ${event.detail}" else ""}")
+            }
+        } else {
+            writer.bullet("Morning: ${day.morning.joinToString(", ")}")
+            writer.bullet("Afternoon: ${day.afternoon.joinToString(", ")}")
+            writer.bullet("Evening: ${day.evening.joinToString(", ")}")
+        }
         day.notes.forEach { writer.line("- Note: $it", indent = 14f) }
     }
 

@@ -49,6 +49,45 @@ val defaultFastApiBaseUrl =
 val defaultInMemoryDb =
     (project.findProperty("IN_MEMORY_DB") as String?)?.trim().takeUnless { it.isNullOrEmpty() }?.toBoolean()
         ?: false
+val defaultGoogleWebClientId =
+    (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+val defaultMicrosoftClientId =
+    (project.findProperty("MICROSOFT_CLIENT_ID") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+val defaultMicrosoftAuthority =
+    (project.findProperty("MICROSOFT_AUTHORITY") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: "https://login.microsoftonline.com/consumers"
+val defaultMicrosoftRedirectUri =
+    (project.findProperty("MICROSOFT_REDIRECT_URI") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+val defaultFacebookAppId =
+    (project.findProperty("FACEBOOK_APP_ID") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+val defaultFacebookClientToken =
+    (project.findProperty("FACEBOOK_CLIENT_TOKEN") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: ""
+
+fun parseRedirectPart(uri: String, part: String): String {
+    if (uri.isBlank() || !uri.contains("://")) return when (part) {
+        "scheme" -> "msauth"
+        "host" -> "com.tararumpum.mobile"
+        else -> "/"
+    }
+    val scheme = uri.substringBefore("://")
+    val remainder = uri.substringAfter("://")
+    val host = remainder.substringBefore("/")
+    val path = "/" + remainder.substringAfter("/", "")
+    return when (part) {
+        "scheme" -> scheme
+        "host" -> host
+        else -> path
+    }
+}
+
+val microsoftRedirectScheme = parseRedirectPart(defaultMicrosoftRedirectUri, "scheme")
+val microsoftRedirectHost = parseRedirectPart(defaultMicrosoftRedirectUri, "host")
+val microsoftRedirectPath = parseRedirectPart(defaultMicrosoftRedirectUri, "path")
 
 android {
     namespace = "com.tararumpum.mobile"
@@ -78,6 +117,23 @@ android {
         buildConfigField("String", "FASTAPI_BASE_URL", "\"$defaultFastApiBaseUrl\"")
         buildConfigField("boolean", "IN_MEMORY_DB", defaultInMemoryDb.toString())
         buildConfigField("String", "APP_USER_AGENT", "\"TaraRumPumNative/2.0 (Android itinerary planner)\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$defaultGoogleWebClientId\"")
+        buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"$defaultMicrosoftClientId\"")
+        buildConfigField("String", "MICROSOFT_AUTHORITY", "\"$defaultMicrosoftAuthority\"")
+        buildConfigField("String", "MICROSOFT_REDIRECT_URI", "\"$defaultMicrosoftRedirectUri\"")
+        buildConfigField("String", "FACEBOOK_APP_ID", "\"$defaultFacebookAppId\"")
+        buildConfigField("String", "FACEBOOK_CLIENT_TOKEN", "\"$defaultFacebookClientToken\"")
+        resValue("string", "facebook_app_id", defaultFacebookAppId)
+        resValue("string", "facebook_client_token", defaultFacebookClientToken)
+        resValue(
+            "string",
+            "fb_login_protocol_scheme",
+            if (defaultFacebookAppId.isNotBlank()) "fb$defaultFacebookAppId" else "fb000000000000000",
+        )
+        manifestPlaceholders["msalRedirectScheme"] = microsoftRedirectScheme
+        manifestPlaceholders["msalRedirectHost"] = microsoftRedirectHost
+        manifestPlaceholders["msalRedirectPath"] = microsoftRedirectPath
+        manifestPlaceholders["appAuthRedirectScheme"] = microsoftRedirectScheme
     }
 
     buildTypes {
@@ -156,6 +212,11 @@ dependencies {
 
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.mediapipe:tasks-genai:0.10.27")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("net.openid:appauth:0.11.1")
+    implementation("com.facebook.android:facebook-login:18.1.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")

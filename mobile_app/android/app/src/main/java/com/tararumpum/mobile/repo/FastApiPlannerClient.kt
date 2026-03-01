@@ -4,6 +4,7 @@ import android.net.Uri
 import com.tararumpum.mobile.model.DayPlan
 import com.tararumpum.mobile.model.GeoPoint
 import com.tararumpum.mobile.model.ItineraryPlan
+import com.tararumpum.mobile.model.AgendaItem
 import com.tararumpum.mobile.model.PoiPoint
 import com.tararumpum.mobile.model.RagInsight
 import com.tararumpum.mobile.model.TravelOption
@@ -267,6 +268,7 @@ class FastApiPlannerClient(
             destination = GeoPoint(name = request.destination, lat = destCoord.first, lon = destCoord.second),
             viaPoints = viaPoints,
             routePolyline = if (allLegPoints.size >= 2) allLegPoints else listOf(sourceCoord, destCoord),
+            routeGeometryReliable = allLegPoints.size >= 2,
             userDayPlan = selectedDayPlan,
             recommendedDayPlan = recommendedDayPlan,
             travelSegments = uniqueLegs,
@@ -327,6 +329,7 @@ class FastApiPlannerClient(
                 afternoon = afternoon.ifEmpty { listOf("Local lunch and cultural stop") },
                 evening = evening.ifEmpty { listOf("Evening city walk") },
                 notes = notes.distinct().take(3),
+                agendaEvents = parseAgendaEvents(stops, city, dateIso),
             )
         }
         return if (result.isEmpty()) {
@@ -334,6 +337,38 @@ class FastApiPlannerClient(
         } else {
             result.sortedBy { it.day }
         }
+    }
+
+    private fun parseAgendaEvents(stops: JSONArray, city: String, dateIso: String): List<AgendaItem> {
+        val out = mutableListOf<AgendaItem>()
+        for (j in 0 until stops.length()) {
+            val stop = stops.optJSONObject(j) ?: continue
+            val stopName = stop.optString("name").trim()
+            if (stopName.isBlank()) continue
+            val startTime = stop.optString("start_time", "")
+            val endTime = stop.optString("end_time", "")
+            val note = stop.optString("note", "").trim()
+            out += AgendaItem(
+                type = "planned_stop",
+                title = stopName,
+                detail = if (note.isNotBlank()) note else "Planned stop",
+                startTime24 = normalizeTime24(startTime),
+                endTime24 = normalizeTime24(endTime),
+                dateIso = dateIso,
+                city = city,
+                timingValidated = startTime.isNotBlank(),
+            )
+        }
+        return out
+    }
+
+    private fun normalizeTime24(raw: String): String {
+        val clean = raw.trim()
+        if (clean.isBlank()) return ""
+        val match = Regex("""(\d{1,2}):(\d{2})""").find(clean) ?: return clean
+        val hour = match.groupValues[1].toIntOrNull()?.coerceIn(0, 23) ?: return clean
+        val minute = match.groupValues[2].toIntOrNull()?.coerceIn(0, 59) ?: return clean
+        return String.format(Locale.US, "%02d:%02d", hour, minute)
     }
 
     private fun coerceDays(base: List<DayPlan>, targetDays: Int, destination: String): List<DayPlan> {

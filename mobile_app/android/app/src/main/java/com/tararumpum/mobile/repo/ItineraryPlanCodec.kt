@@ -1,5 +1,6 @@
 package com.tararumpum.mobile.repo
 
+import com.tararumpum.mobile.model.AgendaItem
 import com.tararumpum.mobile.model.DayPlan
 import com.tararumpum.mobile.model.GeoPoint
 import com.tararumpum.mobile.model.ItineraryPlan
@@ -24,6 +25,7 @@ internal object ItineraryPlanCodec {
                 put(JSONArray().put(lat).put(lon))
             }
         })
+        root.put("routeGeometryReliable", plan.routeGeometryReliable)
         root.put("userDayPlan", JSONArray().apply { plan.userDayPlan.forEach { put(dayJson(it)) } })
         root.put("recommendedDayPlan", JSONArray().apply { plan.recommendedDayPlan.forEach { put(dayJson(it)) } })
         root.put("travelSegments", JSONArray().apply { plan.travelSegments.forEach { put(segmentJson(it)) } })
@@ -33,6 +35,7 @@ internal object ItineraryPlanCodec {
         root.put("fuelStations", poiArray(plan.fuelStations))
         root.put("hotels", poiArray(plan.hotels))
         root.put("touristSpots", poiArray(plan.touristSpots))
+        root.put("selectedRouteStops", poiArray(plan.selectedRouteStops))
         root.put("ragInsights", JSONArray().apply { plan.ragInsights.forEach { put(insightJson(it)) } })
         root.put("telemetry", plan.telemetry?.let { telemetryJson(it) })
         return root.toString()
@@ -48,6 +51,7 @@ internal object ItineraryPlanCodec {
                 destination = parseGeo(root.getJSONObject("destination")),
                 viaPoints = parseGeoArray(root.optJSONArray("viaPoints")),
                 routePolyline = parsePolyline(root.optJSONArray("routePolyline")),
+                routeGeometryReliable = root.optBoolean("routeGeometryReliable", root.optJSONArray("routePolyline")?.length()?.let { it > 2 } ?: false),
                 userDayPlan = parseDayArray(root.optJSONArray("userDayPlan")),
                 recommendedDayPlan = parseDayArray(root.optJSONArray("recommendedDayPlan")),
                 travelSegments = parseSegmentArray(root.optJSONArray("travelSegments")),
@@ -57,6 +61,7 @@ internal object ItineraryPlanCodec {
                 fuelStations = parsePoiArray(root.optJSONArray("fuelStations")),
                 hotels = parsePoiArray(root.optJSONArray("hotels")),
                 touristSpots = parsePoiArray(root.optJSONArray("touristSpots")),
+                selectedRouteStops = parsePoiArray(root.optJSONArray("selectedRouteStops")),
                 ragInsights = parseInsightArray(root.optJSONArray("ragInsights")),
                 telemetry = root.optJSONObject("telemetry")?.let { parseTelemetry(it) },
             )
@@ -131,6 +136,7 @@ internal object ItineraryPlanCodec {
             put("afternoon", JSONArray().apply { day.afternoon.forEach { put(it) } })
             put("evening", JSONArray().apply { day.evening.forEach { put(it) } })
             put("notes", JSONArray().apply { day.notes.forEach { put(it) } })
+            put("agendaEvents", JSONArray().apply { day.agendaEvents.forEach { put(agendaJson(it)) } })
         }
 
     private fun parseDayArray(arr: JSONArray?): List<DayPlan> {
@@ -149,6 +155,56 @@ internal object ItineraryPlanCodec {
                 afternoon = parseStringArray(row.optJSONArray("afternoon")),
                 evening = parseStringArray(row.optJSONArray("evening")),
                 notes = parseStringArray(row.optJSONArray("notes")),
+                agendaEvents = parseAgendaArray(row.optJSONArray("agendaEvents")),
+            )
+        }
+        return out
+    }
+
+    private fun agendaJson(item: AgendaItem): JSONObject =
+        JSONObject().apply {
+            put("type", item.type)
+            put("title", item.title)
+            put("detail", item.detail)
+            put("startTime24", item.startTime24)
+            put("endTime24", item.endTime24)
+            put("dateIso", item.dateIso)
+            put("poiId", item.poiId)
+            put("poiName", item.poiName)
+            put("lat", item.lat ?: JSONObject.NULL)
+            put("lon", item.lon ?: JSONObject.NULL)
+            put("city", item.city)
+            put("slot", item.slot)
+            put("routeStop", item.routeStop)
+            put("geoValidated", item.geoValidated)
+            put("timingValidated", item.timingValidated)
+            put("routeProgress", item.routeProgress ?: JSONObject.NULL)
+            put("etaMin", item.etaMin ?: JSONObject.NULL)
+        }
+
+    private fun parseAgendaArray(arr: JSONArray?): List<AgendaItem> {
+        if (arr == null) return emptyList()
+        val out = mutableListOf<AgendaItem>()
+        for (idx in 0 until arr.length()) {
+            val row = arr.optJSONObject(idx) ?: continue
+            out += AgendaItem(
+                type = row.optString("type"),
+                title = row.optString("title"),
+                detail = row.optString("detail"),
+                startTime24 = row.optString("startTime24"),
+                endTime24 = row.optString("endTime24"),
+                dateIso = row.optString("dateIso"),
+                poiId = row.optString("poiId"),
+                poiName = row.optString("poiName"),
+                lat = row.optDouble("lat").takeIf { !row.isNull("lat") },
+                lon = row.optDouble("lon").takeIf { !row.isNull("lon") },
+                city = row.optString("city"),
+                slot = row.optString("slot"),
+                routeStop = row.optBoolean("routeStop"),
+                geoValidated = row.optBoolean("geoValidated"),
+                timingValidated = row.optBoolean("timingValidated", true),
+                routeProgress = row.optDouble("routeProgress").takeIf { !row.isNull("routeProgress") },
+                etaMin = row.optInt("etaMin").takeIf { !row.isNull("etaMin") },
             )
         }
         return out

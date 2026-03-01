@@ -64,6 +64,9 @@ class NativePlannerEngineItineraryTest {
         assertEquals(5, plan.userDayPlan.size)
         plan.userDayPlan.forEachIndexed { index, day ->
             assertEquals(request.startDate.plusDays(index.toLong()).toString(), day.dateIso)
+            assertTrue("Day ${day.day} should expose structured agenda events", day.agendaEvents.isNotEmpty())
+            val agendaMinutes = day.agendaEvents.mapNotNull { extract24HourMinutes(it.startTime24) }
+            assertTrue("Day ${day.day} structured agenda is not ordered: $agendaMinutes", agendaMinutes == agendaMinutes.sorted())
             val orderedMinutes = (day.morning + day.afternoon + day.evening)
                 .mapNotNull(::extractLeadingTimeMinutes)
             assertTrue("Day ${day.day} is not time ordered: $orderedMinutes", orderedMinutes == orderedMinutes.sorted())
@@ -118,5 +121,12 @@ class NativePlannerEngineItineraryTest {
             else -> hourRaw
         }
         return (hour24 * 60) + minute
+    }
+
+    private fun extract24HourMinutes(line: String): Int? {
+        val match = Regex("""^(\d{2}):(\d{2})$""").find(line.trim()) ?: return null
+        val hour = match.groupValues[1].toIntOrNull() ?: return null
+        val minute = match.groupValues[2].toIntOrNull() ?: return null
+        return (hour * 60) + minute
     }
 }

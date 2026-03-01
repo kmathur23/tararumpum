@@ -66,6 +66,27 @@ data class DayPlan(
     val afternoon: List<String>,
     val evening: List<String>,
     val notes: List<String>,
+    val agendaEvents: List<AgendaItem> = emptyList(),
+)
+
+data class AgendaItem(
+    val type: String,
+    val title: String,
+    val detail: String,
+    val startTime24: String,
+    val endTime24: String = "",
+    val dateIso: String = "",
+    val poiId: String = "",
+    val poiName: String = "",
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val city: String = "",
+    val slot: String = "",
+    val routeStop: Boolean = false,
+    val geoValidated: Boolean = false,
+    val timingValidated: Boolean = true,
+    val routeProgress: Double? = null,
+    val etaMin: Int? = null,
 )
 
 data class RagInsight(
@@ -112,6 +133,7 @@ data class ItineraryPlan(
     val destination: GeoPoint,
     val viaPoints: List<GeoPoint>,
     val routePolyline: List<Pair<Double, Double>>,
+    val routeGeometryReliable: Boolean = true,
     val userDayPlan: List<DayPlan>,
     val recommendedDayPlan: List<DayPlan>,
     val travelSegments: List<TravelSegment>,
@@ -121,6 +143,7 @@ data class ItineraryPlan(
     val fuelStations: List<PoiPoint>,
     val hotels: List<PoiPoint>,
     val touristSpots: List<PoiPoint>,
+    val selectedRouteStops: List<PoiPoint> = emptyList(),
     val ragInsights: List<RagInsight>,
     val telemetry: PlannerTelemetry? = null,
 )
