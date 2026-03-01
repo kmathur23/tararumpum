@@ -1,0 +1,7 @@
+[
+  {"city":"Chennai","district":"Chennai","aliases":["Madras"]},
+  {"city":"Coimbatore","district":"Coimbatore","aliases":["Kovai"]},
+  {"city":"Madurai","district":"Madurai","aliases":["Madura"]},
+  {"city":"Thanjavur","district":"Thanjavur","aliases":["Tanjore"]},
+  {"city":"Thiruvannamalai","district":"Tiruvannamalai","aliases":["Tiruvannamalai"]}
+]

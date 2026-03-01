@@ -1,0 +1,20 @@
+[
+  {
+    "key": "museums",
+    "title": "District Wise List of Museums",
+    "page_url": "https://karnataka.data.gov.in/resource/district-wise-list-museums",
+    "direct_data_url": "",
+    "type": "ATTRACTION",
+    "subtype": "museum",
+    "license": "Government Open Data License - India"
+  },
+  {
+    "key": "monuments",
+    "title": "Districtwide List of Monuments",
+    "page_url": "https://www.data.gov.in/resource/districtwide-list-monuments",
+    "direct_data_url": "",
+    "type": "ATTRACTION",
+    "subtype": "monument",
+    "license": "Government Open Data License - India"
+  }
+]

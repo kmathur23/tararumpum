@@ -1,0 +1,7 @@
+[
+  {"city":"Mumbai","district":"Mumbai","aliases":["Bombay","Navi Mumbai"]},
+  {"city":"Pune","district":"Pune","aliases":["Poona"]},
+  {"city":"Nashik","district":"Nashik","aliases":["Nasik"]},
+  {"city":"Nagpur","district":"Nagpur","aliases":["Nagpur City"]},
+  {"city":"Aurangabad","district":"Chhatrapati Sambhajinagar","aliases":["Sambhajinagar","Chhatrapati Sambhajinagar"]}
+]

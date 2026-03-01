@@ -1,11 +1,13 @@
 package com.tararumpum.mobile.data.karnataka
 
 import android.content.Context
+import com.tararumpum.mobile.data.region.RegionalBoundary
+import com.tararumpum.mobile.data.region.RegionalStatePackCatalog
+import com.tararumpum.mobile.data.region.RegionalStatePackId
+import com.tararumpum.mobile.data.region.RegionalTaxonomy
 import org.json.JSONArray
-import org.json.JSONObject
 import java.security.MessageDigest
 import java.text.Normalizer
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -13,45 +15,16 @@ import kotlin.math.sqrt
 
 internal const val KarnatakaStateName = "Karnataka"
 internal const val KarnatakaLicenseSummary = "OpenStreetMap contributors (ODbL), Wikidata (CC0), app-curated metadata"
+private val KarnatakaStateSpec = RegionalStatePackCatalog.spec(RegionalStatePackId.KARNATAKA)
 
-internal data class LatLon(val lat: Double, val lon: Double)
-
-internal data class KarnatakaBoundary(val ring: List<LatLon>) {
-    fun contains(lat: Double, lon: Double): Boolean {
-        if (ring.size < 3) return false
-        var inside = false
-        var j = ring.lastIndex
-        for (i in ring.indices) {
-            val xi = ring[i].lon
-            val yi = ring[i].lat
-            val xj = ring[j].lon
-            val yj = ring[j].lat
-            val intersect = ((yi > lat) != (yj > lat)) &&
-                (lon < (xj - xi) * (lat - yi) / ((yj - yi).takeIf { abs(it) > 1e-9 } ?: 1e-9) + xi)
-            if (intersect) inside = !inside
-            j = i
-        }
-        return inside
-    }
+internal class KarnatakaBoundary private constructor(
+    private val delegate: RegionalBoundary,
+) {
+    fun contains(lat: Double, lon: Double): Boolean = delegate.contains(lat, lon)
 
     companion object {
-        fun fromAsset(context: Context, assetName: String = "karnataka/karnataka_boundary.geojson"): KarnatakaBoundary {
-            val text = context.assets.open(assetName).bufferedReader().use { it.readText() }
-            val obj = JSONObject(text)
-            val coordinates = when (obj.optString("type")) {
-                "FeatureCollection" -> obj.getJSONArray("features").getJSONObject(0).getJSONObject("geometry").getJSONArray("coordinates")
-                "Feature" -> obj.getJSONObject("geometry").getJSONArray("coordinates")
-                else -> obj.getJSONArray("coordinates")
-            }
-            val outer = if (coordinates.getJSONArray(0).opt(0) is JSONArray) coordinates.getJSONArray(0) else coordinates
-            val ring = buildList {
-                for (i in 0 until outer.length()) {
-                    val pair = outer.getJSONArray(i)
-                    add(LatLon(lat = pair.getDouble(1), lon = pair.getDouble(0)))
-                }
-            }
-            return KarnatakaBoundary(ring)
-        }
+        fun fromAsset(context: Context, assetName: String = KarnatakaStateSpec.boundaryAsset ?: "karnataka/karnataka_boundary.geojson"): KarnatakaBoundary =
+            KarnatakaBoundary(RegionalBoundary.fromAsset(context, assetName))
     }
 }
 
@@ -62,34 +35,12 @@ internal data class TaxonomyRule(
     val subtype: String,
 )
 
-internal class KarnatakaTaxonomy private constructor(private val rules: List<TaxonomyRule>) {
-    fun classify(tags: Map<String, String>): Pair<String, String>? {
-        val lowered = tags.mapKeys { it.key.lowercase() }.mapValues { it.value.lowercase() }
-        return rules.firstOrNull { rule ->
-            val value = lowered[rule.matchTag] ?: return@firstOrNull false
-            value == rule.matchValue || value.contains(rule.matchValue)
-        }?.let { it.type to it.subtype }
-    }
+internal class KarnatakaTaxonomy private constructor(private val delegate: RegionalTaxonomy) {
+    fun classify(tags: Map<String, String>): Pair<String, String>? = delegate.classify(tags)
 
     companion object {
-        fun fromAsset(context: Context, assetName: String = "karnataka/karnataka_taxonomy.json"): KarnatakaTaxonomy {
-            val text = context.assets.open(assetName).bufferedReader().use { it.readText() }
-            val arr = JSONArray(text)
-            val rules = buildList {
-                for (i in 0 until arr.length()) {
-                    val row = arr.getJSONObject(i)
-                    add(
-                        TaxonomyRule(
-                            matchTag = row.getString("tag"),
-                            matchValue = row.getString("value"),
-                            type = row.getString("type"),
-                            subtype = row.getString("subtype"),
-                        ),
-                    )
-                }
-            }
-            return KarnatakaTaxonomy(rules)
-        }
+        fun fromAsset(context: Context, assetName: String = KarnatakaStateSpec.taxonomyAsset): KarnatakaTaxonomy =
+            KarnatakaTaxonomy(RegionalTaxonomy.fromAsset(context, assetName))
     }
 }
 

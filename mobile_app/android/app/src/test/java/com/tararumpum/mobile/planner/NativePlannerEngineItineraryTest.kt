@@ -1,0 +1,122 @@
+package com.tararumpum.mobile.planner
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.tararumpum.mobile.data.EndpointSettings
+import com.tararumpum.mobile.model.TripRequest
+import java.time.LocalDate
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class NativePlannerEngineItineraryTest {
+
+    @Test
+    fun bengaluruToMysuruFiveDayPlanUsesRealRestaurantsAndOrderedTimes() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val engine = NativePlannerEngine(
+            context = context,
+            defaultNominatimUrl = "http://127.0.0.1:9/search",
+            defaultOsrmUrl = "http://127.0.0.1:9/route/v1/driving",
+            defaultOverpassEndpointsCsv = "http://127.0.0.1:9/api/interpreter",
+            defaultOllamaUrl = "http://127.0.0.1:9/api/generate",
+            defaultLlamaModel = "llama3.2",
+            defaultLoraModel = "tararumpum-grounded-lora:latest",
+            defaultLlamaCppBinPath = "",
+            defaultLlamaCppGpuLayers = 0,
+            defaultLlamaCppThreads = 2,
+            defaultOllamaNumCtx = 1024,
+            defaultOllamaNumKeep = 192,
+            defaultOnDeviceModelUrl = "",
+            defaultOnDeviceModelFile = "",
+            userAgent = "TaraRumPumTest/1.0",
+        )
+        val request = TripRequest(
+            source = "Bengaluru",
+            destination = "Mysuru",
+            viaStops = emptyList(),
+            startDate = LocalDate.parse("2026-03-05"),
+            days = 5,
+            travelers = 2,
+            preferredHotelStars = 4,
+            pace = "balanced",
+            interests = listOf("heritage", "food"),
+            optimizeWaypoints = true,
+            avoidNightDriving = true,
+        )
+
+        val plan = engine.generate(
+            request = request,
+            endpointSettings = EndpointSettings(
+                nominatimUrl = "http://127.0.0.1:9/search",
+                osrmUrl = "http://127.0.0.1:9/route/v1/driving",
+                overpassEndpointsCsv = "http://127.0.0.1:9/api/interpreter",
+                ollamaUrl = "http://127.0.0.1:9/api/generate",
+                llamaModel = "llama3.2",
+            ),
+        )
+
+        assertEquals(5, plan.userDayPlan.size)
+        plan.userDayPlan.forEachIndexed { index, day ->
+            assertEquals(request.startDate.plusDays(index.toLong()).toString(), day.dateIso)
+            val orderedMinutes = (day.morning + day.afternoon + day.evening)
+                .mapNotNull(::extractLeadingTimeMinutes)
+            assertTrue("Day ${day.day} is not time ordered: $orderedMinutes", orderedMinutes == orderedMinutes.sorted())
+        }
+
+        val allLines = plan.userDayPlan.flatMap { it.morning + it.afternoon + it.evening }
+        val knownMealPlaces = listOf(
+            "MTR Highway",
+            "Maddur Tiffany's",
+            "Tiger Trail",
+            "Mahesh Prasad Veg",
+            "Cafe Aramane",
+            "Depth N Green",
+        )
+        val breakfastLines = allLines.filter { it.contains("Breakfast", ignoreCase = true) }
+        val lunchLines = allLines.filter { it.contains("Lunch", ignoreCase = true) }
+        val dinnerLines = allLines.filter { it.contains("Dinner", ignoreCase = true) }
+        val mealLines = breakfastLines + lunchLines + dinnerLines
+        assertFalse(mealLines.any { it.contains("window", ignoreCase = true) })
+        assertFalse(mealLines.any { it.contains("Local Breakfast place", ignoreCase = true) })
+        assertFalse(mealLines.any { it.contains("Local Lunch place", ignoreCase = true) })
+        assertFalse(mealLines.any { it.contains("Local Dinner place", ignoreCase = true) })
+        assertTrue("Breakfast lines: $breakfastLines", breakfastLines.any { line -> knownMealPlaces.any { place -> line.contains(place) } })
+        assertTrue("Lunch lines: $lunchLines", lunchLines.any { line -> knownMealPlaces.any { place -> line.contains(place) } })
+        assertTrue("Dinner lines: $dinnerLines", dinnerLines.any { line -> knownMealPlaces.any { place -> line.contains(place) } })
+
+        val knownAttractions = listOf(
+            "Jaganmohan Palace Art Gallery",
+            "Regional Museum of Natural History",
+            "Devaraja Market",
+            "Chamundi",
+        )
+        assertTrue(
+            "Expected real Mysuru attractions in itinerary but got: ${allLines.joinToString(" || ")}",
+            allLines.any { line -> knownAttractions.any { place -> line.contains(place, ignoreCase = true) } },
+        )
+
+        val dayOneCheckIns = plan.userDayPlan.first().morning.count { it.contains("Hotel check-in", ignoreCase = true) } +
+            plan.userDayPlan.first().afternoon.count { it.contains("Hotel check-in", ignoreCase = true) } +
+            plan.userDayPlan.first().evening.count { it.contains("Hotel check-in", ignoreCase = true) }
+        assertEquals(1, dayOneCheckIns)
+    }
+
+    private fun extractLeadingTimeMinutes(line: String): Int? {
+        val match = Regex("""^(\d{2}):(\d{2})\s+(AM|PM)""").find(line.trim()) ?: return null
+        val hourRaw = match.groupValues[1].toIntOrNull() ?: return null
+        val minute = match.groupValues[2].toIntOrNull() ?: return null
+        val amPm = match.groupValues[3]
+        val hour24 = when {
+            amPm == "AM" && hourRaw == 12 -> 0
+            amPm == "PM" && hourRaw != 12 -> hourRaw + 12
+            else -> hourRaw
+        }
+        return (hour24 * 60) + minute
+    }
+}

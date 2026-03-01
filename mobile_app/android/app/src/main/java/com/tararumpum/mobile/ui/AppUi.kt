@@ -3,6 +3,9 @@ package com.tararumpum.mobile.ui
 import android.annotation.SuppressLint
 import android.Manifest
 import android.app.DatePickerDialog
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,10 +17,12 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
@@ -115,6 +120,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -139,9 +145,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Granularity
 import com.google.android.gms.location.LocationCallback
@@ -154,6 +164,8 @@ import com.tararumpum.mobile.BuildConfig
 import com.tararumpum.mobile.R
 import com.tararumpum.mobile.data.karnataka.KarnatakaPackRepository
 import com.tararumpum.mobile.data.karnataka.PackMetadataEntity
+import com.tararumpum.mobile.data.karnataka.SearchFilters
+import com.tararumpum.mobile.data.karnataka.SearchResult
 import com.tararumpum.mobile.data.karnataka.ValidationStats
 import com.tararumpum.mobile.model.DayPlan
 import com.tararumpum.mobile.model.ItineraryPlan
@@ -167,6 +179,7 @@ import com.tararumpum.mobile.repo.AuthUser
 import com.tararumpum.mobile.repo.PlannerRepository
 import com.tararumpum.mobile.repo.RemoteTripContext
 import com.tararumpum.mobile.repo.SearchHistoryItem
+import com.tararumpum.mobile.util.LruMap
 import com.tararumpum.mobile.util.ItineraryPdfExporter
 import coil.compose.AsyncImage
 import java.io.File
@@ -179,6 +192,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
@@ -218,6 +233,9 @@ private enum class TransportMode {
     Train,
     Flight,
 }
+
+private const val PlannerReadyNotificationChannelId = "planner_ready"
+private const val PlannerReadyNotificationId = 4107
 
 private enum class DayExperienceKind(
     val label: String,
@@ -274,6 +292,7 @@ private data class PreciseLocationFix(
     val latitude: Double,
     val longitude: Double,
     val accuracyMeters: Float?,
+    val capturedAtEpochMs: Long,
 )
 
 private val dayExperienceHttpClient: OkHttpClient by lazy {
@@ -820,8 +839,38 @@ private fun PlannerShell(
     darkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
 ) {
-    val context = LocalContext.current.applicationContext
+    val hostContext = LocalContext.current
+    val context = hostContext.applicationContext
     val scope = rememberCoroutineScope()
+    var appInForeground by remember { mutableStateOf(true) }
+    val notificationPermissionGranted = remember {
+        mutableStateOf(hasPlannerNotificationPermission(hostContext))
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notificationPermissionGranted.value = granted || hasPlannerNotificationPermission(hostContext)
+    }
+
+    DisposableEffect(hostContext) {
+        val activity = hostContext as? androidx.activity.ComponentActivity
+        val lifecycle = activity?.lifecycle
+        if (lifecycle == null) {
+            onDispose { }
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START,
+                    Lifecycle.Event.ON_RESUME,
+                    -> appInForeground = true
+                    Lifecycle.Event.ON_STOP -> appInForeground = false
+                    else -> Unit
+                }
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
+    }
 
     val history = container.historyRepository.recentSearches(userId, limit = 5).collectAsState(initial = emptyList()).value
     var profileRefreshNonce by rememberSaveable { mutableIntStateOf(0) }
@@ -950,6 +999,9 @@ private fun PlannerShell(
     }
 
     val onGenerate: () -> Unit = onGenerate@{
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationPermissionGranted.value) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         val parsedDate = try {
             LocalDate.parse(startDate)
         } catch (_: DateTimeParseException) {
@@ -985,6 +1037,7 @@ private fun PlannerShell(
         showCuratingMessage = false
         generationNonce += 1
         val requestNonce = generationNonce
+        val startedTab = activeTab
         planningJob = scope.launch {
             try {
                 val req = TripRequest(
@@ -1035,6 +1088,7 @@ private fun PlannerShell(
                 loadingStage = "Done"
                 showCuratingMessage = false
                 val backendSynced = !loadedFromCache && container.plannerRepository.remoteContext.value != null
+                val completionTab = activeTab
                 val adaptiveNote = when (generated.telemetry?.nextMode) {
                     "fast" -> " Speed optimization is active for upcoming searches."
                     "quality" -> " Quality optimization is active for upcoming searches."
@@ -1047,7 +1101,26 @@ private fun PlannerShell(
                 } else {
                     "Trip ready.$adaptiveNote"
                 }
-                activeTab = PlannerTab.Itinerary
+                val routeLabel = "${req.source} -> ${req.destination}"
+                when {
+                    !appInForeground -> {
+                        showPlannerReadyNotification(
+                            context = context,
+                            routeLabel = routeLabel,
+                            notificationPermissionGranted = notificationPermissionGranted.value,
+                        )
+                    }
+                    completionTab != PlannerTab.Home && completionTab != PlannerTab.Itinerary -> {
+                        Toast.makeText(
+                            hostContext,
+                            "Itinerary ready for $routeLabel",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    startedTab == PlannerTab.Home || completionTab == PlannerTab.Home -> {
+                        activeTab = PlannerTab.Itinerary
+                    }
+                }
             } catch (_: CancellationException) {
                 if (requestNonce == generationNonce) {
                     message = "Planning cancelled."
@@ -1676,13 +1749,14 @@ private fun HomeScreen(
                                 }
                             }
                             OutlinedSectionPanel(title = "Date and travelers") {
+                                TravelDateField(
+                                    value = startDate,
+                                    onValueChange = onStartDate,
+                                    dense = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Spacer(Modifier.height(fieldSpacing))
                                 Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
-                                    TravelDateField(
-                                        value = startDate,
-                                        onValueChange = onStartDate,
-                                        dense = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
                                     CounterStepper(
                                         label = "Days",
                                         value = days,
@@ -1705,12 +1779,12 @@ private fun HomeScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
                                     Box(modifier = Modifier.weight(0.56f)) {
                                         CityAutoCompleteField(
-                                            value = nextViaCity,
-                                            onValueChange = onNextViaCity,
-                                            label = "Add stop",
-                                            blocked = (viaStops.map { it.city } + source + destination).toSet(),
-                                            dense = true,
-                                            modifier = Modifier.fillMaxWidth(),
+                                        value = nextViaCity,
+                                        onValueChange = onNextViaCity,
+                                        label = "Add stop",
+                                        blocked = (viaStops.map { it.city } + source + destination).toSet(),
+                                        dense = true,
+                                        modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
                                     CounterStepper(
@@ -1765,13 +1839,14 @@ private fun HomeScreen(
                                 }
                             }
                             OutlinedSectionPanel(title = "Date and travelers") {
+                                TravelDateField(
+                                    value = startDate,
+                                    onValueChange = onStartDate,
+                                    dense = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Spacer(Modifier.height(fieldSpacing))
                                 Row(horizontalArrangement = Arrangement.spacedBy(fieldSpacing), modifier = Modifier.fillMaxWidth()) {
-                                    TravelDateField(
-                                        value = startDate,
-                                        onValueChange = onStartDate,
-                                        dense = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
                                     CounterStepper(
                                         label = "Days",
                                         value = days,
@@ -2000,18 +2075,23 @@ private fun DayExperienceScreen(history: List<SearchHistoryItem>) {
     val scope = rememberCoroutineScope()
     val locationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
     val offlinePoiIndex = remember(context) { OfflinePoiIndex.fromSeededAsset(context) }
+    val karnatakaPackRepository = remember(context) { KarnatakaPackRepository(context) }
     val seededCatalog = remember { dayExperienceSeedCatalog() }
+    val dayPlanCache = remember { LruMap<String, DayExperiencePlan>(18) }
+    val dayPlanCacheLock = remember { Any() }
     var selectedExperience by rememberSaveable { mutableStateOf(DayExperienceKind.Dining.name) }
     var selectedCuisine by rememberSaveable { mutableStateOf(DiningCuisine.SouthIndian.name) }
     var selectedMealFocuses by rememberSaveable { mutableStateOf(listOf("Full day")) }
     var selectedPicnicFocus by rememberSaveable { mutableStateOf("Water body") }
     var currentLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var currentLon by rememberSaveable { mutableStateOf<Double?>(null) }
+    var currentLocationCapturedAtMs by rememberSaveable { mutableLongStateOf(0L) }
     var currentArea by rememberSaveable { mutableStateOf("Current location") }
     var statusMessage by rememberSaveable { mutableStateOf("Turn on location to build a same-day outing.") }
     var locationRefreshNonce by rememberSaveable { mutableIntStateOf(0) }
     var locating by remember { mutableStateOf(false) }
     var planning by remember { mutableStateOf(false) }
+    var karnatakaPackReady by remember { mutableStateOf(false) }
     var dayPlan by remember { mutableStateOf<DayExperiencePlan?>(null) }
     var selectedDiningPoi by remember { mutableStateOf<PoiPoint?>(null) }
 
@@ -2048,6 +2128,7 @@ private fun DayExperienceScreen(history: List<SearchHistoryItem>) {
             }
             currentLat = fix.latitude
             currentLon = fix.longitude
+            currentLocationCapturedAtMs = fix.capturedAtEpochMs
             currentArea = withContext(Dispatchers.Default) {
                 offlinePoiIndex.preloadFor(
                     lat = fix.latitude,
@@ -2085,6 +2166,17 @@ private fun DayExperienceScreen(history: List<SearchHistoryItem>) {
         if (locationEnabled && permissionGranted && currentLat == null && !locating) {
             loadCurrentLocation()
         }
+    }
+
+    LaunchedEffect(Unit) {
+        val ready = withContext(Dispatchers.IO) {
+            val metadata = runCatching { karnatakaPackRepository.metadata() }.getOrNull()
+            when {
+                metadata != null && metadata.poiCount > 0 -> true
+                else -> runCatching { karnatakaPackRepository.installBundledBaseline().poiCount > 0 }.getOrDefault(false)
+            }
+        }
+        karnatakaPackReady = ready
     }
 
     val experience = remember(selectedExperience) {
@@ -2229,33 +2321,80 @@ private fun DayExperienceScreen(history: List<SearchHistoryItem>) {
                 }
                 Button(
                     onClick = {
-                        val lat = currentLat
-                        val lon = currentLon
-                        if (lat == null || lon == null) {
-                            statusMessage = "Fetch current location first."
-                        } else {
+                        scope.launch {
+                            val resolvedLocation = resolveActiveDayExperienceLocation(
+                                context = context,
+                                locationClient = locationClient,
+                                offlinePoiIndex = offlinePoiIndex,
+                                seededCatalog = seededCatalog,
+                                cachedLat = currentLat,
+                                cachedLon = currentLon,
+                                cachedArea = currentArea,
+                                cachedCapturedAtMs = currentLocationCapturedAtMs,
+                                onLocatingChanged = { locating = it },
+                                onStatus = { statusMessage = it },
+                            )
+                            if (resolvedLocation == null) {
+                                statusMessage = "Fetch current location first."
+                                return@launch
+                            }
+                            currentLat = resolvedLocation.latitude
+                            currentLon = resolvedLocation.longitude
+                            currentArea = resolvedLocation.areaLabel
+                            currentLocationCapturedAtMs = resolvedLocation.capturedAtEpochMs
+                            val cacheKey = dayExperienceCacheKey(
+                                lat = resolvedLocation.latitude,
+                                lon = resolvedLocation.longitude,
+                                currentArea = resolvedLocation.areaLabel,
+                                experience = experience,
+                                cuisine = cuisine,
+                                mealFocuses = selectedMealFocuses,
+                                scenicFocus = selectedPicnicFocus,
+                            )
+                            synchronized(dayPlanCacheLock) {
+                                dayPlanCache[cacheKey]
+                            }?.let { cached ->
+                                dayPlan = cached
+                                statusMessage = "Loaded the saved nearby plan."
+                                return@launch
+                            }
                             planning = true
-                            scope.launch {
-                                val generated = withContext(Dispatchers.Default) {
-                                    buildDayExperiencePlan(
-                                        lat = lat,
-                                        lon = lon,
-                                        currentArea = currentArea,
-                                        experience = experience,
-                                        cuisine = cuisine,
-                                        mealFocuses = selectedMealFocuses,
-                                        scenicFocus = selectedPicnicFocus,
-                                        offlinePoiIndex = offlinePoiIndex,
-                                        seededCatalog = seededCatalog,
-                                    )
+                            val repositoryForPlan = if (karnatakaPackReady) {
+                                karnatakaPackRepository
+                            } else {
+                                val ready = withContext(Dispatchers.IO) {
+                                    ensureDayExperienceKarnatakaPackReady(karnatakaPackRepository)
                                 }
-                                planning = false
-                                if (generated == null) {
-                                    statusMessage = "Not enough nearby options found within 120 km. Try another experience."
+                                if (ready) {
+                                    karnatakaPackReady = true
+                                    karnatakaPackRepository
                                 } else {
-                                    dayPlan = generated
-                                    statusMessage = "One-day experience ready."
+                                    null
                                 }
+                            }
+                            val generated = withContext(Dispatchers.Default) {
+                                buildDayExperiencePlan(
+                                    lat = resolvedLocation.latitude,
+                                    lon = resolvedLocation.longitude,
+                                    currentArea = resolvedLocation.areaLabel,
+                                    experience = experience,
+                                    cuisine = cuisine,
+                                    mealFocuses = selectedMealFocuses,
+                                    scenicFocus = selectedPicnicFocus,
+                                    karnatakaPackRepository = repositoryForPlan,
+                                    offlinePoiIndex = offlinePoiIndex,
+                                    seededCatalog = seededCatalog,
+                                )
+                            }
+                            planning = false
+                            if (generated == null) {
+                                statusMessage = "Not enough nearby options found within 120 km. Try another experience."
+                            } else {
+                                synchronized(dayPlanCacheLock) {
+                                    dayPlanCache[cacheKey] = generated
+                                }
+                                dayPlan = generated
+                                statusMessage = "One-day experience ready."
                             }
                         }
                     },
@@ -3235,6 +3374,7 @@ private fun BookingSection(
     }
     var upiStatus by rememberSaveable(plan.summary.routeOverview) { mutableStateOf("") }
     val tripKey = planPlanKey(plan)
+    val roadTripPartners = roadTripBookingPartners(plan)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
             Column(
@@ -3291,11 +3431,7 @@ private fun BookingSection(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             },
-            partners = listOf(
-                "Savaari Intercity" to "https://www.savaari.com/",
-                "Zoomcar Self-drive" to "https://www.zoomcar.com/",
-                "Avis India" to "https://www.avis.co.in/",
-            ),
+            partners = roadTripPartners,
             onOpen = openPartnerUrl,
         )
         BookingPartnerGroup(
@@ -3363,6 +3499,44 @@ private fun BookingSection(
             onOpen = openPartnerUrl,
         )
     }
+}
+
+private fun roadTripBookingPartners(plan: ItineraryPlan): List<Pair<String, String>> {
+    val standard = listOf(
+        "Savaari Intercity" to "https://www.savaari.com/",
+        "Zoomcar Self-drive" to "https://www.zoomcar.com/",
+        "Avis India" to "https://www.avis.co.in/",
+    )
+    val roadPrimary = plan.summary.bestTransportMode.contains("road", ignoreCase = true) ||
+        plan.summary.bestTransportMode.contains("car", ignoreCase = true) ||
+        plan.travelSegments.any { it.optimalMode.contains("road", ignoreCase = true) || it.optimalMode.contains("car", ignoreCase = true) }
+    if (!roadPrimary) {
+        return standard
+    }
+
+    val sourceCity = plan.source.name.substringBefore(",").trim()
+    val destinationCity = plan.destination.name.substringBefore(",").trim()
+    val out = linkedMapOf<String, String>()
+
+    cityCabSearchPartners(sourceCity).forEach { (label, url) -> out.putIfAbsent(label, url) }
+    if (!sourceCity.equals(destinationCity, ignoreCase = true)) {
+        out.putIfAbsent(
+            "$sourceCity -> $destinationCity taxi",
+            "https://www.google.com/search?q=${Uri.encode("$sourceCity to $destinationCity taxi booking")}",
+        )
+    }
+    cityCabSearchPartners(destinationCity).forEach { (label, url) -> out.putIfAbsent(label, url) }
+    standard.forEach { (label, url) -> out.putIfAbsent(label, url) }
+    return out.entries.map { it.toPair() }
+}
+
+private fun cityCabSearchPartners(city: String): List<Pair<String, String>> {
+    val cleanCity = city.trim()
+    if (cleanCity.isBlank()) return emptyList()
+    return listOf(
+        "$cleanCity local cabs" to "https://www.google.com/search?q=${Uri.encode("$cleanCity local cab booking")}",
+        "$cleanCity outstation cabs" to "https://www.google.com/search?q=${Uri.encode("$cleanCity outstation cab booking")}",
+    )
 }
 
 @Composable
@@ -5307,6 +5481,7 @@ private fun buildDayAgendaEntries(
         parseDayAgendaEntry(
             line = line,
             day = day,
+            plan = plan,
             dateLabel = dateLabel,
             sourceName = sourceName,
             transportMode = plan.summary.bestTransportMode,
@@ -5343,6 +5518,7 @@ private fun compactTimelineItems(items: List<String>): String {
 private fun parseDayAgendaEntry(
     line: String,
     day: DayPlan,
+    plan: ItineraryPlan,
     dateLabel: String,
     sourceName: String,
     transportMode: String,
@@ -5353,8 +5529,16 @@ private fun parseDayAgendaEntry(
     val lower = rawBody.lowercase(Locale.US)
     if (lower.startsWith("stay options:")) return null
 
-    fun mealEntry(mealLabel: String, venueText: String): DayAgendaEntry {
-        val options = extractVenueOptions(venueText)
+    fun mealEntry(mealLabel: String, venueText: String, placeholderText: String? = null): DayAgendaEntry {
+        val options = extractVenueOptions(venueText).ifEmpty {
+            fallbackMealOptionsForTimeline(
+                plan = plan,
+                day = day,
+                mealLabel = mealLabel,
+                rawBody = placeholderText ?: venueText,
+                sourceName = sourceName,
+            )
+        }
         val primary = options.firstOrNull().orEmpty().ifBlank { "$mealLabel nearby" }
         val detail = buildString {
             append(primary)
@@ -5383,14 +5567,26 @@ private fun parseDayAgendaEntry(
                 imageQuery = route.substringAfter("->", day.baseCity).trim(),
             )
         }
-        lower.startsWith("breakfast stop:") || lower.startsWith("breakfast at") ->
-            mealEntry("Breakfast", rawBody.substringAfter(":", rawBody.substringAfter("at", "")).trim())
-        lower.startsWith("lunch at") ->
-            mealEntry("Lunch", rawBody.substringAfter("at", "").trim())
+        lower.startsWith("breakfast stop:") || lower.startsWith("breakfast at") || lower.startsWith("breakfast •") || lower.startsWith("breakfast window") ->
+            mealEntry(
+                "Breakfast",
+                rawBody.substringAfter(":", rawBody.substringAfter("at", rawBody.substringAfter("•", ""))).trim(),
+                placeholderText = rawBody,
+            )
+        lower.startsWith("lunch at") || lower.startsWith("lunch •") || lower.startsWith("lunch window") || lower.startsWith("late lunch •") || lower.startsWith("late lunch window") ->
+            mealEntry(
+                if (lower.startsWith("late lunch")) "Late lunch" else "Lunch",
+                rawBody.substringAfter("at", rawBody.substringAfter("•", rawBody.substringAfter(":", ""))).trim(),
+                placeholderText = rawBody,
+            )
         lower.startsWith("snack stop:") || lower.startsWith("snacks at") || lower.startsWith("snack at") ->
-            mealEntry("Snacks", rawBody.substringAfter(":", rawBody.substringAfter("at", "")).trim())
-        lower.startsWith("dinner at") ->
-            mealEntry("Dinner", rawBody.substringAfter("at", "").trim())
+            mealEntry("Snacks", rawBody.substringAfter(":", rawBody.substringAfter("at", "")).trim(), placeholderText = rawBody)
+        lower.startsWith("dinner at") || lower.startsWith("dinner •") || lower.startsWith("dinner window") ->
+            mealEntry(
+                "Dinner",
+                rawBody.substringAfter("at", rawBody.substringAfter("•", rawBody.substringAfter(":", ""))).trim(),
+                placeholderText = rawBody,
+            )
         lower.startsWith("reach ") -> {
             val city = rawBody.substringAfter("Reach", "").substringBefore("•").trim().ifBlank { day.baseCity }
             val detail = rawBody.substringAfter("•", "").trim().ifBlank { "Hotel check-in window" }
@@ -5445,6 +5641,71 @@ private fun buildActivityEntry(
         imageQuery = if (place.equals(fallbackTitle, ignoreCase = true)) city else place,
     )
 }
+
+private fun fallbackMealOptionsForTimeline(
+    plan: ItineraryPlan,
+    day: DayPlan,
+    mealLabel: String,
+    rawBody: String,
+    sourceName: String,
+): List<String> {
+    val cityKey = normalizeUiCityKey(day.baseCity)
+    val sourceKey = normalizeUiCityKey(sourceName)
+    val lower = rawBody.lowercase(Locale.US)
+    val wantsEnroute = "route" in lower || "en route" in lower || "on the way" in lower
+    val pool = plan.restaurants.filter { poi ->
+        val poiCity = normalizeUiCityKey(poi.tags["city"].orEmpty())
+        val poiArea = normalizeUiCityKey(poi.area)
+        when {
+            wantsEnroute -> {
+                val routeProgress = poi.tags["route_progress"]?.toDoubleOrNull()
+                routeProgress != null &&
+                    routeProgress in 0.12..0.88 &&
+                    poiCity.isNotBlank() &&
+                    poiCity != cityKey &&
+                    poiCity != sourceKey
+            }
+            else -> poiCity == cityKey || poiArea.contains(cityKey)
+        }
+    }
+    if (pool.isEmpty()) return emptyList()
+
+    fun mealScore(poi: PoiPoint): Double {
+        val text = buildString {
+            append(poi.name.lowercase(Locale.US))
+            append(' ')
+            append(poi.tags["cuisine"].orEmpty().lowercase(Locale.US))
+            append(' ')
+            append(poi.tags["menu_highlights"].orEmpty().lowercase(Locale.US))
+            append(' ')
+            append(poi.tags["recommended_dishes"].orEmpty().lowercase(Locale.US))
+        }
+        val fit = when (mealLabel.lowercase(Locale.US)) {
+            "breakfast" -> if (listOf("breakfast", "idli", "dosa", "tiffin", "coffee", "bakery", "cafe").any { it in text }) 1.0 else 0.22
+            "lunch", "late lunch" -> if (listOf("lunch", "meal", "thali", "biryani", "meals", "family").any { it in text }) 1.0 else 0.32
+            "snacks" -> if (listOf("snack", "tea", "coffee", "bakery", "chaat", "dessert").any { it in text }) 1.0 else 0.36
+            else -> if (listOf("dinner", "grill", "fine dine", "multicuisine", "bistro").any { it in text }) 1.0 else 0.4
+        }
+        val distance = poi.tags["distance_km"]?.toDoubleOrNull() ?: 6.0
+        val distanceScore = when {
+            distance <= 1.5 -> 1.0
+            distance <= 3.0 -> 0.86
+            distance <= 5.0 -> 0.64
+            else -> 0.4
+        }
+        return (fit * 0.7) + (distanceScore * 0.3)
+    }
+
+    return pool
+        .sortedByDescending(::mealScore)
+        .map { it.name.trim() }
+        .filter { it.isNotBlank() }
+        .distinct()
+        .take(2)
+}
+
+private fun normalizeUiCityKey(city: String): String =
+    city.trim().lowercase(Locale.US).substringBefore(",")
 
 private fun extractVenueOptions(value: String): List<String> {
     val primary = value.substringBefore("• Alt:", value).substringBefore("(", value).trim().trimEnd('.')
@@ -7122,6 +7383,7 @@ private suspend fun acquirePreciseCurrentLocation(
         latitude = best.latitude,
         longitude = best.longitude,
         accuracyMeters = best.accuracy,
+        capturedAtEpochMs = System.currentTimeMillis(),
     )
 }
 
@@ -7197,6 +7459,7 @@ private fun rankNearbyDiningPois(items: List<PoiPoint>): List<PoiPoint> {
 
     fun sourceWeight(poi: PoiPoint): Double {
         return when (poi.tags["source_quality"]) {
+            "karnataka-pack" -> 1.0
             "overpass-live" -> 1.0
             "curated-offline" -> 0.85
             "seeded" -> 0.6
@@ -7363,6 +7626,142 @@ private fun normalizePoiPhone(tags: Map<String, String>): String? {
     return cleaned.takeIf { digits >= 8 }
 }
 
+private fun hasPlannerNotificationPermission(context: Context): Boolean {
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+}
+
+private fun showPlannerReadyNotification(
+    context: Context,
+    routeLabel: String,
+    notificationPermissionGranted: Boolean,
+) {
+    if (!notificationPermissionGranted) return
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            PlannerReadyNotificationChannelId,
+            "Itinerary alerts",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Alerts when itinerary planning finishes."
+        }
+        manager.createNotificationChannel(channel)
+    }
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        putExtra("open_tab", PlannerTab.Itinerary.name)
+    } ?: return
+    val pendingIntent = PendingIntent.getActivity(
+        context,
+        PlannerReadyNotificationId,
+        launchIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+    val notification = NotificationCompat.Builder(context, PlannerReadyNotificationChannelId)
+        .setSmallIcon(R.mipmap.ic_launcher)
+        .setContentTitle("Itinerary ready")
+        .setContentText(routeLabel)
+        .setStyle(NotificationCompat.BigTextStyle().bigText("Your itinerary for $routeLabel is ready."))
+        .setContentIntent(pendingIntent)
+        .setAutoCancel(true)
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .build()
+    runCatching {
+        NotificationManagerCompat.from(context).notify(PlannerReadyNotificationId, notification)
+    }
+}
+
+private fun dayExperienceCacheKey(
+    lat: Double,
+    lon: Double,
+    currentArea: String,
+    experience: DayExperienceKind,
+    cuisine: DiningCuisine,
+    mealFocuses: List<String>,
+    scenicFocus: String,
+): String = listOf(
+    "%.3f".format(Locale.US, lat),
+    "%.3f".format(Locale.US, lon),
+    currentArea.trim().lowercase(Locale.US),
+    experience.name,
+    cuisine.name,
+    mealFocuses.sorted().joinToString(","),
+    scenicFocus.trim().lowercase(Locale.US),
+).joinToString("|")
+
+private suspend fun ensureDayExperienceKarnatakaPackReady(
+    repository: KarnatakaPackRepository,
+): Boolean {
+    val metadata = runCatching { repository.metadata() }.getOrNull()
+    if (metadata != null && metadata.poiCount > 0) return true
+    return runCatching { repository.installBundledBaseline().poiCount > 0 }.getOrDefault(false)
+}
+
+private data class ActiveDayExperienceLocation(
+    val latitude: Double,
+    val longitude: Double,
+    val areaLabel: String,
+    val capturedAtEpochMs: Long,
+)
+
+private suspend fun resolveActiveDayExperienceLocation(
+    context: Context,
+    locationClient: com.google.android.gms.location.FusedLocationProviderClient,
+    offlinePoiIndex: OfflinePoiIndex,
+    seededCatalog: List<PoiPoint>,
+    cachedLat: Double?,
+    cachedLon: Double?,
+    cachedArea: String,
+    cachedCapturedAtMs: Long,
+    onLocatingChanged: (Boolean) -> Unit,
+    onStatus: (String) -> Unit,
+): ActiveDayExperienceLocation? {
+    val now = System.currentTimeMillis()
+    val cachedIsFresh = cachedLat != null &&
+        cachedLon != null &&
+        cachedCapturedAtMs > 0L &&
+        (now - cachedCapturedAtMs) <= 2 * 60_000L
+    if (cachedIsFresh) {
+        return ActiveDayExperienceLocation(
+            latitude = cachedLat!!,
+            longitude = cachedLon!!,
+            areaLabel = cachedArea,
+            capturedAtEpochMs = cachedCapturedAtMs,
+        )
+    }
+    onLocatingChanged(true)
+    onStatus("Refreshing current location before curating nearby options.")
+    val fix = acquirePreciseCurrentLocation(context, locationClient)
+    onLocatingChanged(false)
+    if (fix == null) return null
+    val areaLabel = withContext(Dispatchers.Default) {
+        offlinePoiIndex.preloadFor(
+            lat = fix.latitude,
+            lon = fix.longitude,
+            radiusM = 15_000,
+        )
+        resolveCurrentAreaLabel(
+            context = context,
+            lat = fix.latitude,
+            lon = fix.longitude,
+            offlinePoiIndex = offlinePoiIndex,
+            seededCatalog = seededCatalog,
+        )
+    }
+    val accuracyLabel = fix.accuracyMeters
+        ?.takeIf { it.isFinite() }
+        ?.let { " (${it.toInt()} m accuracy)" }
+        .orEmpty()
+    onStatus("Using live location near $areaLabel$accuracyLabel.")
+    return ActiveDayExperienceLocation(
+        latitude = fix.latitude,
+        longitude = fix.longitude,
+        areaLabel = areaLabel,
+        capturedAtEpochMs = fix.capturedAtEpochMs,
+    )
+}
+
 private suspend fun buildDayExperiencePlan(
     lat: Double,
     lon: Double,
@@ -7371,24 +7770,36 @@ private suspend fun buildDayExperiencePlan(
     cuisine: DiningCuisine,
     mealFocuses: List<String>,
     scenicFocus: String,
+    karnatakaPackRepository: KarnatakaPackRepository?,
     offlinePoiIndex: OfflinePoiIndex,
     seededCatalog: List<PoiPoint>,
-): DayExperiencePlan? {
-    val nearbyRestaurants = nearbyDiningExperiencePois(
-        lat = lat,
-        lon = lon,
-        offlinePoiIndex = offlinePoiIndex,
-        seededCatalog = seededCatalog,
-    )
-    val nearbyTourist = mergedNearbyExperiencePois(
-        lat = lat,
-        lon = lon,
-        radiusKm = 120.0,
-        category = "tourist",
-        offlinePoiIndex = offlinePoiIndex,
-        seededCatalog = seededCatalog,
-    )
-    return when (experience) {
+): DayExperiencePlan? = coroutineScope {
+    val nearbyRestaurantsDeferred = async {
+        nearbyDiningExperiencePois(
+            lat = lat,
+            lon = lon,
+            karnatakaPackRepository = karnatakaPackRepository,
+            offlinePoiIndex = offlinePoiIndex,
+            seededCatalog = seededCatalog,
+        )
+    }
+    val nearbyTouristDeferred = async {
+        when (experience) {
+            DayExperienceKind.Dining -> emptyList()
+            else -> nearbyScenicExperiencePois(
+                lat = lat,
+                lon = lon,
+                experience = experience,
+                scenicFocus = scenicFocus,
+                karnatakaPackRepository = karnatakaPackRepository,
+                offlinePoiIndex = offlinePoiIndex,
+                seededCatalog = seededCatalog,
+            )
+        }
+    }
+    val nearbyRestaurants = nearbyRestaurantsDeferred.await()
+    val nearbyTourist = nearbyTouristDeferred.await()
+    when (experience) {
         DayExperienceKind.Dining -> buildDiningDayExperience(
             currentArea = currentArea,
             restaurants = nearbyRestaurants,
@@ -7627,10 +8038,26 @@ private fun mergedNearbyExperiencePois(
 private suspend fun nearbyDiningExperiencePois(
     lat: Double,
     lon: Double,
+    karnatakaPackRepository: KarnatakaPackRepository?,
     offlinePoiIndex: OfflinePoiIndex,
     seededCatalog: List<PoiPoint>,
 ): List<PoiPoint> {
     val combined = mutableListOf<PoiPoint>()
+    if (karnatakaPackRepository != null) {
+        combined += searchKarnatakaPackPois(
+            repository = karnatakaPackRepository,
+            lat = lat,
+            lon = lon,
+            radiusKm = 8.0,
+            type = "RESTAURANT",
+            query = "",
+            limit = 18,
+        )
+        val ranked = rankNearbyDiningPois(distinctNearbyDiningPois(combined))
+        if (ranked.size >= 10) {
+            return ranked.take(16)
+        }
+    }
     for (radius in listOf(1.5, 3.0, 5.0)) {
         combined += mergedNearbyExperiencePois(
             lat = lat,
@@ -7646,7 +8073,8 @@ private suspend fun nearbyDiningExperiencePois(
         }
     }
     val baseRanked = rankNearbyDiningPois(distinctNearbyDiningPois(combined))
-    val liveNearby = if (baseRanked.size < 10) {
+    val shouldUseLiveFallback = baseRanked.size < 6 || baseRanked.none { it.tags["source_quality"] == "karnataka-pack" }
+    val liveNearby = if (shouldUseLiveFallback) {
         liveNearbyDiningExperiencePois(
             lat = lat,
             lon = lon,
@@ -7664,6 +8092,152 @@ private suspend fun nearbyDiningExperiencePois(
         seededCatalog = seededCatalog,
     )
     return rankNearbyDiningPois(distinctNearbyDiningPois(extended)).take(16)
+}
+
+private suspend fun nearbyScenicExperiencePois(
+    lat: Double,
+    lon: Double,
+    experience: DayExperienceKind,
+    scenicFocus: String,
+    karnatakaPackRepository: KarnatakaPackRepository?,
+    offlinePoiIndex: OfflinePoiIndex,
+    seededCatalog: List<PoiPoint>,
+): List<PoiPoint> {
+    val combined = mutableListOf<PoiPoint>()
+    if (karnatakaPackRepository != null) {
+        combined += searchKarnatakaPackPois(
+            repository = karnatakaPackRepository,
+            lat = lat,
+            lon = lon,
+            radiusKm = 120.0,
+            type = "ATTRACTION",
+            query = scenicExperienceSearchQuery(experience, scenicFocus),
+            limit = 24,
+        )
+        if (combined.size >= 8) {
+            return combined
+                .distinctBy { "${it.name.trim().lowercase(Locale.US)}|${it.area.trim().lowercase(Locale.US)}" }
+                .sortedBy { it.tags["distance_km"]?.toDoubleOrNull() ?: Double.MAX_VALUE }
+                .take(16)
+        }
+    }
+    return mergedNearbyExperiencePois(
+        lat = lat,
+        lon = lon,
+        radiusKm = 120.0,
+        category = "tourist",
+        offlinePoiIndex = offlinePoiIndex,
+        seededCatalog = seededCatalog,
+    )
+}
+
+private suspend fun searchKarnatakaPackPois(
+    repository: KarnatakaPackRepository,
+    lat: Double,
+    lon: Double,
+    radiusKm: Double,
+    type: String,
+    query: String,
+    limit: Int,
+): List<PoiPoint> {
+    val response = runCatching {
+        repository.search(
+            SearchFilters(
+                query = query,
+                lat = lat,
+                lon = lon,
+                radiusKm = radiusKm,
+                type = type,
+                limit = limit,
+            ),
+        )
+    }.getOrNull() ?: return emptyList()
+    return response.results.map { it.toPoiPoint() }
+}
+
+private fun scenicExperienceSearchQuery(
+    experience: DayExperienceKind,
+    scenicFocus: String,
+): String = when (experience) {
+    DayExperienceKind.Picnic -> when (scenicFocus) {
+        "Water body" -> "lake waterfall river dam reservoir park"
+        "Mountain" -> "hill viewpoint peak mountain"
+        "Museum" -> "museum gallery heritage"
+        "Garden" -> "garden park botanical"
+        "Fort" -> "fort palace monument heritage"
+        else -> "park lake viewpoint nature"
+    }
+    DayExperienceKind.Heritage -> "heritage fort palace museum monument market"
+    DayExperienceKind.TempleTrail -> "temple shrine pilgrimage"
+    DayExperienceKind.NatureDrive -> "waterfall hill viewpoint garden wildlife nature"
+    DayExperienceKind.Explore -> "trail craft viewpoint museum fort market"
+    DayExperienceKind.Dining -> ""
+}
+
+private fun SearchResult.toPoiPoint(): PoiPoint {
+    val entity = poi
+    val tags = parseCompactPoiTags(entity.tagsCompact).toMutableMap()
+    entity.locality?.takeIf(String::isNotBlank)?.let { tags.putIfAbsent("locality", it) }
+    entity.city.takeIf(String::isNotBlank)?.let { tags.putIfAbsent("city", it) }
+    entity.district?.takeIf(String::isNotBlank)?.let { tags.putIfAbsent("district", it) }
+    entity.phone?.takeIf(String::isNotBlank)?.let { tags["phone"] = it }
+    entity.website?.takeIf(String::isNotBlank)?.let { tags["website"] = it }
+    entity.openingHours?.takeIf(String::isNotBlank)?.let { tags["opening_hours"] = it }
+    entity.cuisine?.takeIf(String::isNotBlank)?.let { tags["cuisine"] = it }
+    entity.priceBand?.takeIf(String::isNotBlank)?.let { tags["price_band"] = it }
+    entity.subtype?.takeIf(String::isNotBlank)?.let { tags["type"] = it }
+    entity.description?.takeIf(String::isNotBlank)?.let { tags["description"] = it }
+    this.distanceKm?.takeIf { it.isFinite() }?.let { tags["distance_km"] = formatOneDecimal(it) }
+    tags["map_url"] = googleMapsSearchUrl(
+        PoiPoint(
+            id = entity.stableId,
+            name = entity.name,
+            lat = entity.lat,
+            lon = entity.lon,
+            category = entity.type.lowercase(Locale.US),
+            area = entity.locality ?: entity.city,
+            tags = emptyMap(),
+        ),
+    )
+    tags["source_quality"] = "karnataka-pack"
+    tags["source"] = entity.source
+    tags["last_updated"] = Instant.ofEpochMilli(entity.lastUpdated).toString()
+    val category = when (entity.type.uppercase(Locale.US)) {
+        "RESTAURANT" -> "restaurant"
+        "HOTEL" -> "hotel"
+        "ATTRACTION" -> "tourist"
+        "TRANSIT" -> "transit"
+        else -> "amenity"
+    }
+    val point = PoiPoint(
+        id = entity.stableId,
+        name = entity.name,
+        lat = entity.lat,
+        lon = entity.lon,
+        category = category,
+        area = entity.locality ?: entity.city,
+        tags = tags.toMap(),
+    )
+    return if (category == "restaurant") {
+        point.copy(tags = point.tags.toMutableMap().apply { enrichDiningPoiTags(this, point) }.toMap())
+    } else {
+        point
+    }
+}
+
+private fun parseCompactPoiTags(tagsCompact: String?): Map<String, String> {
+    if (tagsCompact.isNullOrBlank()) return emptyMap()
+    return tagsCompact.split("|")
+        .mapNotNull { token ->
+            val idx = token.indexOf('=')
+            if (idx <= 0 || idx == token.lastIndex) {
+                null
+            } else {
+                token.substring(0, idx).trim() to token.substring(idx + 1).trim()
+            }
+        }
+        .filter { it.first.isNotBlank() && it.second.isNotBlank() }
+        .toMap()
 }
 
 private fun enrichDiningPoiTags(tags: MutableMap<String, String>, poi: PoiPoint) {

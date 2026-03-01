@@ -36,6 +36,17 @@ interface PoiDao {
     @Query("SELECT * FROM karnataka_poi WHERE stable_id = :stableId LIMIT 1")
     suspend fun findByStableId(stableId: String): PoiEntity?
 
+    @Query(
+        "SELECT * FROM karnataka_poi WHERE normalizedName = :normalizedName " +
+            "AND (:district IS NULL OR district = :district) " +
+            "LIMIT :limit",
+    )
+    suspend fun findByNormalizedName(
+        normalizedName: String,
+        district: String?,
+        limit: Int = 5,
+    ): List<PoiEntity>
+
     @RawQuery
     suspend fun rawSearch(query: SupportSQLiteQuery): List<PoiSearchRow>
 

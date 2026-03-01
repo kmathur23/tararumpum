@@ -331,25 +331,44 @@ class NativePlannerEngine(
             emitStage(PlannerStage.FindingPlaces, progress = 0.52f, forceVisible = usedOnlineFallbackInRequest)
             val poiStartNs = System.nanoTime()
             val poiBundle = coroutineScope {
+                val attractionSelectors = attractionResearchSelectors(request.interests)
+                val hotelSelectors = hotelResearchSelectors()
+                val foodSelectors = restaurantResearchSelectors()
                 val spotsDeferred = async {
-                    queryCityPois(
-                        lat = destination.lat,
-                        lon = destination.lon,
-                        selector = "\"tourism\"~\"attraction|museum|viewpoint|theme_park|zoo\"",
-                        radiusM = 10000,
-                        limit = destinationSpotsLimit,
-                        overpassEndpoints = overpassEndpoints,
-                        querySpec = retrievalSpec,
-                        cityHint = destination.name,
-                    )
+                    val cityQueries = routePoints.distinctBy { normalizeCityKey(it.name) }.map { city ->
+                        async {
+                            val cityLimit = if (normalizeCityKey(city.name) == normalizeCityKey(destination.name)) {
+                                destinationSpotsLimit
+                            } else {
+                                maxOf(5, destinationSpotsLimit / 2)
+                            }
+                            queryCityPoisDeep(
+                                lat = city.lat,
+                                lon = city.lon,
+                                selectors = attractionSelectors,
+                                radiusM = 11000,
+                                limit = cityLimit,
+                                overpassEndpoints = overpassEndpoints,
+                                querySpec = retrievalSpec,
+                                cityHint = city.name,
+                            ).map { poi ->
+                                val area = if (poi.area == "-") city.name else poi.area
+                                poi.copy(
+                                    area = area,
+                                    tags = poi.tags + ("city" to city.name),
+                                )
+                            }
+                        }
+                    }
+                    mergeSemanticPoiLists(cityQueries.awaitAll().flatten(), destinationSpotsLimit * 3)
                 }
                 val hotelsDeferred = async {
                     val cityQueries = routePoints.distinctBy { normalizeCityKey(it.name) }.map { city ->
                         async {
-                            val base = queryCityPois(
+                            val base = queryCityPoisDeep(
                                 lat = city.lat,
                                 lon = city.lon,
-                                selector = "\"tourism\"~\"hotel|guest_house|hostel|motel|resort\"",
+                                selectors = hotelSelectors,
                                 radiusM = 11000,
                                 limit = maxOf(4, hotelsLimit),
                                 overpassEndpoints = overpassEndpoints,
@@ -374,15 +393,36 @@ class NativePlannerEngine(
                     )
                 }
                 val foodDeferred = async {
-                    queryPoisAlongRoute(
+                    val routeFood = queryPoisAlongRouteDeep(
                         polyline = route.polyline,
-                        selector = "\"amenity\"~\"restaurant|cafe|fast_food|food_court\"",
+                        selectors = foodSelectors,
                         radiusM = 2800,
                         routeSamples = routeSamples,
                         limit = restaurantLimit,
                         overpassEndpoints = overpassEndpoints,
                         querySpec = retrievalSpec,
                     )
+                    val cityFoodQueries = routePoints.distinctBy { normalizeCityKey(it.name) }.map { city ->
+                        async {
+                            queryCityPoisDeep(
+                                lat = city.lat,
+                                lon = city.lon,
+                                selectors = foodSelectors,
+                                radiusM = 8500,
+                                limit = maxOf(4, restaurantLimit / 2),
+                                overpassEndpoints = overpassEndpoints,
+                                querySpec = retrievalSpec,
+                                cityHint = city.name,
+                            ).map { poi ->
+                                val area = if (poi.area == "-") city.name else poi.area
+                                poi.copy(
+                                    area = area,
+                                    tags = poi.tags + ("city" to city.name),
+                                )
+                            }
+                        }
+                    }
+                    mergeSemanticPoiLists(routeFood + cityFoodQueries.awaitAll().flatten(), restaurantLimit * 2)
                 }
                 val hospitalDeferred = async {
                     queryPoisAlongRoute(
@@ -474,7 +514,21 @@ class NativePlannerEngine(
                 totalDurationHr = route.durationHr,
             )
 
-            val restaurants = enrichFoodStops(filterEnroutePoints(foodStops, source, destination, route.distanceKm))
+            val tripCityKeys = routePoints.map { normalizeCityKey(it.name) }.filter { it.isNotBlank() }.toSet()
+            fun belongsToTripCity(poi: PoiPoint): Boolean {
+                val poiCity = normalizeCityKey(poi.tags["city"].orEmpty())
+                val areaKey = normalizeCityKey(poi.area)
+                val nameKey = normalizeCityKey(poi.name)
+                return tripCityKeys.any { cityKey ->
+                    poiCity == cityKey || areaKey.contains(cityKey) || nameKey.contains(cityKey)
+                }
+            }
+            val enrichedRestaurants = enrichFoodStops(foodStops)
+            val restaurants = mergePoiLists(
+                primary = enrichedRestaurants.filter(::belongsToTripCity),
+                secondary = filterEnroutePoints(enrichedRestaurants, source, destination, route.distanceKm),
+                limit = 48,
+            )
             val hospitals = filterEnroutePoints(hospitalsEnriched, source, destination, route.distanceKm)
             val repairs = filterEnroutePoints(repairsEnriched, source, destination, route.distanceKm)
             val fuel = filterEnroutePoints(fuelEnriched, source, destination, route.distanceKm)
@@ -639,8 +693,10 @@ class NativePlannerEngine(
             val recommendedBaseDayPlan = coerceDayPlan(groundedBaseDayPlan, recommendedDays, destination.name, pace)
             val userMealReadyPlan = injectMealAndStayAgenda(
                 rows = userBaseDayPlan,
+                touristSpots = destinationSpots,
                 restaurants = restaurants,
                 hotels = hotels,
+                travelSegments = preliminaryTravelSegments,
                 sourceCity = source.name,
                 destinationCity = destination.name,
                 journeyStartTime = driveGuidance.recommendedStartTime,
@@ -648,8 +704,10 @@ class NativePlannerEngine(
             )
             val recommendedMealReadyPlan = injectMealAndStayAgenda(
                 rows = recommendedBaseDayPlan,
+                touristSpots = destinationSpots,
                 restaurants = restaurants,
                 hotels = hotels,
+                travelSegments = preliminaryTravelSegments,
                 sourceCity = source.name,
                 destinationCity = destination.name,
                 journeyStartTime = driveGuidance.recommendedStartTime,
@@ -676,7 +734,7 @@ class NativePlannerEngine(
                 liveWeatherLookup = liveWeatherLookup,
             )
 
-            val travelSegments = buildTravelSegments(routePoints, route.distanceKm, route.durationHr, pace)
+            val travelSegments = preliminaryTravelSegments
 
             val routeOverview = routePoints.joinToString(" -> ") { it.name }
             val summary = TripSummary(
@@ -949,6 +1007,35 @@ class NativePlannerEngine(
         )
     }
 
+    private suspend fun queryCityPoisDeep(
+        lat: Double,
+        lon: Double,
+        selectors: List<String>,
+        radiusM: Int,
+        limit: Int,
+        overpassEndpoints: List<String>,
+        querySpec: QuerySpec,
+        cityHint: String,
+    ): List<PoiPoint> = coroutineScope {
+        if (selectors.isEmpty()) return@coroutineScope emptyList()
+        val perSelectorLimit = maxOf(4, (limit / selectors.size.coerceAtLeast(1)) + 3)
+        val batches = selectors.distinct().map { selector ->
+            async {
+                queryCityPois(
+                    lat = lat,
+                    lon = lon,
+                    selector = selector,
+                    radiusM = radiusM,
+                    limit = perSelectorLimit,
+                    overpassEndpoints = overpassEndpoints,
+                    querySpec = querySpec,
+                    cityHint = cityHint,
+                )
+            }
+        }.awaitAll().flatten()
+        mergeSemanticPoiLists(batches, limit)
+    }
+
     private suspend fun queryPoisAlongRoute(
         polyline: List<Pair<Double, Double>>,
         selector: String,
@@ -1039,6 +1126,33 @@ class NativePlannerEngine(
             requestedCategories = categories,
             limit = limit,
         )
+    }
+
+    private suspend fun queryPoisAlongRouteDeep(
+        polyline: List<Pair<Double, Double>>,
+        selectors: List<String>,
+        radiusM: Int,
+        routeSamples: Int,
+        limit: Int,
+        overpassEndpoints: List<String>,
+        querySpec: QuerySpec,
+    ): List<PoiPoint> = coroutineScope {
+        if (selectors.isEmpty()) return@coroutineScope emptyList()
+        val perSelectorLimit = maxOf(4, (limit / selectors.size.coerceAtLeast(1)) + 3)
+        val batches = selectors.distinct().map { selector ->
+            async {
+                queryPoisAlongRoute(
+                    polyline = polyline,
+                    selector = selector,
+                    radiusM = radiusM,
+                    routeSamples = routeSamples,
+                    limit = perSelectorLimit,
+                    overpassEndpoints = overpassEndpoints,
+                    querySpec = querySpec,
+                )
+            }
+        }.awaitAll().flatten()
+        mergeSemanticPoiLists(batches, limit)
     }
 
     private suspend fun queryKarnatakaCityPois(
@@ -1159,10 +1273,27 @@ class NativePlannerEngine(
             addAll(categories)
             addAll(querySpec.categoryHints.take(3))
             addAll(querySpec.interests.take(3))
+            querySpec.interests.take(3).forEach { interest ->
+                addAll(interestResearchTerms(interest))
+            }
         }.map { it.trim() }
             .filter { it.isNotBlank() }
             .distinct()
             .joinToString(" ")
+    }
+
+    private fun interestResearchTerms(interest: String): List<String> {
+        return when (interest.trim().lowercase(Locale.US)) {
+            "heritage" -> listOf("fort", "palace", "museum", "monument", "market")
+            "nature" -> listOf("waterfall", "hill", "viewpoint", "park", "garden", "wildlife")
+            "food" -> listOf("restaurant", "cafe", "bakery", "breakfast", "lunch", "dinner")
+            "pilgrimage", "temples" -> listOf("temple", "shrine", "pilgrimage", "darshan")
+            "family" -> listOf("park", "museum", "zoo", "garden")
+            "beaches" -> listOf("beach", "shore", "sunset")
+            "mountain", "snow" -> listOf("hill", "peak", "viewpoint")
+            "explore" -> listOf("market", "trail", "craft", "viewpoint", "offbeat")
+            else -> emptyList()
+        }
     }
 
     private fun selectorToKarnatakaType(selector: String): String? = when {
@@ -1322,6 +1453,61 @@ class NativePlannerEngine(
             out += "tourist"
         }
         return out
+    }
+
+    private fun attractionResearchSelectors(interests: List<String>): List<String> {
+        val normalized = interests.map { it.trim().lowercase(Locale.US) }
+        return buildList {
+            add("\"tourism\"~\"attraction|museum|viewpoint|theme_park|zoo|gallery\"")
+            add("\"historic\"~\".*\"")
+            add("\"leisure\"~\"park|garden\"")
+            if (normalized.any { it.contains("temple") || it.contains("pilgrim") || it.contains("spiritual") || it.contains("heritage") }) {
+                add("\"amenity\"=\"place_of_worship\"")
+            }
+            if (normalized.any { it.contains("nature") || it.contains("water") || it.contains("hill") || it.contains("beach") || it.contains("wildlife") }) {
+                add("\"natural\"~\"waterfall|peak|beach|cliff\"")
+            }
+            if (normalized.any { it.contains("food") || it.contains("shopping") || it.contains("market") || it.contains("explore") }) {
+                add("\"amenity\"=\"marketplace\"")
+            }
+        }.distinct()
+    }
+
+    private fun hotelResearchSelectors(): List<String> = listOf(
+        "\"tourism\"~\"hotel|guest_house|hostel|motel|resort|apartment\"",
+        "\"tourism\"~\"camp_site|chalet\"",
+    )
+
+    private fun restaurantResearchSelectors(): List<String> = listOf(
+        "\"amenity\"~\"restaurant|cafe|fast_food|food_court\"",
+        "\"shop\"=\"bakery\"",
+    )
+
+    private fun mergeSemanticPoiLists(items: List<PoiPoint>, limit: Int): List<PoiPoint> {
+        if (items.isEmpty() || limit <= 0) return emptyList()
+        val out = mutableListOf<PoiPoint>()
+        items.forEach { poi ->
+            val normalizedName = normalizeCityKey(poi.name)
+            val normalizedArea = normalizeCityKey(poi.area)
+            val existingIndex = out.indexOfFirst { existing ->
+                existing.category.equals(poi.category, ignoreCase = true) &&
+                    normalizeCityKey(existing.name) == normalizedName &&
+                    (
+                        normalizeCityKey(existing.area) == normalizedArea ||
+                            haversineKm(existing.lat, existing.lon, poi.lat, poi.lon) <= 0.25
+                        )
+            }
+            if (existingIndex == -1) {
+                out += poi
+            } else {
+                val existing = out[existingIndex]
+                val chosen = if (poi.tags.size > existing.tags.size) poi else existing
+                out[existingIndex] = chosen.copy(
+                    tags = existing.tags + poi.tags,
+                )
+            }
+        }
+        return out.take(limit)
     }
 
     private fun mergePoiLists(primary: List<PoiPoint>, secondary: List<PoiPoint>, limit: Int): List<PoiPoint> {
@@ -2715,257 +2901,501 @@ class NativePlannerEngine(
 
     private fun injectMealAndStayAgenda(
         rows: List<DayPlan>,
+        touristSpots: List<PoiPoint>,
         restaurants: List<PoiPoint>,
         hotels: List<PoiPoint>,
+        travelSegments: List<TravelSegment>,
         sourceCity: String,
         destinationCity: String,
         journeyStartTime: String = "07:00",
         firstLegDurationHr: Double = 3.0,
     ): List<DayPlan> {
         if (rows.isEmpty()) return rows
-        val startHour = runCatching {
-            val parts = journeyStartTime.trim().split(":")
-            val hour = parts.getOrNull(0)?.toIntOrNull() ?: 7
-            val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
-            hour + (minute / 60.0)
-        }.getOrDefault(7.0).coerceIn(5.0, 11.0)
-
-        fun hourLabel(hourValue: Double): String {
-            val normalized = ((hourValue % 24) + 24) % 24
-            var hour = normalized.toInt()
-            var minute = ((normalized - hour) * 60).toInt()
-            if (minute >= 60) {
-                minute = 0
-                hour = (hour + 1) % 24
-            }
-            return String.format(Locale.US, "%02d:%02d", hour, minute)
-        }
-
-        fun optionText(options: List<String>): String {
-            val alt = options.drop(1).filter { it.isNotBlank() }
-            return if (alt.isEmpty()) {
-                ""
-            } else {
-                alt.take(2).joinToString(" | ")
-            }
-        }
-
-        fun primaryWithOptions(primary: String, options: List<String>): String {
-            val extras = optionText(options)
-            return if (extras.isBlank()) primary else "$primary • Alt: $extras"
-        }
-
-        fun mealLine(
-            timeLabel: String,
-            action: String,
-            options: List<String>,
-            fallback: String,
-        ): String = if (options.isNotEmpty()) {
-            "$timeLabel $action ${primaryWithOptions(options.first(), options)}"
-        } else {
-            "$timeLabel $fallback"
-        }
-
-        val activityPool = rows.flatMap { row ->
-            row.morning + row.afternoon + row.evening
-        }.map { activity ->
-            activity.substringAfter(": ", activity).trim()
-        }.filter { text ->
-            text.isNotBlank() &&
-                !text.contains("breakfast", ignoreCase = true) &&
-                !text.contains("lunch", ignoreCase = true) &&
-                !text.contains("dinner", ignoreCase = true) &&
-                !text.contains("stay", ignoreCase = true)
-        }.distinct()
-
-        fun pickActivity(dayIndex: Int, slotOffset: Int, fallback: String): String {
-            if (activityPool.isEmpty()) return fallback
-            val idx = ((dayIndex * 3) + slotOffset) % activityPool.size
-            return activityPool.getOrElse(idx) { fallback }.ifBlank { fallback }
-        }
-
+        val defaultDepartureMin = parseClockMinutes(journeyStartTime, 7 * 60).coerceIn(5 * 60, 11 * 60)
         val totalDays = rows.size.coerceAtLeast(1)
         return rows.mapIndexed { index, day ->
-            val isTransitDay = index == 0 && !sourceCity.equals(day.baseCity, ignoreCase = true)
-            val progress = if (totalDays <= 1) {
-                0.5
+            val progress = if (totalDays <= 1) 0.5 else index.toDouble() / (totalDays - 1).toDouble()
+            val previousCity = if (index == 0) sourceCity else rows[index - 1].baseCity
+            val cityChanged = !previousCity.equals(day.baseCity, ignoreCase = true)
+            val dayStartMin = if (cityChanged) {
+                if (index == 0) defaultDepartureMin else 7 * 60 + 30
             } else {
-                index.toDouble() / (totalDays - 1).toDouble()
+                8 * 60
             }
-            val breakfastOptions = mealOptionNamesForDay(
-                restaurants = restaurants,
-                city = if (isTransitDay) sourceCity else day.baseCity,
-                progress = if (isTransitDay) 0.22 else progress,
-                meal = "breakfast",
-                preferCityMatch = !isTransitDay,
-            )
-            val lunchOptions = mealOptionNamesForDay(
-                restaurants = restaurants,
-                city = day.baseCity,
-                progress = if (isTransitDay) 0.65 else progress,
-                meal = "lunch",
-            )
-            val dinnerOptions = mealOptionNamesForDay(
-                restaurants = restaurants,
-                city = day.baseCity,
-                progress = if (isTransitDay) 0.88 else (progress + 0.08).coerceAtMost(0.95),
-                meal = "dinner",
-            )
+            val segment = if (cityChanged) {
+                findTravelSegment(
+                    travelSegments = travelSegments,
+                    fromCity = previousCity,
+                    toCity = day.baseCity,
+                    fallbackMinutes = if (index == 0) (firstLegDurationHr * 60.0).roundToInt() else null,
+                )
+            } else {
+                null
+            }
+            val travelMinutes = segment?.travelMinutes ?: 0
             val cityHotels = selectHotelsForCity(day.baseCity, hotels)
             val hotelOptions = cityHotels.take(3).ifEmpty { hotels.take(3) }
             val primaryHotel = hotelOptions.firstOrNull()
-            val checkIn = primaryHotel?.tags?.get("checkin") ?: "14:00"
-            val checkOut = primaryHotel?.tags?.get("checkout") ?: "11:00"
-            val hotelSummary = if (hotelOptions.isEmpty()) {
-                "Local stay options in ${day.baseCity}"
-            } else {
-                hotelOptions.joinToString(" | ") { hotel ->
-                    val stars = hotel.tags["star_rating"] ?: "-"
-                    val fare = hotel.tags["nightly_fare_inr"] ?: "NA"
-                    "${hotel.name} ($stars★, INR $fare/night)"
-                }
+            val checkInMin = parseClockMinutes(primaryHotel?.tags?.get("checkin"), 14 * 60)
+            val checkOutMin = parseClockMinutes(primaryHotel?.tags?.get("checkout"), 11 * 60)
+            val hotelSummary = hotelOptions.takeIf { it.isNotEmpty() }?.joinToString(" | ") { hotel ->
+                val stars = hotel.tags["star_rating"]?.let { "$it★" } ?: ""
+                val fare = hotel.tags["nightly_fare_inr"]?.takeIf { it.isNotBlank() }?.let { "INR $it" } ?: "rate on request"
+                listOf(hotel.name, stars, fare).filter { it.isNotBlank() }.joinToString(" • ")
+            } ?: "Use the hotel shortlist in stays"
+            val citySightseeingSeeds = selectClusteredCityPoisForRetrieval(
+                city = day.baseCity,
+                points = curatedPoisForRetrieval(touristSpots),
+                limit = 4,
+            ).map { it.name.trim() }.filter { it.isNotBlank() }
+            val sightseeingSeeds = (citySightseeingSeeds + buildSightseeingSeeds(day, destinationCity)).distinct()
+            val usedSightseeing = linkedSetOf<String>()
+            val suggestions = mutableListOf<String>()
+            val events = mutableListOf<AgendaEvent>()
+            var cursorMin = dayStartMin
+
+            fun addEvent(
+                kind: AgendaEventKind,
+                startMin: Int,
+                durationMin: Int,
+                summary: String,
+                slotHint: DaySlot? = null,
+                sortOrder: Int = events.size,
+            ) {
+                val safeStart = maxOf(cursorMin, startMin)
+                val safeDuration = durationMin.coerceAtLeast(15)
+                events += AgendaEvent(
+                    kind = kind,
+                    startMin = safeStart,
+                    endMin = safeStart + safeDuration,
+                    summary = summary,
+                    slotHint = slotHint,
+                    sortOrder = sortOrder,
+                )
+                cursorMin = safeStart + safeDuration
             }
 
-            val morningSeed = day.morning.firstOrNull()?.takeIf { it.isNotBlank() } ?: "${day.baseCity} highlights"
-            val afternoonSeed = day.afternoon.firstOrNull()?.takeIf { it.isNotBlank() } ?: "${day.baseCity} old town"
-            val eveningSeed = day.evening.firstOrNull()?.takeIf { it.isNotBlank() } ?: "${day.baseCity} evening walk"
-            val morningPlace = pickActivity(index, 0, morningSeed)
-            val afternoonPlace = pickActivity(index, 1, afternoonSeed)
-            val eveningPlace = pickActivity(index, 2, eveningSeed)
-            val morningHint = timeSensitivityHint(morningPlace, slot = "morning")
-            val afternoonHint = timeSensitivityHint(afternoonPlace, slot = "afternoon")
-            val eveningHint = timeSensitivityHint(eveningPlace, slot = "evening")
-
-            val morningLines = mutableListOf<String>()
-            val afternoonLines = mutableListOf<String>()
-            val eveningLines = mutableListOf<String>()
-
-            if (isTransitDay) {
-                val driveHours = firstLegDurationHr.coerceIn(1.5, 11.0)
-                val arrivalHour = startHour + driveHours
-                val transitProgress = { targetHour: Double ->
-                    ((targetHour - startHour) / driveHours).coerceIn(0.08, 0.92)
+            fun addMeal(
+                meal: String,
+                startMin: Int,
+                durationMin: Int,
+                options: List<String>,
+                fallback: String,
+                slotHint: DaySlot,
+            ) {
+                val label = meal.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
+                val summary = if (options.isNotEmpty()) {
+                    "$label • ${options.take(2).joinToString(" | ")}"
+                } else {
+                    "$label • $fallback"
                 }
-                val breakfastHour = when {
-                    startHour >= 8.0 && arrivalHour <= 10.25 -> arrivalHour.coerceAtLeast(8.0)
-                    arrivalHour > 8.0 -> (startHour + (driveHours * 0.35).coerceAtLeast(1.1)).coerceIn(8.0, 10.0)
-                    else -> null
+                addEvent(AgendaEventKind.Meal, startMin, durationMin, summary, slotHint = slotHint)
+            }
+
+            fun scheduleSightseeing(
+                targetStartMin: Int,
+                latestEndMin: Int,
+                durationMin: Int,
+                seed: String,
+                slot: String,
+                slotHint: DaySlot,
+            ): Boolean {
+                val cleaned = cleanAgendaActivity(seed, day.baseCity)
+                val plannedStart = maxOf(cursorMin, targetStartMin)
+                if (cleaned.isBlank()) return false
+                if (!usedSightseeing.add(cleaned)) return false
+                if (plannedStart + durationMin > latestEndMin) {
+                    suggestions += "Adjustment suggested: move $cleaned to the next day."
+                    usedSightseeing.remove(cleaned)
+                    return false
                 }
-                val breakfastAtDestination = breakfastHour != null && breakfastHour >= arrivalHour - 0.25
-                val transitBreakfastOptions = mealOptionNamesForDay(
-                    restaurants = restaurants,
-                    city = if (breakfastAtDestination) day.baseCity else sourceCity,
-                    progress = breakfastHour?.let(transitProgress) ?: 0.22,
-                    meal = "breakfast",
-                    preferCityMatch = breakfastAtDestination,
-                    routeWindow = breakfastHour?.let { (transitProgress(it) - 0.15).coerceAtLeast(0.08)..(transitProgress(it) + 0.15).coerceAtMost(0.92) },
-                    excludedCities = if (breakfastAtDestination) setOf(sourceCity) else setOf(sourceCity, day.baseCity),
-                    enrouteOnly = !breakfastAtDestination,
+                val hint = timeSensitivityHint(cleaned, slot = slot)
+                addEvent(
+                    kind = AgendaEventKind.Sightseeing,
+                    startMin = plannedStart,
+                    durationMin = durationMin,
+                    summary = "Visit $cleaned$hint",
+                    slotHint = slotHint,
                 )
-                val checkInHour = (arrivalHour + 0.5).coerceAtLeast(13.0)
-                val lunchHour = when {
-                    arrivalHour < 12.0 -> 12.45
-                    arrivalHour <= 14.0 -> (arrivalHour + 0.45).coerceAtMost(14.35)
-                    else -> arrivalHour + 0.35
+                return true
+            }
+
+            if (cityChanged) {
+                val enrouteBreakfast = shouldScheduleEnrouteBreakfast(dayStartMin, travelMinutes)
+                val breakfastDriveBefore = if (enrouteBreakfast) {
+                    (travelMinutes * 0.38).roundToInt().coerceIn(60, (travelMinutes - 45).coerceAtLeast(60))
+                } else {
+                    0
                 }
-                val snackHour = if (arrivalHour <= 15.8) 16.45 else null
-                val snackOptions = snackHour?.let {
-                    mealOptionNamesForDay(
+                if (travelMinutes > 0) {
+                    if (enrouteBreakfast) {
+                        addEvent(
+                            kind = AgendaEventKind.Travel,
+                            startMin = dayStartMin,
+                            durationMin = breakfastDriveBefore,
+                            summary = "Travel • $previousCity -> ${day.baseCity} (${segment?.modeLabel ?: "Road"})",
+                            slotHint = DaySlot.Morning,
+                        )
+                        val breakfastProgress = (breakfastDriveBefore.toDouble() / travelMinutes.toDouble()).coerceIn(0.10, 0.85)
+                        val breakfastOptions = mealOptionNamesForDay(
+                            restaurants = restaurants,
+                            city = day.baseCity,
+                            progress = breakfastProgress,
+                            meal = "breakfast",
+                            preferCityMatch = false,
+                            routeWindow = (breakfastProgress - 0.18).coerceAtLeast(0.08)..(breakfastProgress + 0.18).coerceAtMost(0.92),
+                            excludedCities = setOf(previousCity, day.baseCity),
+                            enrouteOnly = true,
+                        )
+                        addMeal(
+                            meal = "breakfast",
+                            startMin = maxOf(cursorMin, 8 * 60),
+                            durationMin = 45,
+                            options = breakfastOptions,
+                            fallback = "Verified en route stop",
+                            slotHint = DaySlot.Morning,
+                        )
+                        val remainingDrive = (travelMinutes - breakfastDriveBefore).coerceAtLeast(30)
+                        addEvent(
+                            kind = AgendaEventKind.Travel,
+                            startMin = cursorMin,
+                            durationMin = remainingDrive,
+                            summary = "Continue to ${day.baseCity}",
+                            slotHint = if (cursorMin < 12 * 60) DaySlot.Morning else DaySlot.Afternoon,
+                        )
+                    } else {
+                        addEvent(
+                            kind = AgendaEventKind.Travel,
+                            startMin = dayStartMin,
+                            durationMin = travelMinutes,
+                            summary = "Travel • $previousCity -> ${day.baseCity} (${segment?.modeLabel ?: "Road"})",
+                            slotHint = if (dayStartMin < 12 * 60) DaySlot.Morning else DaySlot.Afternoon,
+                        )
+                        if (cursorMin in 8 * 60..10 * 60 + 30) {
+                            val arrivalBreakfastOptions = mealOptionNamesForDay(
+                                restaurants = restaurants,
+                                city = day.baseCity,
+                                progress = 0.86,
+                                meal = "breakfast",
+                            )
+                            addMeal(
+                                meal = "breakfast",
+                                startMin = cursorMin + 10,
+                                durationMin = 45,
+                                options = arrivalBreakfastOptions,
+                                fallback = "Hotel breakfast or verified nearby option",
+                                slotHint = DaySlot.Morning,
+                            )
+                        }
+                    }
+                }
+
+                if (travelMinutes >= 360) {
+                    suggestions += "Adjustment suggested: keep sightseeing light on arrival day after a long travel leg."
+                }
+
+                if (primaryHotel != null) {
+                    if (cursorMin < checkInMin) {
+                        val canFitLunchBeforeCheckIn = cursorMin <= (12 * 60 + 45)
+                        if (canFitLunchBeforeCheckIn) {
+                            val preCheckInLunchOptions = mealOptionNamesForDay(
+                                restaurants = restaurants,
+                                city = day.baseCity,
+                                progress = 0.88,
+                                meal = "lunch",
+                            )
+                            addMeal(
+                                meal = "lunch",
+                                startMin = maxOf(cursorMin, 12 * 60),
+                                durationMin = 60,
+                                options = preCheckInLunchOptions,
+                                fallback = "Verified destination lunch options",
+                                slotHint = DaySlot.Afternoon,
+                            )
+                        } else if (cursorMin + 75 <= checkInMin) {
+                            scheduleSightseeing(
+                                targetStartMin = cursorMin,
+                                latestEndMin = checkInMin,
+                                durationMin = 75,
+                                seed = sightseeingSeeds.firstOrNull() ?: "${day.baseCity} highlights",
+                                slot = "afternoon",
+                                slotHint = DaySlot.Afternoon,
+                            )
+                        }
+                    }
+                    addEvent(
+                        kind = AgendaEventKind.HotelCheckIn,
+                        startMin = maxOf(cursorMin, checkInMin),
+                        durationMin = 30,
+                        summary = "Hotel check-in • ${primaryHotel.name}",
+                        slotHint = if (maxOf(cursorMin, checkInMin) < 18 * 60) DaySlot.Afternoon else DaySlot.Evening,
+                    )
+                }
+
+                val lunchScheduled = events.any {
+                    it.kind == AgendaEventKind.Meal &&
+                        it.summary.lowercase(Locale.US).contains("lunch")
+                }
+                if (!lunchScheduled && cursorMin <= 15 * 60) {
+                    val lunchOptions = mealOptionNamesForDay(
                         restaurants = restaurants,
                         city = day.baseCity,
                         progress = (progress + 0.08).coerceAtMost(0.92),
-                        meal = "snack",
+                        meal = "lunch",
                     )
-                }.orEmpty()
-
-                morningLines += "${hourLabel(startHour)} Journey start: $sourceCity -> ${day.baseCity}"
-                breakfastHour?.let {
-                    morningLines += mealLine(
-                        timeLabel = hourLabel(it),
-                        action = if (breakfastAtDestination) "Breakfast at " else "Breakfast stop: ",
-                        options = transitBreakfastOptions,
-                        fallback = if (breakfastAtDestination) "Breakfast window near ${day.baseCity}" else "Breakfast window on the route",
-                    )
-                }
-                morningLines += "${hourLabel((arrivalHour - 0.2).coerceAtLeast(startHour + 1.4).coerceAtMost(11.8))} Quick stop: $morningPlace$morningHint"
-
-                afternoonLines += "${hourLabel(arrivalHour)} Reach ${day.baseCity}"
-                afternoonLines += "${hourLabel(checkInHour)} Hotel check-in • ${primaryHotel?.name ?: "Stay shortlist"}"
-                afternoonLines += mealLine(
-                    timeLabel = hourLabel(lunchHour),
-                    action = "Lunch at ",
-                    options = lunchOptions,
-                    fallback = "Lunch window near ${day.baseCity}",
-                )
-                afternoonLines += if (driveHours > 4.5) {
-                    "${hourLabel((lunchHour + 1.1).coerceAtMost(16.9))} Light visit: $afternoonPlace$afternoonHint"
-                } else {
-                    "${hourLabel((lunchHour + 1.0).coerceAtMost(16.9))} Explore: $afternoonPlace$afternoonHint"
-                }
-                if (snackHour != null) {
-                    afternoonLines += mealLine(
-                        timeLabel = hourLabel(snackHour),
-                        action = "Snack stop: ",
-                        options = snackOptions,
-                        fallback = "Snack break near ${day.baseCity}",
+                    addMeal(
+                        meal = if (cursorMin > 14 * 60 + 30) "late lunch" else "lunch",
+                        startMin = maxOf(cursorMin, 12 * 60),
+                        durationMin = 60,
+                        options = lunchOptions,
+                        fallback = "Verified destination lunch options",
+                        slotHint = DaySlot.Afternoon,
                     )
                 }
 
-                eveningLines += "18:30 Explore: $eveningPlace$eveningHint"
-                eveningLines += mealLine(
-                    timeLabel = "20:00",
-                    action = "Dinner at ",
-                    options = dinnerOptions,
-                    fallback = "Dinner window near ${day.baseCity}",
-                )
-                eveningLines += "21:30 Stay options: $hotelSummary • Check-out $checkOut"
+                val remainingSeeds = sightseeingSeeds.filter { cleanAgendaActivity(it, day.baseCity).isNotBlank() }
+                remainingSeeds.take(2).forEachIndexed { activityIndex, seed ->
+                    val earliest = when (activityIndex) {
+                        0 -> maxOf(cursorMin + 15, 15 * 60)
+                        else -> maxOf(cursorMin + 15, 17 * 60 + 15)
+                    }
+                    val latestEnd = when (activityIndex) {
+                        0 -> 18 * 60
+                        else -> 19 * 60 + 15
+                    }
+                    val slotHint = if (activityIndex == 0) DaySlot.Afternoon else DaySlot.Evening
+                    val slot = if (activityIndex == 0) "afternoon" else "evening"
+                    scheduleSightseeing(
+                        targetStartMin = earliest,
+                        latestEndMin = latestEnd,
+                        durationMin = if (activityIndex == 0) 75 else 60,
+                        seed = seed,
+                        slot = slot,
+                        slotHint = slotHint,
+                    )
+                }
             } else {
+                val breakfastOptions = mealOptionNamesForDay(
+                    restaurants = restaurants,
+                    city = day.baseCity,
+                    progress = progress,
+                    meal = "breakfast",
+                )
+                addMeal(
+                    meal = "breakfast",
+                    startMin = maxOf(cursorMin, 8 * 60),
+                    durationMin = 45,
+                    options = breakfastOptions,
+                    fallback = "Verified breakfast options near ${day.baseCity}",
+                    slotHint = DaySlot.Morning,
+                )
+                scheduleSightseeing(
+                    targetStartMin = 10 * 60,
+                    latestEndMin = 12 * 60 + 15,
+                    durationMin = 90,
+                    seed = sightseeingSeeds.getOrElse(0) { "${day.baseCity} highlights" },
+                    slot = "morning",
+                    slotHint = DaySlot.Morning,
+                )
+
+                val lunchOptions = mealOptionNamesForDay(
+                    restaurants = restaurants,
+                    city = day.baseCity,
+                    progress = (progress + 0.04).coerceAtMost(0.9),
+                    meal = "lunch",
+                )
+                addMeal(
+                    meal = "lunch",
+                    startMin = maxOf(cursorMin, 12 * 60 + 15),
+                    durationMin = 60,
+                    options = lunchOptions,
+                    fallback = "Verified lunch options near ${day.baseCity}",
+                    slotHint = DaySlot.Afternoon,
+                )
+                scheduleSightseeing(
+                    targetStartMin = 14 * 60 + 15,
+                    latestEndMin = 16 * 60 + 30,
+                    durationMin = 90,
+                    seed = sightseeingSeeds.getOrElse(1) { sightseeingSeeds.firstOrNull() ?: "${day.baseCity} local walk" },
+                    slot = "afternoon",
+                    slotHint = DaySlot.Afternoon,
+                )
+
                 val snackOptions = mealOptionNamesForDay(
                     restaurants = restaurants,
                     city = day.baseCity,
-                    progress = (progress + 0.05).coerceAtMost(0.92),
+                    progress = (progress + 0.08).coerceAtMost(0.95),
                     meal = "snack",
                 )
-                morningLines += mealLine(
-                    timeLabel = "08:30",
-                    action = "Breakfast at ",
-                    options = breakfastOptions,
-                    fallback = "Breakfast window near ${day.baseCity}",
-                )
-                morningLines += "10:00 Excursion: $morningPlace$morningHint"
-
-                afternoonLines += mealLine(
-                    timeLabel = "13:00",
-                    action = "Lunch at ",
-                    options = lunchOptions,
-                    fallback = "Lunch window near ${day.baseCity}",
-                )
-                afternoonLines += "15:00 Continue: $afternoonPlace$afternoonHint"
-                afternoonLines += mealLine(
-                    timeLabel = "16:30",
-                    action = "Snack stop: ",
+                addMeal(
+                    meal = "snack",
+                    startMin = maxOf(cursorMin, 16 * 60),
+                    durationMin = 30,
                     options = snackOptions,
-                    fallback = "Snack break near ${day.baseCity}",
+                    fallback = "Verified snack stop near ${day.baseCity}",
+                    slotHint = DaySlot.Afternoon,
                 )
-
-                eveningLines += "18:30 Explore: $eveningPlace$eveningHint"
-                eveningLines += mealLine(
-                    timeLabel = "20:00",
-                    action = "Dinner at ",
-                    options = dinnerOptions,
-                    fallback = "Dinner window near ${day.baseCity}",
+                scheduleSightseeing(
+                    targetStartMin = 17 * 60 + 15,
+                    latestEndMin = 19 * 60,
+                    durationMin = 75,
+                    seed = sightseeingSeeds.getOrElse(2) { sightseeingSeeds.lastOrNull() ?: "${day.baseCity} evening walk" },
+                    slot = "evening",
+                    slotHint = DaySlot.Evening,
                 )
-                eveningLines += "21:30 Stay options: $hotelSummary • Check-in $checkIn • Check-out $checkOut"
             }
 
+            val dinnerOptions = mealOptionNamesForDay(
+                restaurants = restaurants,
+                city = day.baseCity,
+                progress = (progress + 0.1).coerceAtMost(0.97),
+                meal = "dinner",
+            )
+            addMeal(
+                meal = "dinner",
+                startMin = maxOf(cursorMin, 19 * 60),
+                durationMin = 75,
+                options = dinnerOptions,
+                fallback = "Verified dinner options near ${day.baseCity}",
+                slotHint = DaySlot.Evening,
+            )
+
+            if (primaryHotel != null && events.none { it.kind == AgendaEventKind.HotelStay }) {
+                addEvent(
+                    kind = AgendaEventKind.HotelStay,
+                    startMin = maxOf(cursorMin + 10, 21 * 60),
+                    durationMin = 20,
+                    summary = "Overnight stay • ${primaryHotel.name} • Check-out ${formatClockMinutes(checkOutMin)}",
+                    slotHint = DaySlot.Evening,
+                )
+            } else if (hotelSummary.isNotBlank()) {
+                suggestions += "Stay shortlist: $hotelSummary"
+            }
+
+            if (cityChanged && cursorMin > 21 * 60 + 30) {
+                suggestions += "Adjustment suggested: start earlier or add one more night to avoid a late arrival in ${day.baseCity}."
+            }
             if (index == rows.lastIndex && !day.baseCity.equals(destinationCity, ignoreCase = true)) {
-                eveningLines += "Drive onward to $destinationCity"
+                suggestions += "Adjustment suggested: add a final transfer day to reach $destinationCity."
             }
+
+            val ordered = events
+                .sortedWith(compareBy<AgendaEvent> { it.startMin }.thenBy { it.sortOrder })
+                .map { it.copy(startMin = it.startMin.coerceAtLeast(0), endMin = it.endMin.coerceAtMost(24 * 60)) }
+            val morningLines = ordered.filter { it.slotHint == DaySlot.Morning || (it.slotHint == null && it.startMin < 12 * 60) }
+                .map(::formatAgendaEvent)
+                .ifEmpty { listOf("09:00 AM Light morning at ${day.baseCity}") }
+            val afternoonLines = ordered.filter { it.slotHint == DaySlot.Afternoon || (it.slotHint == null && it.startMin in 12 * 60 until 18 * 60) }
+                .map(::formatAgendaEvent)
+                .ifEmpty { listOf("01:00 PM Flexible time in ${day.baseCity}") }
+            val eveningLines = ordered.filter { it.slotHint == DaySlot.Evening || (it.slotHint == null && it.startMin >= 18 * 60) }
+                .map(::formatAgendaEvent)
+                .ifEmpty { listOf("07:30 PM Evening at leisure in ${day.baseCity}") }
+            val mergedNotes = (day.notes + suggestions).filter { it.isNotBlank() }.distinct().take(5)
 
             day.copy(
                 morning = morningLines,
                 afternoon = afternoonLines,
                 evening = eveningLines,
+                notes = mergedNotes,
+            )
+        }
+    }
+
+    private fun buildSightseeingSeeds(day: DayPlan, destinationCity: String): List<String> {
+        val raw = day.morning + day.afternoon + day.evening
+        return raw.mapNotNull { activity ->
+            val cleaned = cleanAgendaActivity(activity, day.baseCity.ifBlank { destinationCity })
+            cleaned.takeIf { it.isNotBlank() }
+        }.distinct()
+    }
+
+    private fun cleanAgendaActivity(value: String, fallbackCity: String): String {
+        val raw = value.substringAfter(": ", value).trim()
+        if (raw.isBlank()) return ""
+        val lowered = raw.lowercase(Locale.US)
+        if (
+            listOf("breakfast", "lunch", "dinner", "snack", "hotel", "check-in", "check in", "check-out", "check out", "stay options").any {
+                lowered.contains(it)
+            }
+        ) {
+            return ""
+        }
+        return when {
+            lowered.startsWith("drive from ") || lowered.startsWith("travel from ") -> ""
+            lowered.startsWith("journey start") -> ""
+            lowered.contains("local sightseeing") -> "$fallbackCity highlights"
+            lowered.contains("evening walk") -> "$fallbackCity evening walk"
+            else -> raw
+        }
+    }
+
+    private fun shouldScheduleEnrouteBreakfast(departureMin: Int, travelMinutes: Int): Boolean {
+        if (travelMinutes < 120) return false
+        val estimatedArrival = departureMin + travelMinutes
+        if (departureMin >= 8 * 60) return false
+        return estimatedArrival > 8 * 60 + 30
+    }
+
+    private fun parseClockMinutes(value: String?, fallback: Int): Int {
+        val clean = value?.trim().orEmpty()
+        if (clean.isBlank()) return fallback
+        val parts = clean.split(":")
+        val hour = parts.getOrNull(0)?.toIntOrNull() ?: return fallback
+        val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        return (hour.coerceIn(0, 23) * 60) + minute.coerceIn(0, 59)
+    }
+
+    private fun formatClockMinutes(totalMinutes: Int): String {
+        val normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60)
+        val hour24 = normalized / 60
+        val minute = normalized % 60
+        val amPm = if (hour24 >= 12) "PM" else "AM"
+        val hour12 = when (val value = hour24 % 12) {
+            0 -> 12
+            else -> value
+        }
+        return String.format(Locale.US, "%02d:%02d %s", hour12, minute, amPm)
+    }
+
+    private fun formatAgendaEvent(event: AgendaEvent): String =
+        "${formatClockMinutes(event.startMin)} ${event.summary}"
+
+    private fun parseDurationMinutes(text: String?, fallback: Int): Int {
+        val value = text?.trim().orEmpty()
+        if (value.isBlank()) return fallback
+        val hourMatch = Regex("(\\d+)h").find(value)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val minMatch = Regex("(\\d+)m").find(value)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val total = (hourMatch * 60) + minMatch
+        return if (total > 0) total else fallback
+    }
+
+    private fun findTravelSegment(
+        travelSegments: List<TravelSegment>,
+        fromCity: String,
+        toCity: String,
+        fallbackMinutes: Int? = null,
+    ): AgendaTravelSegment? {
+        val fromKey = normalizeCityKey(fromCity)
+        val toKey = normalizeCityKey(toCity)
+        val match = travelSegments.firstOrNull { segment ->
+            normalizeCityKey(segment.fromCity) == fromKey && normalizeCityKey(segment.toCity) == toKey
+        } ?: travelSegments.firstOrNull { segment ->
+            normalizeCityKey(segment.fromCity) == toKey && normalizeCityKey(segment.toCity) == fromKey
+        }
+        return match?.let {
+            AgendaTravelSegment(
+                fromCity = it.fromCity,
+                toCity = it.toCity,
+                travelMinutes = parseDurationMinutes(it.roadDurationText, fallbackMinutes ?: 180),
+                modeLabel = it.optimalMode,
+            )
+        } ?: fallbackMinutes?.let {
+            AgendaTravelSegment(
+                fromCity = fromCity,
+                toCity = toCity,
+                travelMinutes = it.coerceAtLeast(30),
+                modeLabel = "Road",
             )
         }
     }
@@ -3067,11 +3497,26 @@ class NativePlannerEngine(
                 (if (!enrouteOnly && cityMatch(poi, cityKey)) 0.24 else 0.0) +
                 (routeScore(poi) * 0.12)
         }
-        return ranked
+        val strict = ranked
             .map { poi -> poi.name.trim() }
             .filter { it.isNotBlank() }
             .distinct()
-            .take(3)
+            .take(2)
+        if (strict.isNotEmpty()) {
+            return strict
+        }
+
+        val relaxedPool = candidatePool.sortedByDescending { poi ->
+            (mealSuitabilityScore(poi) * 0.45) +
+                (metadataScore(poi) * 0.2) +
+                (sourceQualityScore(poi) * 0.15) +
+                (if (!enrouteOnly && cityMatch(poi, cityKey)) 0.2 else 0.0)
+        }
+        return relaxedPool
+            .map { it.name.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(2)
     }
 
     private fun timeSensitivityHint(place: String, slot: String): String {
@@ -4066,6 +4511,36 @@ class NativePlannerEngine(
         val summary: String,
         val temperatureC: Int,
         val rainfallMm: Int,
+    )
+
+    private enum class AgendaEventKind {
+        Travel,
+        Meal,
+        Sightseeing,
+        HotelCheckIn,
+        HotelStay,
+    }
+
+    private enum class DaySlot {
+        Morning,
+        Afternoon,
+        Evening,
+    }
+
+    private data class AgendaEvent(
+        val kind: AgendaEventKind,
+        val startMin: Int,
+        val endMin: Int,
+        val summary: String,
+        val slotHint: DaySlot?,
+        val sortOrder: Int,
+    )
+
+    private data class AgendaTravelSegment(
+        val fromCity: String,
+        val toCity: String,
+        val travelMinutes: Int,
+        val modeLabel: String,
     )
 
     private data class ParsedLlmDayPlan(

@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.WorkerParameters
+import com.tararumpum.mobile.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -207,6 +208,15 @@ internal class KarnatakaPackBuilder(
     private val boundary by lazy { KarnatakaBoundary.fromAsset(context) }
     private val taxonomy by lazy { KarnatakaTaxonomy.fromAsset(context) }
     private val aliases by lazy { KarnatakaAliasRegistry.fromAsset(context) }
+    private val ogdImporter by lazy {
+        KarnatakaOgdImporter(
+            context = context,
+            db = db,
+            nominatimUrl = BuildConfig.NOMINATIM_URL,
+            boundary = boundary,
+            aliases = aliases,
+        )
+    }
     private val tiles by lazy { loadTiles(context) }
     private val collectors = listOf(
         CollectorSpec("restaurants", "\"amenity\"~\"restaurant|cafe|fast_food|food_court\"", "RESTAURANT", "restaurant"),
@@ -278,6 +288,16 @@ internal class KarnatakaPackBuilder(
                 )
             }
         }
+        val ogdStats = runCatching { ogdImporter.importConfiguredSources() }.getOrDefault(
+            KarnatakaOgdImportStats(
+                sourcesVisited = 0,
+                rowsParsed = 0,
+                imported = 0,
+                matchedExisting = 0,
+                geocoded = 0,
+                skipped = 0,
+            ),
+        )
         val validation = validateCurrent()
         db.packBuildStatsDao().upsert(
             PackBuildStatsEntity(
@@ -295,6 +315,8 @@ internal class KarnatakaPackBuilder(
                         "inserted" to validation.totalPois,
                         "outsideBoundary" to rejectedOutside,
                         "sinceEpochMs" to sinceEpochMs,
+                        "ogdImported" to ogdStats.imported,
+                        "ogdMatchedExisting" to ogdStats.matchedExisting,
                     ),
                 ).toString(),
             ),
