@@ -89,6 +89,7 @@ class PoiSearchService(
         val geoLon = filters.lon
         val requestedType = filters.type?.lowercase()
         val requestedSubtype = filters.subtype?.lowercase()
+        val mealType = filters.mealType?.trim()?.lowercase()
         val seenFamilies = hashMapOf<String, Int>()
         return candidates.mapNotNull { poi ->
             val distanceKm = if (geoLat != null && geoLon != null) KarnatakaGeo.haversineKm(geoLat, geoLon, poi.lat, poi.lon) else null
@@ -110,10 +111,15 @@ class PoiSearchService(
             }
             val budgetBoost = if (filters.budget != null && poi.priceBand?.contains(filters.budget, ignoreCase = true) == true) 0.08 else 0.0
             val vegBoost = if (filters.vegFriendly == true && poi.tagsCompact?.contains("veg", ignoreCase = true) == true) 0.08 else 0.0
+            val mealBoost = if (requestedType == "restaurant" && !mealType.isNullOrBlank()) {
+                mealSuitabilityScore(poi, mealType) * 0.14
+            } else {
+                0.0
+            }
             val familyKey = "${poi.type}:${poi.subtype}"
             val diversityPenalty = (seenFamilies[familyKey] ?: 0) * 0.07
             seenFamilies[familyKey] = (seenFamilies[familyKey] ?: 0) + 1
-            val final = (relevance * 0.42) + (geoScore * 0.28) + (poi.popularityScore * 0.2) + typeBoost + subtypeBoost + budgetBoost + vegBoost - diversityPenalty
+            val final = (relevance * 0.42) + (geoScore * 0.28) + (poi.popularityScore * 0.2) + typeBoost + subtypeBoost + budgetBoost + vegBoost + mealBoost - diversityPenalty
             SearchResult(
                 poi = poi,
                 relevanceScore = relevance,
@@ -126,9 +132,29 @@ class PoiSearchService(
                     if (typeBoost > 0.0) add("type-match")
                     if (subtypeBoost > 0.0) add("subtype-match")
                     if (poi.popularityScore >= 0.8) add("high-popularity")
+                    if (mealBoost >= 0.08) add("meal-fit")
                 },
             )
         }.sortedByDescending { it.finalScore }.take(filters.limit)
+    }
+
+    private fun mealSuitabilityScore(poi: PoiEntity, mealType: String): Double {
+        val text = buildString {
+            append(poi.normalizedName)
+            append(' ')
+            append(poi.subtype.orEmpty().lowercase())
+            append(' ')
+            append(poi.cuisine.orEmpty().lowercase())
+            append(' ')
+            append(poi.tagsCompact.orEmpty().lowercase())
+        }
+        return when (mealType) {
+            "breakfast" -> if (listOf("breakfast", "idli", "dosa", "tiffin", "coffee", "bakery").any { it in text }) 1.0 else 0.22
+            "lunch" -> if (listOf("lunch", "thali", "meal", "meals", "biryani").any { it in text }) 1.0 else 0.3
+            "snack", "snacks", "tea" -> if (listOf("snack", "tea", "coffee", "bakery", "chaat").any { it in text }) 1.0 else 0.28
+            "dinner" -> if (listOf("dinner", "grill", "bar", "bistro", "multicuisine").any { it in text }) 1.0 else 0.34
+            else -> 0.4
+        }
     }
 
     private fun textualScore(query: String, poi: PoiEntity): Double {
@@ -166,6 +192,11 @@ class PoiSearchService(
         filters.district,
         filters.vegFriendly,
         filters.budget,
+        filters.mealType?.trim()?.lowercase(),
+        filters.tripPhase?.trim()?.lowercase(),
+        filters.destinationKey?.trim()?.lowercase(),
+        filters.routeProgressBucket,
+        filters.requestScopeId?.trim()?.lowercase(),
         filters.limit,
     ).joinToString("|")
 

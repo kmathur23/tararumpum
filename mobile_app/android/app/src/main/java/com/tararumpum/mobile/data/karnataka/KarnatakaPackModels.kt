@@ -38,6 +38,11 @@ data class SearchFilters(
     val district: String? = null,
     val vegFriendly: Boolean? = null,
     val budget: String? = null,
+    val mealType: String? = null,
+    val tripPhase: String? = null,
+    val destinationKey: String? = null,
+    val routeProgressBucket: Int? = null,
+    val requestScopeId: String? = null,
     val limit: Int = 20,
 )
 

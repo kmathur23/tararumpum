@@ -12,6 +12,21 @@ enum class QueryIntent {
     RouteStops,
 }
 
+enum class MealIntent {
+    Breakfast,
+    Lunch,
+    Dinner,
+    Snack,
+    Any,
+}
+
+enum class TripPhase {
+    PRE_DEPARTURE,
+    EN_ROUTE,
+    ARRIVED_DESTINATION,
+    LOCAL_EXPLORATION,
+}
+
 data class QuerySpec(
     val intent: QueryIntent = QueryIntent.Itinerary,
     val sourceCity: String = "",
@@ -29,6 +44,8 @@ data class QuerySpec(
     val openToday: Boolean = false,
     val openNow: Boolean = false,
     val withKids: Boolean = false,
+    val mealIntent: MealIntent = MealIntent.Any,
+    val tripPhase: TripPhase = TripPhase.PRE_DEPARTURE,
     val canonicalTerms: Set<String> = emptySet(),
     val expandedTerms: Set<String> = emptySet(),
     val complexityScore: Int = 0,
@@ -190,6 +207,8 @@ object QuerySpecExtractor {
         val openToday = geoInputs.any { value -> normalizePhrase(value).contains("open today") }
         val openNow = geoInputs.any { value -> normalizePhrase(value).contains("open now") || normalizePhrase(value).contains("now open") }
         val withKids = normalizedInterests.contains("kids")
+        val mealIntent = inferMealIntent(interests + dayStopTexts)
+        val tripPhase = inferTripPhase(intent, durationDays)
         val canonicalTerms = linkedSetOf<String>().apply {
             cityHints.flatMapTo(this) { expandTerms(listOf(it)) }
             stateHints.flatMapTo(this) { expandTerms(listOf(it)) }
@@ -203,6 +222,8 @@ object QuerySpecExtractor {
             if (openToday) add("open today")
             if (openNow) add("open now")
             if (withKids) add("kids")
+            if (mealIntent != MealIntent.Any) add(mealIntent.name.lowercase(Locale.US))
+            add(tripPhase.name.lowercase(Locale.US))
         }
         val expandedTerms = linkedSetOf<String>().apply {
             canonicalTerms.flatMapTo(this) { expandTerms(listOf(it)) }
@@ -240,6 +261,8 @@ object QuerySpecExtractor {
             openToday = openToday,
             openNow = openNow,
             withKids = withKids,
+            mealIntent = mealIntent,
+            tripPhase = tripPhase,
             canonicalTerms = canonicalTerms,
             expandedTerms = expandedTerms,
             complexityScore = complexityScore,
@@ -330,6 +353,25 @@ object QuerySpecExtractor {
         if (interests.size >= 2) return QueryIntent.FindPlaces
         return QueryIntent.Itinerary
     }
+
+    private fun inferMealIntent(values: List<String>): MealIntent {
+        val normalized = values.joinToString(" ") { normalizePhrase(it) }
+        return when {
+            listOf("breakfast", "brunch", "tiffin", "idli", "dosa").any { normalized.contains(it) } -> MealIntent.Breakfast
+            listOf("lunch", "thali", "meal", "meals").any { normalized.contains(it) } -> MealIntent.Lunch
+            listOf("dinner", "supper").any { normalized.contains(it) } -> MealIntent.Dinner
+            listOf("snack", "snacks", "tea", "coffee").any { normalized.contains(it) } -> MealIntent.Snack
+            else -> MealIntent.Any
+        }
+    }
+
+    private fun inferTripPhase(intent: QueryIntent, durationDays: Int): TripPhase =
+        when (intent) {
+            QueryIntent.RouteStops -> TripPhase.EN_ROUTE
+            QueryIntent.DayPlan -> if (durationDays <= 1) TripPhase.LOCAL_EXPLORATION else TripPhase.ARRIVED_DESTINATION
+            QueryIntent.FindPlaces -> TripPhase.LOCAL_EXPLORATION
+            QueryIntent.Itinerary -> TripPhase.PRE_DEPARTURE
+        }
 
     private fun inferTransportPreference(
         explicitHint: String?,

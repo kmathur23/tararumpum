@@ -67,6 +67,7 @@ class NativePlannerEngine(
     private val defaultOnDeviceModelUrl: String,
     private val defaultOnDeviceModelFile: String,
     private val userAgent: String,
+    private val enableLoraStylePass: Boolean = false,
 ) {
     companion object {
         private const val TAG = "TaraRumPumPlanner"
@@ -96,6 +97,7 @@ class NativePlannerEngine(
     private val overpassCache = linkedMapLru<List<PoiPoint>>(320)
     private val planCache = linkedMapLru<ItineraryPlan>(24)
     private val weatherCache = linkedMapLru<Map<String, WeatherProfile>>(128)
+    private val mealSelectionCache = linkedMapLru<List<PoiPoint>>(256)
     private val llmPromptCache = linkedMapLru<PromptPackage>(32)
     private val llmResponseCache = linkedMapLru<CachedLlmResponse>(16)
     private val openMeteoUrl = "https://api.open-meteo.com/v1/forecast"
@@ -286,6 +288,12 @@ class NativePlannerEngine(
             viaPoints.forEach { point ->
                 offlinePoiIndex.preloadFor(point.lat, point.lon, radiusM = 12_000)
             }
+            offlinePoiIndex.preloadForHints(
+                cityHints = (listOf(source.name, destination.name) + viaPoints.map { it.name }),
+                stateHints = retrievalStateHintsFromCities(listOf(source.name, destination.name) + viaPoints.map { it.name }),
+                tagHints = request.interests,
+                maxPacks = 14,
+            )
 
             val routePoints = listOf(source) + viaPoints + destination
             emitStage(PlannerStage.OptimizingRoute, progress = 0.34f)
@@ -589,75 +597,28 @@ class NativePlannerEngine(
 
             val installedOnDeviceModelPath = OnDeviceModelStore.installedModelPath(context, onDeviceModelFile)
             val lowPowerMode = adaptiveProfile.mode == "fast"
-            val generationPreset = LlmRuntimeSupport.generationPreset(
-                mode = GenerationMode.ItineraryJson,
-                lowPowerMode = lowPowerMode,
-                thermalState = thermalState,
-            )
-            val promptPackageKey = buildString {
-                append(sourceCity.lowercase(Locale.US))
-                append('|')
-                append(destinationCity.lowercase(Locale.US))
-                append('|')
-                append(request.days)
-                append('|')
-                append(request.startDate)
-                append('|')
-                append(request.interests.joinToString(",") { it.lowercase(Locale.US) })
-                append('|')
-                append(ragGrounding.confidence)
-                append('|')
-                append(deviceProfile.label)
-                append('|')
-                append(generationPreset.mode.name)
-                append('|')
-                append(generationPreset.maxOutputTokens)
-            }
-            val promptPackage = cacheGet(llmPromptCache, promptPackageKey) ?: LlmRuntimeSupport.buildPromptPackage(
-                request = request,
-                ragGrounding = ragGrounding,
-                deviceProfile = deviceProfile,
-                preset = generationPreset,
-            ).also { cachePut(llmPromptCache, promptPackageKey, it) }
             val llmStartNs = System.nanoTime()
             emitStage(
                 PlannerStage.FinalizingItinerary,
                 progress = 0.9f,
                 forceVisible = usedOnlineFallbackInRequest || ragGrounding.requiresLiveLookup,
             )
-            val shouldSkipLlm = adaptiveProfile.mode == "fast" &&
-                (destinationSpots.isNotEmpty() || restaurants.isNotEmpty() || hospitals.isNotEmpty())
-            val ollamaReachable = if (shouldSkipLlm) {
-                false
-            } else {
-                isOllamaReachable(ollamaUrl)
-            }
-            val llmDayPlan = if (shouldSkipLlm) {
-                LlmResult(dayPlan = null, modelName = null)
-            } else {
-                withTimeoutOrNull(adaptiveProfile.llmPrimaryTimeoutMs) {
-                    tryGenerateOnDeviceDayPlan(
-                        request = request,
-                        ragGrounding = ragGrounding,
-                        modelPath = installedOnDeviceModelPath,
-                        modelFileName = onDeviceModelFile,
-                        llamaCppBinPath = llamaCppBinPath,
-                        runtimeTuning = runtimeTuning,
-                        promptPackage = promptPackage,
-                        generationPreset = generationPreset,
-                        lowPowerMode = lowPowerMode,
-                    )
-                }?.takeIf { it.dayPlan != null } ?: if (ollamaReachable) {
+            val groundedDeterministicPlan = applyGroundedNotes(
+                rows = deterministic,
+                fallbackRows = deterministic,
+                ragGrounding = ragGrounding,
+                selectedFactIdsByDay = emptyMap(),
+            )
+            val styleResult = if (enableLoraStylePass) {
+                val ollamaReachable = isOllamaReachable(ollamaUrl)
+                if (ollamaReachable) {
                     withTimeoutOrNull(adaptiveProfile.llmFallbackTimeoutMs) {
-                        tryGenerateLlamaDayPlan(
-                            request = request,
-                            ragGrounding = ragGrounding,
+                        rewriteNotesWithLoraStyle(
+                            rows = groundedDeterministicPlan,
                             ollamaUrl = ollamaUrl,
-                            preferredModel = llamaModel,
+                            loraModel = loraModel,
                             ollamaNumCtx = tunedOllamaNumCtx,
                             ollamaNumKeep = tunedOllamaNumKeep,
-                            promptPackage = promptPackage,
-                            generationPreset = generationPreset,
                             lowPowerMode = lowPowerMode,
                             fallbackHint = if (installedOnDeviceModelPath == null && onDeviceModelUrl.isNotBlank()) {
                                 "offline-model-not-installed"
@@ -665,30 +626,25 @@ class NativePlannerEngine(
                                 null
                             },
                         )
-                    }
+                    } ?: (groundedDeterministicPlan to false)
                 } else {
-                    null
-                } ?: LlmResult(dayPlan = null, modelName = null)
+                    groundedDeterministicPlan to false
+                }
+            } else {
+                groundedDeterministicPlan to false
             }
             llmMs = elapsedMs(llmStartNs)
 
-            val plannerModel = llmDayPlan.modelName ?: "deterministic"
-            val llmBase = llmDayPlan.dayPlan ?: emptyList()
-            val llmSanitized = sanitizeActivitiesAgainstAllowList(
-                llmPlan = llmBase,
-                deterministicPlan = deterministic,
-                allowedActivities = allowedActivities,
-            )
-            val baseDayPlan = selectDiverseDayPlan(
-                llmPlan = llmSanitized,
-                deterministicPlan = deterministic,
-                recommendedDays = recommendedDays,
-            )
+            val plannerModel = if (styleResult.second) {
+                "${loraModel.ifBlank { "lora-style" }} (style-only)"
+            } else {
+                "deterministic"
+            }
             val groundedBaseDayPlan = applyGroundedNotes(
-                rows = baseDayPlan,
+                rows = styleResult.first,
                 fallbackRows = deterministic,
                 ragGrounding = ragGrounding,
-                selectedFactIdsByDay = llmDayPlan.dayFactIds,
+                selectedFactIdsByDay = emptyMap(),
             )
             val userBaseDayPlan = coerceDayPlan(groundedBaseDayPlan, selectedDays, destination.name, pace)
             val recommendedBaseDayPlan = coerceDayPlan(groundedBaseDayPlan, recommendedDays, destination.name, pace)
@@ -700,8 +656,10 @@ class NativePlannerEngine(
                 travelSegments = preliminaryTravelSegments,
                 sourceCity = source.name,
                 destinationCity = destination.name,
+                cityCoordinates = cityCoords,
                 journeyStartTime = driveGuidance.recommendedStartTime,
                 firstLegDurationHr = route.durationHr,
+                requestScopeId = mealScopeId(request, source.name, destination.name),
             )
             val recommendedMealReadyPlan = injectMealAndStayAgenda(
                 rows = recommendedBaseDayPlan,
@@ -711,8 +669,10 @@ class NativePlannerEngine(
                 travelSegments = preliminaryTravelSegments,
                 sourceCity = source.name,
                 destinationCity = destination.name,
+                cityCoordinates = cityCoords,
                 journeyStartTime = driveGuidance.recommendedStartTime,
                 firstLegDurationHr = route.durationHr,
+                requestScopeId = "${mealScopeId(request, source.name, destination.name)}|recommended",
             )
             val weatherStartNs = System.nanoTime()
             val warmWeatherLookup = runCatching { weatherPrefetchDeferred.await() }.getOrDefault(emptyMap())
@@ -1205,6 +1165,10 @@ class NativePlannerEngine(
                 radiusKm = (radiusM / 1000.0).coerceIn(3.0, 18.0),
                 type = selectorToKarnatakaType(selector),
                 district = karnatakaAliasRegistry.districtFor(cityHint),
+                mealType = querySpec.mealIntent.name.lowercase(Locale.US).takeIf { it != "any" },
+                tripPhase = querySpec.tripPhase.name.lowercase(Locale.US),
+                destinationKey = querySpec.destinationCity.takeIf { it.isNotBlank() },
+                requestScopeId = "${querySpec.intent.name.lowercase(Locale.US)}|${normalizeCityKey(cityHint)}",
                 limit = maxOf(limit * 2, 12),
             ),
         )
@@ -1234,6 +1198,10 @@ class NativePlannerEngine(
                         lon = lon,
                         radiusKm = (routeRadiusM / 1000.0).coerceIn(5.0, 15.0),
                         type = type,
+                        mealType = querySpec.mealIntent.name.lowercase(Locale.US).takeIf { it != "any" },
+                        tripPhase = TripPhase.EN_ROUTE.name.lowercase(Locale.US),
+                        destinationKey = querySpec.destinationCity.takeIf { it.isNotBlank() },
+                        requestScopeId = "${querySpec.intent.name.lowercase(Locale.US)}|route",
                         limit = perSampleLimit,
                     ),
                 ).results
@@ -2939,16 +2907,23 @@ class NativePlannerEngine(
         travelSegments: List<TravelSegment>,
         sourceCity: String,
         destinationCity: String,
+        cityCoordinates: Map<String, Pair<Double, Double>> = emptyMap(),
         journeyStartTime: String = "07:00",
         firstLegDurationHr: Double = 3.0,
+        requestScopeId: String = "",
     ): List<DayPlan> {
         if (rows.isEmpty()) return rows
         val defaultDepartureMin = parseClockMinutes(journeyStartTime, 7 * 60).coerceIn(5 * 60, 11 * 60)
         val totalDays = rows.size.coerceAtLeast(1)
+        val usedSightseeingByCity = mutableMapOf<String, LinkedHashSet<String>>()
         return rows.mapIndexed { index, day ->
             val progress = if (totalDays <= 1) 0.5 else index.toDouble() / (totalDays - 1).toDouble()
             val previousCity = if (index == 0) sourceCity else rows[index - 1].baseCity
             val cityChanged = !previousCity.equals(day.baseCity, ignoreCase = true)
+            val cityKey = normalizeCityKey(day.baseCity)
+            val previousCityCoord = lookupCityCoord(previousCity, cityCoordinates)
+            val currentCityCoord = lookupCityCoord(day.baseCity, cityCoordinates)
+            val usedSightseeing = usedSightseeingByCity.getOrPut(cityKey.ifBlank { normalizeCityKey(destinationCity) }) { linkedSetOf() }
             val dayStartMin = if (cityChanged) {
                 if (index == 0) defaultDepartureMin else 7 * 60 + 30
             } else {
@@ -2978,11 +2953,25 @@ class NativePlannerEngine(
             val citySightseeingPois = selectClusteredCityPoisForRetrieval(
                 city = day.baseCity,
                 points = curatedPoisForRetrieval(touristSpots),
-                limit = 4,
+                limit = 12,
             )
             val citySightseeingSeeds = citySightseeingPois.map { it.name.trim() }.filter { it.isNotBlank() }
             val sightseeingSeeds = (citySightseeingSeeds + buildSightseeingSeeds(day, destinationCity)).distinct()
-            val usedSightseeing = linkedSetOf<String>()
+            val activeSightseeingSeeds = run {
+                val normalizedDistinct = sightseeingSeeds.distinctBy { normalizeActivityKey(cleanAgendaActivity(it, day.baseCity)) }
+                val fresh = normalizedDistinct.filter { seed ->
+                    val key = normalizeActivityKey(cleanAgendaActivity(seed, day.baseCity))
+                    key.isNotBlank() && !usedSightseeing.contains(key)
+                }
+                if (fresh.isNotEmpty()) {
+                    fresh
+                } else {
+                    if (normalizedDistinct.isNotEmpty()) {
+                        usedSightseeing.clear()
+                    }
+                    normalizedDistinct
+                }
+            }
             val suggestions = mutableListOf<String>()
             val events = mutableListOf<AgendaEvent>()
             var cursorMin = dayStartMin
@@ -3054,12 +3043,14 @@ class NativePlannerEngine(
                 slotHint: DaySlot,
             ): Boolean {
                 val cleaned = cleanAgendaActivity(seed, day.baseCity)
+                val dedupeKey = normalizeActivityKey(cleaned)
                 val plannedStart = maxOf(cursorMin, targetStartMin)
                 if (cleaned.isBlank()) return false
-                if (!usedSightseeing.add(cleaned)) return false
+                if (dedupeKey.isBlank()) return false
+                if (!usedSightseeing.add(dedupeKey)) return false
                 if (plannedStart + durationMin > latestEndMin) {
                     suggestions += "Adjustment suggested: move $cleaned to the next day."
-                    usedSightseeing.remove(cleaned)
+                    usedSightseeing.remove(dedupeKey)
                     return false
                 }
                 val hint = timeSensitivityHint(cleaned, slot = slot)
@@ -3104,10 +3095,20 @@ class NativePlannerEngine(
                             city = day.baseCity,
                             progress = breakfastProgress,
                             meal = "breakfast",
+                            tripPhase = TripPhase.EN_ROUTE,
+                            sourceCity = previousCity,
+                            destinationCity = day.baseCity,
+                            currentCity = previousCity,
+                            currentLat = interpolateCoords(previousCityCoord, currentCityCoord, breakfastProgress)?.first,
+                            currentLon = interpolateCoords(previousCityCoord, currentCityCoord, breakfastProgress)?.second,
+                            routeProgressNow = breakfastProgress,
                             preferCityMatch = false,
                             routeWindow = (breakfastProgress - 0.18).coerceAtLeast(0.08)..(breakfastProgress + 0.18).coerceAtMost(0.92),
                             excludedCities = setOf(previousCity, day.baseCity),
                             enrouteOnly = true,
+                            dayNumber = day.day,
+                            requestScopeId = requestScopeId,
+                            targetStartMin = maxOf(cursorMin, 8 * 60),
                         )
                         addMeal(
                             meal = "breakfast",
@@ -3141,6 +3142,16 @@ class NativePlannerEngine(
                                 city = day.baseCity,
                                 progress = 0.86,
                                 meal = "breakfast",
+                                tripPhase = TripPhase.ARRIVED_DESTINATION,
+                                sourceCity = previousCity,
+                                destinationCity = day.baseCity,
+                                currentCity = day.baseCity,
+                                currentLat = currentCityCoord?.first,
+                                currentLon = currentCityCoord?.second,
+                                routeProgressNow = 0.92,
+                                dayNumber = day.day,
+                                requestScopeId = requestScopeId,
+                                targetStartMin = cursorMin + 10,
                             )
                             addMeal(
                                 meal = "breakfast",
@@ -3167,6 +3178,16 @@ class NativePlannerEngine(
                                 city = day.baseCity,
                                 progress = 0.88,
                                 meal = "lunch",
+                                tripPhase = TripPhase.ARRIVED_DESTINATION,
+                                sourceCity = previousCity,
+                                destinationCity = day.baseCity,
+                                currentCity = day.baseCity,
+                                currentLat = currentCityCoord?.first,
+                                currentLon = currentCityCoord?.second,
+                                routeProgressNow = 0.94,
+                                dayNumber = day.day,
+                                requestScopeId = requestScopeId,
+                                targetStartMin = maxOf(cursorMin, 12 * 60),
                             )
                             addMeal(
                                 meal = "lunch",
@@ -3181,7 +3202,7 @@ class NativePlannerEngine(
                                 targetStartMin = cursorMin,
                                 latestEndMin = checkInMin,
                                 durationMin = 75,
-                                seed = sightseeingSeeds.firstOrNull() ?: "${day.baseCity} highlights",
+                                seed = activeSightseeingSeeds.firstOrNull() ?: "${day.baseCity} highlights",
                                 slot = "afternoon",
                                 slotHint = DaySlot.Afternoon,
                             )
@@ -3208,6 +3229,16 @@ class NativePlannerEngine(
                         city = day.baseCity,
                         progress = (progress + 0.08).coerceAtMost(0.92),
                         meal = "lunch",
+                        tripPhase = TripPhase.ARRIVED_DESTINATION,
+                        sourceCity = previousCity,
+                        destinationCity = day.baseCity,
+                        currentCity = day.baseCity,
+                        currentLat = currentCityCoord?.first,
+                        currentLon = currentCityCoord?.second,
+                        routeProgressNow = 0.96,
+                        dayNumber = day.day,
+                        requestScopeId = requestScopeId,
+                        targetStartMin = maxOf(cursorMin, 12 * 60),
                     )
                     addMeal(
                         meal = if (cursorMin > 14 * 60 + 30) "late lunch" else "lunch",
@@ -3219,7 +3250,7 @@ class NativePlannerEngine(
                     )
                 }
 
-                val remainingSeeds = sightseeingSeeds.filter { cleanAgendaActivity(it, day.baseCity).isNotBlank() }
+                val remainingSeeds = activeSightseeingSeeds.filter { cleanAgendaActivity(it, day.baseCity).isNotBlank() }
                 remainingSeeds.take(2).forEachIndexed { activityIndex, seed ->
                     val earliest = when (activityIndex) {
                         0 -> maxOf(cursorMin + 15, 15 * 60)
@@ -3246,6 +3277,16 @@ class NativePlannerEngine(
                     city = day.baseCity,
                     progress = progress,
                     meal = "breakfast",
+                    tripPhase = TripPhase.LOCAL_EXPLORATION,
+                    sourceCity = sourceCity,
+                    destinationCity = destinationCity,
+                    currentCity = day.baseCity,
+                    currentLat = currentCityCoord?.first,
+                    currentLon = currentCityCoord?.second,
+                    routeProgressNow = 0.98,
+                    dayNumber = day.day,
+                    requestScopeId = requestScopeId,
+                    targetStartMin = maxOf(cursorMin, 8 * 60),
                 )
                 addMeal(
                     meal = "breakfast",
@@ -3259,7 +3300,7 @@ class NativePlannerEngine(
                     targetStartMin = 10 * 60,
                     latestEndMin = 12 * 60 + 15,
                     durationMin = 90,
-                    seed = sightseeingSeeds.getOrElse(0) { "${day.baseCity} highlights" },
+                    seed = activeSightseeingSeeds.getOrElse(0) { "${day.baseCity} highlights" },
                     slot = "morning",
                     slotHint = DaySlot.Morning,
                 )
@@ -3269,6 +3310,16 @@ class NativePlannerEngine(
                     city = day.baseCity,
                     progress = (progress + 0.04).coerceAtMost(0.9),
                     meal = "lunch",
+                    tripPhase = TripPhase.LOCAL_EXPLORATION,
+                    sourceCity = sourceCity,
+                    destinationCity = destinationCity,
+                    currentCity = day.baseCity,
+                    currentLat = currentCityCoord?.first,
+                    currentLon = currentCityCoord?.second,
+                    routeProgressNow = 0.98,
+                    dayNumber = day.day,
+                    requestScopeId = requestScopeId,
+                    targetStartMin = maxOf(cursorMin, 12 * 60 + 15),
                 )
                 addMeal(
                     meal = "lunch",
@@ -3282,7 +3333,7 @@ class NativePlannerEngine(
                     targetStartMin = 14 * 60 + 15,
                     latestEndMin = 16 * 60 + 30,
                     durationMin = 90,
-                    seed = sightseeingSeeds.getOrElse(1) { sightseeingSeeds.firstOrNull() ?: "${day.baseCity} local walk" },
+                    seed = activeSightseeingSeeds.getOrElse(1) { activeSightseeingSeeds.firstOrNull() ?: "${day.baseCity} local walk" },
                     slot = "afternoon",
                     slotHint = DaySlot.Afternoon,
                 )
@@ -3292,6 +3343,16 @@ class NativePlannerEngine(
                     city = day.baseCity,
                     progress = (progress + 0.08).coerceAtMost(0.95),
                     meal = "snack",
+                    tripPhase = TripPhase.LOCAL_EXPLORATION,
+                    sourceCity = sourceCity,
+                    destinationCity = destinationCity,
+                    currentCity = day.baseCity,
+                    currentLat = currentCityCoord?.first,
+                    currentLon = currentCityCoord?.second,
+                    routeProgressNow = 0.98,
+                    dayNumber = day.day,
+                    requestScopeId = requestScopeId,
+                    targetStartMin = maxOf(cursorMin, 16 * 60),
                 )
                 addMeal(
                     meal = "snack",
@@ -3305,7 +3366,7 @@ class NativePlannerEngine(
                     targetStartMin = 17 * 60 + 15,
                     latestEndMin = 19 * 60,
                     durationMin = 75,
-                    seed = sightseeingSeeds.getOrElse(2) { sightseeingSeeds.lastOrNull() ?: "${day.baseCity} evening walk" },
+                    seed = activeSightseeingSeeds.getOrElse(2) { activeSightseeingSeeds.lastOrNull() ?: "${day.baseCity} evening walk" },
                     slot = "evening",
                     slotHint = DaySlot.Evening,
                 )
@@ -3316,6 +3377,16 @@ class NativePlannerEngine(
                 city = day.baseCity,
                 progress = (progress + 0.1).coerceAtMost(0.97),
                 meal = "dinner",
+                tripPhase = if (cityChanged) TripPhase.ARRIVED_DESTINATION else TripPhase.LOCAL_EXPLORATION,
+                sourceCity = if (cityChanged) previousCity else sourceCity,
+                destinationCity = day.baseCity,
+                currentCity = day.baseCity,
+                currentLat = currentCityCoord?.first,
+                currentLon = currentCityCoord?.second,
+                routeProgressNow = if (cityChanged) 0.98 else 0.99,
+                dayNumber = day.day,
+                requestScopeId = requestScopeId,
+                targetStartMin = maxOf(cursorMin, 19 * 60),
             )
             addMeal(
                 meal = "dinner",
@@ -3530,18 +3601,131 @@ class NativePlannerEngine(
         }
     }
 
+    private fun lookupCityCoord(
+        city: String,
+        cityCoordinates: Map<String, Pair<Double, Double>>,
+    ): Pair<Double, Double>? {
+        val key = normalizeCityKey(city)
+        if (key.isBlank()) return null
+        return cityCoordinates[key] ?: knownCityCoords[key]
+    }
+
+    private fun interpolateCoords(
+        start: Pair<Double, Double>?,
+        end: Pair<Double, Double>?,
+        progress: Double,
+    ): Pair<Double, Double>? {
+        if (start == null || end == null) return null
+        val safeProgress = progress.coerceIn(0.0, 1.0)
+        val lat = start.first + ((end.first - start.first) * safeProgress)
+        val lon = start.second + ((end.second - start.second) * safeProgress)
+        return lat to lon
+    }
+
+    private fun mealScopeId(
+        request: TripRequest,
+        sourceCity: String,
+        destinationCity: String,
+    ): String = buildString {
+        append(normalizeCityKey(sourceCity))
+        append("->")
+        append(normalizeCityKey(destinationCity))
+        append("|")
+        append(request.startDate.toString())
+        append("|d=")
+        append(request.days)
+        append("|p=")
+        append(normalizeCityKey(request.pace))
+        append("|i=")
+        append(request.interests.map { normalizeCityKey(it) }.sorted().joinToString(","))
+        append("|via=")
+        append(request.viaStops.joinToString(";") { "${normalizeCityKey(it.city)}:${it.days}" })
+    }
+
+    internal fun debugSelectMealOptionsForTest(
+        restaurants: List<PoiPoint>,
+        city: String,
+        meal: String,
+        tripPhase: TripPhase,
+        sourceCity: String,
+        destinationCity: String,
+        currentCity: String,
+        routeProgressNow: Double,
+        dayNumber: Int = 1,
+        requestScopeId: String = "test",
+    ): List<PoiPoint> = mealOptionsForDay(
+        restaurants = restaurants,
+        city = city,
+        progress = routeProgressNow.coerceIn(0.0, 1.0),
+        meal = meal,
+        tripPhase = tripPhase,
+        sourceCity = sourceCity,
+        destinationCity = destinationCity,
+        currentCity = currentCity,
+        routeProgressNow = routeProgressNow,
+        dayNumber = dayNumber,
+        requestScopeId = requestScopeId,
+        targetStartMin = when (meal.lowercase(Locale.US)) {
+            "breakfast" -> 9 * 60
+            "lunch", "late lunch" -> 13 * 60
+            "snack" -> 16 * 60 + 30
+            else -> 20 * 60
+        },
+    )
+
     private fun mealOptionsForDay(
         restaurants: List<PoiPoint>,
         city: String,
         progress: Double,
         meal: String,
+        tripPhase: TripPhase = TripPhase.LOCAL_EXPLORATION,
+        sourceCity: String = "",
+        destinationCity: String = city,
+        currentCity: String = city,
+        currentLat: Double? = null,
+        currentLon: Double? = null,
+        routeProgressNow: Double? = null,
         preferCityMatch: Boolean = true,
         routeWindow: ClosedFloatingPointRange<Double>? = null,
         excludedCities: Set<String> = emptySet(),
         enrouteOnly: Boolean = false,
+        dayNumber: Int = 0,
+        requestScopeId: String = "",
+        targetStartMin: Int? = null,
     ): List<PoiPoint> {
         val cityKey = normalizeCityKey(city)
         val excludedKeys = excludedCities.map(::normalizeCityKey).filter { it.isNotBlank() }.toSet()
+        val sourceKey = normalizeCityKey(sourceCity)
+        val destinationKey = normalizeCityKey(destinationCity)
+        val currentKey = normalizeCityKey(currentCity)
+        val effectiveProgress = (routeProgressNow ?: progress).coerceIn(0.0, 1.0)
+        val coordinateBucket = if (currentLat != null && currentLon != null) {
+            "${String.format(Locale.US, "%.2f", currentLat)}:${String.format(Locale.US, "%.2f", currentLon)}"
+        } else {
+            "na"
+        }
+        val candidateHash = restaurants.take(40).joinToString("|") { poi ->
+            "${poi.id}:${poi.tags["route_progress"].orEmpty().take(4)}:${normalizeCityKey(poi.tags["city"].orEmpty())}"
+        }.hashCode()
+        val mealCacheKey = listOf(
+            requestScopeId.ifBlank { "trip" },
+            "d${dayNumber.coerceAtLeast(0)}",
+            meal.lowercase(Locale.US),
+            tripPhase.name,
+            cityKey,
+            sourceKey,
+            destinationKey,
+            currentKey,
+            "p${(effectiveProgress * 100).roundToInt()}",
+            "coord=$coordinateBucket",
+            "window=${routeWindow?.start?.times(100)?.roundToInt() ?: -1}-${routeWindow?.endInclusive?.times(100)?.roundToInt() ?: -1}",
+            "ex=${excludedKeys.sorted().joinToString(",")}",
+            "en=${enrouteOnly}",
+            "h=$candidateHash",
+        ).joinToString("|")
+        cacheGet(mealSelectionCache, mealCacheKey)?.let { cached ->
+            return cached
+        }
 
         fun hasRealName(poi: PoiPoint): Boolean {
             val name = poi.name.trim()
@@ -3563,7 +3747,7 @@ class NativePlannerEngine(
         fun excluded(poi: PoiPoint): Boolean =
             excludedKeys.any { blocked -> cityMatch(poi, blocked) }
 
-        fun mealSuitabilityScore(poi: PoiPoint): Double {
+        fun mealSuitabilityScore(poi: PoiPoint): Pair<Double, String> {
             val text = buildString {
                 append(poi.name.lowercase(Locale.US))
                 append(' ')
@@ -3574,10 +3758,10 @@ class NativePlannerEngine(
                 append(poi.tags["recommended_dishes"].orEmpty().lowercase(Locale.US))
             }
             return when (meal.lowercase(Locale.US)) {
-                "breakfast" -> if (listOf("breakfast", "idli", "dosa", "tiffin", "coffee", "bakery", "cafe").any { it in text }) 1.0 else 0.28
-                "lunch" -> if (listOf("lunch", "meal", "thali", "biryani", "family", "meals").any { it in text }) 1.0 else 0.42
-                "snack" -> if (listOf("snack", "tea", "coffee", "bakery", "chaat", "vada", "dessert").any { it in text }) 1.0 else 0.38
-                else -> if (listOf("dinner", "grill", "multicuisine", "fine dine", "bistro", "bar").any { it in text }) 1.0 else 0.5
+                "breakfast" -> if (listOf("breakfast", "idli", "dosa", "tiffin", "coffee", "bakery", "cafe").any { it in text }) 1.0 to "breakfast-tags" else 0.24 to "weak-breakfast-signal"
+                "lunch", "late lunch" -> if (listOf("lunch", "meal", "thali", "biryani", "family", "meals").any { it in text }) 1.0 to "lunch-tags" else 0.34 to "weak-lunch-signal"
+                "snack" -> if (listOf("snack", "tea", "coffee", "bakery", "chaat", "vada", "dessert").any { it in text }) 1.0 to "snack-tags" else 0.28 to "weak-snack-signal"
+                else -> if (listOf("dinner", "grill", "multicuisine", "fine dine", "bistro", "bar").any { it in text }) 1.0 to "dinner-tags" else 0.36 to "weak-dinner-signal"
             }
         }
 
@@ -3600,6 +3784,103 @@ class NativePlannerEngine(
                 else -> if (poi.tags["offline_source"] == "true") 0.82 else 0.55
             }
 
+        fun openNowScore(poi: PoiPoint): Double {
+            val openingHours = poi.tags["opening_hours"].orEmpty().lowercase(Locale.US)
+            if (openingHours.isBlank()) return 0.45
+            if (openingHours.contains("24/7") || openingHours.contains("24x7") || openingHours.contains("24h")) return 1.0
+            if (openingHours.contains("closed")) return 0.1
+            val startMin = targetStartMin ?: when (meal.lowercase(Locale.US)) {
+                "breakfast" -> 9 * 60
+                "lunch", "late lunch" -> 13 * 60
+                "snack" -> 16 * 60 + 30
+                else -> 20 * 60
+            }
+            val hour = (startMin / 60).coerceIn(0, 23)
+            val coarseToken = "$hour:"
+            return if (openingHours.contains(coarseToken)) 0.9 else 0.55
+        }
+
+        fun scopeOf(poi: PoiPoint): MealScope {
+            val sourceLocal = sourceKey.isNotBlank() && cityMatch(poi, sourceKey)
+            val destinationLocal = destinationKey.isNotBlank() && cityMatch(poi, destinationKey)
+            val currentLocal = currentKey.isNotBlank() && cityMatch(poi, currentKey)
+            val progressTag = poi.tags["route_progress"]?.toDoubleOrNull()
+            val corridor = (progressTag != null && progressTag in 0.05..0.95) ||
+                (poi.tags["distance_from_route_km"]?.toDoubleOrNull()?.let { it <= 6.0 } ?: false)
+            return when {
+                currentLocal -> MealScope.CURRENT_LOCAL
+                destinationLocal -> MealScope.DESTINATION_LOCAL
+                sourceLocal -> MealScope.SOURCE_LOCAL
+                corridor -> MealScope.CORRIDOR
+                else -> MealScope.UNKNOWN
+            }
+        }
+
+        fun directionScore(poi: PoiPoint): Pair<Double, String> {
+            if (tripPhase != TripPhase.EN_ROUTE) return 0.72 to "phase-non-route"
+            val routeProgress = poi.tags["route_progress"]?.toDoubleOrNull() ?: return 0.42 to "missing-route-progress"
+            return when {
+                routeProgress >= effectiveProgress - 0.03 -> 1.0 to "ahead"
+                routeProgress >= effectiveProgress - 0.08 -> 0.45 to "nearby-behind"
+                else -> 0.08 to "behind-route"
+            }
+        }
+
+        fun localityScopeScore(poi: PoiPoint, scope: MealScope): Pair<Double, String> {
+            val progressTag = poi.tags["route_progress"]?.toDoubleOrNull()
+            return when (tripPhase) {
+                TripPhase.PRE_DEPARTURE -> when (scope) {
+                    MealScope.SOURCE_LOCAL, MealScope.CURRENT_LOCAL -> 1.0 to "pre-departure-local"
+                    MealScope.CORRIDOR -> 0.55 to "pre-departure-corridor"
+                    MealScope.DESTINATION_LOCAL -> 0.25 to "pre-departure-destination"
+                    MealScope.UNKNOWN -> 0.3 to "pre-departure-unknown"
+                }
+                TripPhase.EN_ROUTE -> when {
+                    scope == MealScope.CORRIDOR && (progressTag == null || progressTag >= effectiveProgress - 0.03) -> 1.0 to "enroute-forward-corridor"
+                    scope == MealScope.DESTINATION_LOCAL && (progressTag ?: 1.0) >= 0.82 -> 0.86 to "enroute-near-destination"
+                    scope == MealScope.SOURCE_LOCAL -> 0.05 to "enroute-source-penalty"
+                    scope == MealScope.CORRIDOR -> 0.18 to "enroute-behind-penalty"
+                    else -> 0.35 to "enroute-generic"
+                }
+                TripPhase.ARRIVED_DESTINATION -> when (scope) {
+                    MealScope.DESTINATION_LOCAL, MealScope.CURRENT_LOCAL -> 1.0 to "arrived-destination-local"
+                    MealScope.CORRIDOR -> if ((progressTag ?: 0.0) >= 0.9) 0.64 to "arrived-near-end-corridor" else 0.18 to "arrived-corridor-penalty"
+                    MealScope.SOURCE_LOCAL -> 0.0 to "arrived-source-suppressed"
+                    MealScope.UNKNOWN -> 0.28 to "arrived-unknown"
+                }
+                TripPhase.LOCAL_EXPLORATION -> when (scope) {
+                    MealScope.CURRENT_LOCAL, MealScope.DESTINATION_LOCAL -> 1.0 to "local-exploration-local"
+                    MealScope.CORRIDOR -> 0.16 to "local-corridor-penalty"
+                    MealScope.SOURCE_LOCAL -> 0.0 to "local-source-suppressed"
+                    MealScope.UNKNOWN -> 0.24 to "local-unknown"
+                }
+            }
+        }
+
+        fun distanceScore(poi: PoiPoint): Double {
+            val routeDistanceKm = poi.tags["distance_from_route_km"]?.toDoubleOrNull()
+            val directDistanceKm = if (currentLat != null && currentLon != null) {
+                haversineKm(currentLat, currentLon, poi.lat, poi.lon)
+            } else {
+                poi.tags["distance_km"]?.toDoubleOrNull()
+            }
+            return when (tripPhase) {
+                TripPhase.EN_ROUTE -> {
+                    val value = routeDistanceKm ?: directDistanceKm ?: return 0.35
+                    (1.0 - (value / 8.0)).coerceIn(0.0, 1.0)
+                }
+                TripPhase.ARRIVED_DESTINATION,
+                TripPhase.LOCAL_EXPLORATION -> {
+                    val value = directDistanceKm ?: return 0.45
+                    (1.0 - (value / 12.0)).coerceIn(0.0, 1.0)
+                }
+                TripPhase.PRE_DEPARTURE -> {
+                    val value = directDistanceKm ?: routeDistanceKm ?: return 0.4
+                    (1.0 - (value / 15.0)).coerceIn(0.0, 1.0)
+                }
+            }
+        }
+
         fun routeScore(poi: PoiPoint): Double {
             val routeProgress = poi.tags["route_progress"]?.toDoubleOrNull() ?: return if (enrouteOnly) -0.4 else 0.1
             if (routeWindow != null && routeProgress !in routeWindow) {
@@ -3611,40 +3892,105 @@ class NativePlannerEngine(
             return 1.0 - kotlin.math.abs(routeProgress - progress).coerceAtMost(1.0)
         }
 
-        val candidatePool = restaurants
+        val routeOnly = enrouteOnly || tripPhase == TripPhase.EN_ROUTE
+        val baseCandidatePool = restaurants
             .filter(::hasRealName)
             .filterNot(::excluded)
-            .filter { poi -> !enrouteOnly || poi.tags["route_progress"]?.toDoubleOrNull()?.let { it in 0.10..0.90 } ?: false }
+            .filter { poi -> !routeOnly || poi.tags["route_progress"]?.toDoubleOrNull()?.let { it in 0.06..0.94 } ?: false }
             .distinctBy { "${it.name.lowercase(Locale.US)}|${it.area.lowercase(Locale.US)}" }
-        if (candidatePool.isEmpty()) return emptyList()
+        if (baseCandidatePool.isEmpty()) return emptyList()
 
-        val cityMatches = candidatePool.filter { cityMatch(it, cityKey) }
-        val pool = if (!enrouteOnly && preferCityMatch && cityMatches.isNotEmpty()) cityMatches else candidatePool
-        val ranked = pool.sortedByDescending { poi ->
-            (mealSuitabilityScore(poi) * 0.38) +
-                (metadataScore(poi) * 0.14) +
-                (sourceQualityScore(poi) * 0.12) +
-                (if (!enrouteOnly && cityMatch(poi, cityKey)) 0.24 else 0.0) +
-                (routeScore(poi) * 0.12)
+        val cityMatches = baseCandidatePool.filter { cityMatch(it, cityKey) }
+        val phaseFilteredPool = when (tripPhase) {
+            TripPhase.ARRIVED_DESTINATION, TripPhase.LOCAL_EXPLORATION -> {
+                val local = baseCandidatePool.filter { poi ->
+                    val scope = scopeOf(poi)
+                    scope == MealScope.CURRENT_LOCAL || scope == MealScope.DESTINATION_LOCAL
+                }
+                when {
+                    local.isNotEmpty() -> local
+                    cityMatches.isNotEmpty() -> cityMatches
+                    else -> baseCandidatePool.filterNot { scopeOf(it) == MealScope.SOURCE_LOCAL }
+                }
+            }
+            TripPhase.EN_ROUTE -> {
+                val ahead = baseCandidatePool.filter { poi ->
+                    poi.tags["route_progress"]?.toDoubleOrNull()?.let { rp -> rp >= effectiveProgress - 0.03 } ?: false
+                }
+                when {
+                    ahead.size >= 2 -> ahead
+                    else -> baseCandidatePool
+                }
+            }
+            TripPhase.PRE_DEPARTURE -> {
+                if (preferCityMatch && cityMatches.isNotEmpty()) cityMatches else baseCandidatePool
+            }
         }
-        val strict = ranked
-            .filter { it.name.isNotBlank() }
+
+        val scored = phaseFilteredPool.map { poi ->
+            val (mealSuitability, mealReason) = mealSuitabilityScore(poi)
+            val (scopeScore, scopeReason) = localityScopeScore(poi, scopeOf(poi))
+            val (directionScore, directionReason) = directionScore(poi)
+            val openScore = openNowScore(poi)
+            val metadata = metadataScore(poi)
+            val sourceQuality = sourceQualityScore(poi)
+            val routeFit = routeScore(poi).coerceAtLeast(0.0)
+            val distance = distanceScore(poi)
+            val cuisineBonus = if (poi.tags["cuisine"].isNullOrBlank()) 0.2 else 0.82
+            val final = (mealSuitability * 0.26) +
+                (scopeScore * 0.25) +
+                (distance * 0.17) +
+                (directionScore * 0.12) +
+                (openScore * 0.08) +
+                (metadata * 0.05) +
+                (sourceQuality * 0.04) +
+                (routeFit * 0.02) +
+                (cuisineBonus * 0.01)
+            val confidence = when {
+                tripPhase == TripPhase.EN_ROUTE -> (mealSuitability * 0.45) + (scopeScore * 0.3) + (directionScore * 0.25)
+                else -> (mealSuitability * 0.42) + (scopeScore * 0.36) + (distance * 0.22)
+            }.coerceIn(0.0, 1.0)
+            val routeProgress = poi.tags["route_progress"]?.toDoubleOrNull()
+            val directionFlag = if (routeProgress == null) "unknown" else if (routeProgress >= effectiveProgress - 0.03) "ahead" else "behind"
+            val enrichedTags = poi.tags + mapOf(
+                "selection_scope" to scopeOf(poi).name.lowercase(Locale.US),
+                "selection_phase" to tripPhase.name.lowercase(Locale.US),
+                "selection_meal_reason" to mealReason,
+                "selection_direction" to directionFlag,
+                "selection_confidence" to String.format(Locale.US, "%.3f", confidence),
+                "selection_score_breakdown" to "scope=${String.format(Locale.US, "%.2f", scopeScore)},meal=${String.format(Locale.US, "%.2f", mealSuitability)},dist=${String.format(Locale.US, "%.2f", distance)},dir=${String.format(Locale.US, "%.2f", directionScore)},open=${String.format(Locale.US, "%.2f", openScore)}",
+                "selection_reason" to "$scopeReason|$directionReason",
+            )
+            ScoredMealCandidate(
+                poi = poi.copy(tags = enrichedTags),
+                score = final,
+                confidence = confidence,
+            )
+        }.sortedByDescending { it.score }
+
+        val confidenceThreshold = when (tripPhase) {
+            TripPhase.EN_ROUTE -> 0.58
+            TripPhase.ARRIVED_DESTINATION, TripPhase.LOCAL_EXPLORATION -> 0.56
+            TripPhase.PRE_DEPARTURE -> 0.5
+        }
+        val strict = scored
+            .filter { it.confidence >= confidenceThreshold }
+            .map { it.poi }
             .distinctBy { "${it.name.lowercase(Locale.US)}|${it.area.lowercase(Locale.US)}" }
             .take(2)
         if (strict.isNotEmpty()) {
+            cachePut(mealSelectionCache, mealCacheKey, strict)
             return strict
         }
 
-        val relaxedPool = candidatePool.sortedByDescending { poi ->
-            (mealSuitabilityScore(poi) * 0.45) +
-                (metadataScore(poi) * 0.2) +
-                (sourceQualityScore(poi) * 0.15) +
-                (if (!enrouteOnly && cityMatch(poi, cityKey)) 0.2 else 0.0)
-        }
-        return relaxedPool
+        val relaxed = scored
+            .filter { it.confidence >= (confidenceThreshold - 0.18) }
+            .map { it.poi }
             .filter { it.name.isNotBlank() }
             .distinctBy { "${it.name.lowercase(Locale.US)}|${it.area.lowercase(Locale.US)}" }
-            .take(2)
+            .take(1)
+        cachePut(mealSelectionCache, mealCacheKey, relaxed)
+        return relaxed
     }
 
     private fun mealOptionNamesForDay(
@@ -4472,6 +4818,40 @@ class NativePlannerEngine(
         return GeoPoint(city.trim().ifBlank { "City" }, lat, lon)
     }
 
+    private fun retrievalStateHintsFromCities(cities: List<String>): List<String> {
+        if (cities.isEmpty()) return emptyList()
+        val cityToState = mapOf(
+            "bengaluru" to "Karnataka",
+            "bangalore" to "Karnataka",
+            "mysuru" to "Karnataka",
+            "mysore" to "Karnataka",
+            "mangaluru" to "Karnataka",
+            "udupi" to "Karnataka",
+            "hubballi" to "Karnataka",
+            "hampi" to "Karnataka",
+            "chennai" to "Tamil Nadu",
+            "coimbatore" to "Tamil Nadu",
+            "madurai" to "Tamil Nadu",
+            "mumbai" to "Maharashtra",
+            "pune" to "Maharashtra",
+            "nagpur" to "Maharashtra",
+            "nashik" to "Maharashtra",
+            "hyderabad" to "Telangana",
+            "warangal" to "Telangana",
+            "kochi" to "Kerala",
+            "munnar" to "Kerala",
+            "trivandrum" to "Kerala",
+            "thiruvananthapuram" to "Kerala",
+            "delhi" to "Delhi",
+            "jaipur" to "Rajasthan",
+            "goa" to "Goa",
+        )
+        return cities
+            .map { normalizeCityKey(it) }
+            .mapNotNull { cityToState[it] }
+            .distinct()
+    }
+
     private fun buildDriveGuidance(durationHr: Double, avoidNightDriving: Boolean): DriveGuidance {
         val start = when {
             durationHr <= 3.5 -> "07:00"
@@ -4483,6 +4863,130 @@ class NativePlannerEngine(
             avoidNightAfter = if (avoidNightDriving) "20:00" else "22:00",
         )
     }
+
+    private suspend fun rewriteNotesWithLoraStyle(
+        rows: List<DayPlan>,
+        ollamaUrl: String,
+        loraModel: String,
+        ollamaNumCtx: Int,
+        ollamaNumKeep: Int,
+        lowPowerMode: Boolean,
+        fallbackHint: String?,
+    ): Pair<List<DayPlan>, Boolean> {
+        if (rows.isEmpty() || loraModel.isBlank()) return rows to false
+        return runCatching {
+            val notesPayload = JSONArray().apply {
+                rows.forEach { day ->
+                    put(
+                        JSONObject().apply {
+                            put("day", day.day)
+                            put("base_city", day.baseCity)
+                            put("notes", JSONArray(day.notes))
+                        },
+                    )
+                }
+            }
+            val prompt = buildString {
+                appendLine("You are a style rewriter for travel itinerary notes.")
+                appendLine("Hard rules:")
+                appendLine("1) Do not add new POIs, prices, times, schedules, or facts.")
+                appendLine("2) Rewrite only for concise style.")
+                appendLine("3) Preserve day numbers and keep max 3 notes per day.")
+                appendLine("4) Return strict JSON only:")
+                appendLine("{\"days\":[{\"day\":1,\"notes\":[\"...\"]}]}")
+                appendLine("Input JSON:")
+                appendLine(notesPayload.toString())
+                appendLine("Output JSON:")
+            }
+            val reqBody = JSONObject().apply {
+                put("model", loraModel)
+                put("prompt", prompt)
+                put("stream", false)
+                put("keep_alive", "15m")
+                put("options", JSONObject().apply {
+                    put("temperature", 0.2)
+                    put("num_predict", if (lowPowerMode) 180 else 260)
+                    put("num_ctx", ollamaNumCtx.coerceIn(512, 4096))
+                    put("num_keep", ollamaNumKeep.coerceIn(64, 512))
+                    put("top_k", 40)
+                    put("top_p", 0.9)
+                    put("repeat_penalty", 1.08)
+                    put("num_thread", Runtime.getRuntime().availableProcessors().coerceIn(2, 6))
+                })
+            }.toString().toRequestBody(jsonType)
+            val req = Request.Builder()
+                .url(ollamaUrl)
+                .header("User-Agent", userAgent)
+                .post(reqBody)
+                .build()
+
+            val responseText = http.newCall(req).execute().use { response ->
+                if (!response.isSuccessful) return rows to false
+                val bodyText = response.body?.string().orEmpty()
+                val root = runCatching { JSONObject(bodyText) }.getOrNull() ?: return rows to false
+                root.optString("response").ifBlank { bodyText }
+            }
+            val parsed = extractJsonObject(responseText) ?: return rows to false
+            val dayArr = parsed.optJSONArray("days") ?: return rows to false
+            val byDay = mutableMapOf<Int, List<String>>()
+            for (i in 0 until dayArr.length()) {
+                val row = dayArr.optJSONObject(i) ?: continue
+                val dayNo = row.optInt("day", -1)
+                if (dayNo <= 0) continue
+                val candidateNotes = mutableListOf<String>()
+                val notes = row.optJSONArray("notes") ?: JSONArray()
+                for (n in 0 until notes.length()) {
+                    val line = notes.optString(n).trim()
+                    if (line.isNotBlank()) candidateNotes += line
+                }
+                if (candidateNotes.isNotEmpty()) {
+                    byDay[dayNo] = candidateNotes
+                }
+            }
+            val styled = rows.map { day ->
+                val proposed = byDay[day.day].orEmpty()
+                val safeNotes = safeStyleRewriteNotes(
+                    original = day.notes,
+                    proposed = proposed,
+                )
+                day.copy(notes = safeNotes)
+            }
+            val changed = styled.zip(rows).any { (a, b) -> a.notes != b.notes }
+            if (changed && fallbackHint == "offline-model-not-installed") {
+                Log.d(TAG, "LoRA style pass applied while offline base model is not installed.")
+            }
+            styled to changed
+        }.getOrElse { rows to false }
+    }
+
+    private fun safeStyleRewriteNotes(
+        original: List<String>,
+        proposed: List<String>,
+    ): List<String> {
+        if (proposed.isEmpty()) {
+            return original
+        }
+        val originalTokenSet = noteTokenSet(original.joinToString(" "))
+        val accepted = proposed.map { it.trim() }.filter { it.isNotBlank() }.filter { line ->
+            val tokens = noteTokenSet(line)
+            if (tokens.isEmpty() || originalTokenSet.isEmpty()) {
+                true
+            } else {
+                val overlap = tokens.count { originalTokenSet.contains(it) }.toDouble() / tokens.size.toDouble()
+                overlap >= 0.35
+            }
+        }.take(3)
+        return when {
+            accepted.isNotEmpty() -> accepted
+            else -> original.take(3)
+        }
+    }
+
+    private fun noteTokenSet(value: String): Set<String> =
+        Regex("[A-Za-z][A-Za-z0-9'_-]{2,}")
+            .findAll(value.lowercase(Locale.US))
+            .map { it.value }
+            .toSet()
 
     private fun extractJsonObject(raw: String): JSONObject? {
         val start = raw.indexOf('{')
@@ -4773,6 +5277,14 @@ class NativePlannerEngine(
         Evening,
     }
 
+    private enum class MealScope {
+        SOURCE_LOCAL,
+        CORRIDOR,
+        DESTINATION_LOCAL,
+        CURRENT_LOCAL,
+        UNKNOWN,
+    }
+
     private data class AgendaEvent(
         val kind: AgendaEventKind,
         val startMin: Int,
@@ -4785,6 +5297,12 @@ class NativePlannerEngine(
         val routeStop: Boolean = false,
         val geoValidated: Boolean = false,
         val timingValidated: Boolean = true,
+    )
+
+    private data class ScoredMealCandidate(
+        val poi: PoiPoint,
+        val score: Double,
+        val confidence: Double,
     )
 
     private data class AgendaTravelSegment(
