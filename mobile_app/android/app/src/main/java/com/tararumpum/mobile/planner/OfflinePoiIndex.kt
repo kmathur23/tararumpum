@@ -149,6 +149,32 @@ class OfflinePoiIndex private constructor(
         radiusM: Int = 12_000,
     ): Int = ensureNearbyPacksForLocations(listOf(lat to lon), radiusM.coerceAtLeast(250) / 1000.0)
 
+    fun preloadForHints(
+        cityHints: List<String>,
+        stateHints: List<String> = emptyList(),
+        tagHints: List<String> = emptyList(),
+        maxPacks: Int = 12,
+    ): Int {
+        if (localityPackSources.isEmpty()) return 0
+        val cityKeys = cityHints.map { normalizeHint(it) }.filter { it.isNotBlank() }.toSet()
+        val stateKeys = stateHints.map { normalizeHint(it) }.filter { it.isNotBlank() }.toSet()
+        val tagKeys = tagHints.map { normalizeHint(it) }.filter { it.isNotBlank() }.toSet()
+        if (cityKeys.isEmpty() && stateKeys.isEmpty() && tagKeys.isEmpty()) return 0
+
+        val desired = localityPackSources
+            .flatMap { source ->
+                source.registry.selectByHints(cityKeys, stateKeys, tagKeys).map { source to it }
+            }
+            .sortedWith(compareByDescending<Pair<LocalityPackSource, LocalityPackDescriptor>> { it.second.priority })
+            .take(maxPacks.coerceAtLeast(1))
+
+        if (desired.isEmpty()) return 0
+        synchronized(packLoadLock) {
+            val pending = desired.filterNot { (_, descriptor) -> loadedPackKeys.contains(descriptor.loadKey) }
+            return loadDescriptorsLocked(pending)
+        }
+    }
+
     fun stats(): Stats =
         Stats(
             points = points.size,
@@ -491,31 +517,36 @@ class OfflinePoiIndex private constructor(
             val pending = candidateDescriptors.filterNot { (_, descriptor) ->
                 loadedPackKeys.contains(descriptor.loadKey)
             }
-            if (pending.isEmpty()) return 0
-
-            val existing = points.toMutableList()
-            val seenKeys = existing.mapTo(linkedSetOf()) { stableKey(it) }
-            var loadedCount = 0
-            pending.forEach { (source, descriptor) ->
-                val packText = source.textLoader(descriptor.assetName).orEmpty()
-                if (packText.isBlank()) return@forEach
-                val packPoints = parse(packText)
-                if (packPoints.isEmpty()) return@forEach
-                packPoints.forEach { row ->
-                    val stableKey = stableKey(row)
-                    if (seenKeys.add(stableKey)) {
-                        existing += row
-                    }
-                }
-                loadedPackKeys += descriptor.loadKey
-                loadedCount += 1
-            }
-            if (loadedCount > 0) {
-                points = existing
-                cellIndex = buildCellIndex(existing, cellDeg)
-            }
-            return loadedCount
+            return loadDescriptorsLocked(pending)
         }
+    }
+
+    private fun loadDescriptorsLocked(
+        descriptors: List<Pair<LocalityPackSource, LocalityPackDescriptor>>,
+    ): Int {
+        if (descriptors.isEmpty()) return 0
+        val existing = points.toMutableList()
+        val seenKeys = existing.mapTo(linkedSetOf()) { stableKey(it) }
+        var loadedCount = 0
+        descriptors.forEach { (source, descriptor) ->
+            val packText = source.textLoader(descriptor.assetName).orEmpty()
+            if (packText.isBlank()) return@forEach
+            val packPoints = parse(packText)
+            if (packPoints.isEmpty()) return@forEach
+            packPoints.forEach { row ->
+                val stableKey = stableKey(row)
+                if (seenKeys.add(stableKey)) {
+                    existing += row
+                }
+            }
+            loadedPackKeys += descriptor.loadKey
+            loadedCount += 1
+        }
+        if (loadedCount > 0) {
+            points = existing
+            cellIndex = buildCellIndex(existing, cellDeg)
+        }
+        return loadedCount
     }
 
     private fun collectCandidates(
@@ -636,5 +667,32 @@ class OfflinePoiIndex private constructor(
                     .thenByDescending { it.first.priority },
             ).map { it.first }
         }
+
+        fun selectByHints(
+            cityKeys: Set<String>,
+            stateKeys: Set<String>,
+            tagKeys: Set<String>,
+        ): List<LocalityPackDescriptor> {
+            if (descriptors.isEmpty()) return emptyList()
+            val normalizeHintKey: (String) -> String = { value ->
+                value.trim().lowercase(Locale.US).replace(Regex("\\s+"), " ")
+            }
+            return descriptors.filter { descriptor ->
+                val descriptorCityKeys = descriptor.cityHints.map(normalizeHintKey)
+                val descriptorStateKeys = descriptor.stateHints.map(normalizeHintKey)
+                val descriptorTagKeys = descriptor.tags.map(normalizeHintKey)
+                val cityMatch = cityKeys.isNotEmpty() && descriptorCityKeys.any { hint ->
+                    cityKeys.any { key -> hint == key || hint.contains(key) || key.contains(hint) }
+                }
+                val stateMatch = stateKeys.isNotEmpty() && descriptorStateKeys.any { stateKeys.contains(it) }
+                val tagMatch = tagKeys.isNotEmpty() && descriptorTagKeys.any { tag ->
+                    tagKeys.any { key -> tag == key || tag.contains(key) || key.contains(tag) }
+                }
+                cityMatch || stateMatch || tagMatch
+            }
+        }
     }
+
+    private fun normalizeHint(value: String): String =
+        value.trim().lowercase(Locale.US).replace(Regex("\\s+"), " ")
 }

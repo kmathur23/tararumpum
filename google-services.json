@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "812415184555",
+    "project_id": "itinerary-builder-15d49",
+    "storage_bucket": "itinerary-builder-15d49.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:812415184555:android:a45bc32c02a4f278af11ee",
+        "android_client_info": {
+          "package_name": "com.tararumpum.mobile.debug"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_DTkD_sReqt60fakq7939skkx6pdoZd8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

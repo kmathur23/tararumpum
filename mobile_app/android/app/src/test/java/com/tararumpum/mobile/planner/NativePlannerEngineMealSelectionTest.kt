@@ -194,6 +194,46 @@ class NativePlannerEngineMealSelectionTest {
         assertFalse(options.any { it.tags["city"]?.contains("Bengaluru", ignoreCase = true) == true })
     }
 
+    @Test
+    fun cacheSeparatesByRouteProgressAnchorContext() = runTest {
+        val engine = testEngine()
+        val pool = listOf(
+            restaurant(id = "early_1", name = "Ramanagara Early Stop", city = "Ramanagara", routeProgress = 0.28, cuisine = "breakfast tiffin"),
+            restaurant(id = "mid_1", name = "Mandya Midway Meals", city = "Mandya", routeProgress = 0.62, cuisine = "lunch meals"),
+            restaurant(id = "late_1", name = "Srirangapatna Late Lunch", city = "Srirangapatna", routeProgress = 0.82, cuisine = "lunch meals"),
+        )
+        val early = engine.debugSelectMealOptionsForTest(
+            restaurants = pool,
+            city = "Mysuru",
+            meal = "lunch",
+            tripPhase = TripPhase.EN_ROUTE,
+            sourceCity = "Bengaluru",
+            destinationCity = "Mysuru",
+            currentCity = "Ramanagara",
+            routeProgressNow = 0.30,
+            requestScopeId = "trip-progress-cache",
+            dayNumber = 1,
+        )
+        val late = engine.debugSelectMealOptionsForTest(
+            restaurants = pool,
+            city = "Mysuru",
+            meal = "lunch",
+            tripPhase = TripPhase.EN_ROUTE,
+            sourceCity = "Bengaluru",
+            destinationCity = "Mysuru",
+            currentCity = "Srirangapatna",
+            routeProgressNow = 0.80,
+            requestScopeId = "trip-progress-cache",
+            dayNumber = 1,
+        )
+
+        assertTrue(early.isNotEmpty())
+        assertTrue(late.isNotEmpty())
+        assertTrue("Early anchor should select non-late candidate: ${early.first().name}", early.first().name.contains("Ramanagara", ignoreCase = true) || early.first().name.contains("Mandya", ignoreCase = true))
+        assertTrue("Late anchor should select late corridor candidate: ${late.first().name}", late.first().name.contains("Srirangapatna", ignoreCase = true))
+        assertNotEquals("Cache must not leak early anchor result into late anchor request", early.first().name, late.first().name)
+    }
+
     private fun testEngine(): NativePlannerEngine {
         val context = ApplicationProvider.getApplicationContext<Context>()
         return NativePlannerEngine(

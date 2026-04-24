@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "900070525639",
+    "project_id": "tararumpum-a613a",
+    "storage_bucket": "tararumpum-a613a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:900070525639:android:e5a0e541bbc362124d0ce2",
+        "android_client_info": {
+          "package_name": "com.tararumpum.mobile.debug"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "900070525639-qb53mudeh9cgpl661ck7kb0vcfiers51.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tararumpum.mobile.debug",
+            "certificate_hash": "1176d322d74bc0da1d8be1b71952240e2a40facb"
+          }
+        },
+        {
+          "client_id": "900070525639-ljj35060h73i46p2fgmapid1mt5ml6op.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBx7r63Pcg3LllWtoLiGfdteKztfmwaczc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "900070525639-ljj35060h73i46p2fgmapid1mt5ml6op.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -67,6 +67,9 @@ val defaultFacebookAppId =
 val defaultFacebookClientToken =
     (project.findProperty("FACEBOOK_CLIENT_TOKEN") as String?)?.trim().takeUnless { it.isNullOrEmpty() }
         ?: ""
+val defaultEnableLoraStylePass =
+    (project.findProperty("ENABLE_LORA_STYLE_PASS") as String?)?.trim().takeUnless { it.isNullOrEmpty() }?.toBoolean()
+        ?: false
 
 fun parseRedirectPart(uri: String, part: String): String {
     if (uri.isBlank() || !uri.contains("://")) return when (part) {
@@ -123,6 +126,7 @@ android {
         buildConfigField("String", "MICROSOFT_REDIRECT_URI", "\"$defaultMicrosoftRedirectUri\"")
         buildConfigField("String", "FACEBOOK_APP_ID", "\"$defaultFacebookAppId\"")
         buildConfigField("String", "FACEBOOK_CLIENT_TOKEN", "\"$defaultFacebookClientToken\"")
+        buildConfigField("boolean", "ENABLE_LORA_STYLE_PASS", defaultEnableLoraStylePass.toString())
         resValue("string", "facebook_app_id", defaultFacebookAppId)
         resValue("string", "facebook_client_token", defaultFacebookClientToken)
         resValue(

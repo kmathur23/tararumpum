@@ -1,0 +1,20 @@
+# Copy the required keys into one of:
+# - /Users/Kapil.Mathur/Documents/Fun/TaraRumPum/mobile_app/android/gradle.properties
+# - ~/.gradle/gradle.properties
+#
+# Google Sign-In
+GOOGLE_WEB_CLIENT_ID=
+
+# Microsoft / Outlook Sign-In
+MICROSOFT_CLIENT_ID=
+MICROSOFT_REDIRECT_URI=
+MICROSOFT_AUTHORITY=https://login.microsoftonline.com/consumers
+
+# Facebook Sign-In
+FACEBOOK_APP_ID=
+FACEBOOK_CLIENT_TOKEN=
+
+# Optional local planner overrides
+# LOCAL_LLM_MODEL=llama3.2
+# ONDEVICE_MODEL_FILE=Llama-3.2-3B-Instruct-Q4_K_M.gguf
+# ENABLE_LORA_STYLE_PASS=false

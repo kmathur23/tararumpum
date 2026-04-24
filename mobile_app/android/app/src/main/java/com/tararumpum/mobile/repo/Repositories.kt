@@ -349,6 +349,7 @@ class AppContainer(context: Context) {
             defaultOnDeviceModelUrl = BuildConfig.ONDEVICE_MODEL_URL,
             defaultOnDeviceModelFile = BuildConfig.ONDEVICE_MODEL_FILE,
             userAgent = BuildConfig.APP_USER_AGENT,
+            enableLoraStylePass = BuildConfig.ENABLE_LORA_STYLE_PASS,
         ),
         fastApiPlannerClient = FastApiPlannerClient(
             baseApiUrl = BuildConfig.FASTAPI_BASE_URL,

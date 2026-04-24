@@ -655,8 +655,6 @@ private fun AuthShell(container: AppContainer) {
     val activity = context as? FragmentActivity
     val componentActivity = context as? androidx.activity.ComponentActivity
     val googleConfigured = remember { container.providerAuthManager.isConfigured("gmail") }
-    val facebookConfigured = remember { container.providerAuthManager.isConfigured("facebook") }
-    val outlookConfigured = remember { container.providerAuthManager.isConfigured("outlook") }
     val biometricCandidateUserId = container.authRepository.biometricCandidateUserId().collectAsState(initial = null).value
     val biometricStatus = remember(context) {
         BiometricManager.from(context).canAuthenticate(
@@ -750,13 +748,16 @@ private fun AuthShell(container: AppContainer) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "Use Gmail or Facebook first. Outlook stays available when it is configured. Email is the fallback.",
+                    "Continue with Gmail or email.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 var email by rememberSaveable { mutableStateOf("") }
                 var password by rememberSaveable { mutableStateOf("") }
+                var localRegisterMode by rememberSaveable { mutableStateOf(false) }
+                var fullName by rememberSaveable { mutableStateOf("") }
+                var phoneNumber by rememberSaveable { mutableStateOf("") }
 
                 Text("Continue with", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(
@@ -766,8 +767,12 @@ private fun AuthShell(container: AppContainer) {
                     ProviderAuthButton(
                         provider = "Gmail",
                         selected = false,
-                        enabled = !loading && googleConfigured,
+                        enabled = !loading,
                         onClick = {
+                            if (!googleConfigured) {
+                                message = "Google sign-in is not configured in this build."
+                                return@ProviderAuthButton
+                            }
                             val host = componentActivity
                             if (host == null) {
                                 message = "Google sign-in unavailable on this screen."
@@ -799,78 +804,6 @@ private fun AuthShell(container: AppContainer) {
                         },
                     )
                     ProviderAuthButton(
-                        provider = "Facebook",
-                        selected = false,
-                        enabled = !loading && facebookConfigured,
-                        onClick = {
-                            val host = componentActivity
-                            if (host == null) {
-                                message = "Facebook sign-in unavailable on this screen."
-                                return@ProviderAuthButton
-                            }
-                            loading = true
-                            message = ""
-                            scope.launch {
-                                when (val result = container.providerAuthManager.signIn("facebook", host)) {
-                                    is com.tararumpum.mobile.auth.ProviderAuthResult.Success -> {
-                                        val auth = container.authRepository.loginWithProvider(
-                                            provider = result.identity.provider,
-                                            fullName = result.identity.fullName,
-                                            email = result.identity.email,
-                                        )
-                                        message = auth.message
-                                    }
-
-                                    is com.tararumpum.mobile.auth.ProviderAuthResult.Failure -> {
-                                        message = result.message
-                                    }
-
-                                    com.tararumpum.mobile.auth.ProviderAuthResult.Cancelled -> {
-                                        message = "Facebook sign-in cancelled."
-                                    }
-                                }
-                                loading = false
-                            }
-                        },
-                    )
-                    if (outlookConfigured) {
-                        ProviderAuthButton(
-                            provider = "Outlook",
-                            selected = false,
-                            enabled = !loading,
-                            onClick = {
-                                val host = componentActivity
-                                if (host == null) {
-                                    message = "Outlook sign-in unavailable on this screen."
-                                    return@ProviderAuthButton
-                                }
-                                loading = true
-                                message = ""
-                                scope.launch {
-                                    when (val result = container.providerAuthManager.signIn("outlook", host)) {
-                                        is com.tararumpum.mobile.auth.ProviderAuthResult.Success -> {
-                                            val auth = container.authRepository.loginWithProvider(
-                                                provider = result.identity.provider,
-                                                fullName = result.identity.fullName,
-                                                email = result.identity.email,
-                                            )
-                                            message = auth.message
-                                        }
-
-                                        is com.tararumpum.mobile.auth.ProviderAuthResult.Failure -> {
-                                            message = result.message
-                                        }
-
-                                        com.tararumpum.mobile.auth.ProviderAuthResult.Cancelled -> {
-                                            message = "Outlook sign-in cancelled."
-                                        }
-                                    }
-                                    loading = false
-                                }
-                            },
-                        )
-                    }
-                    ProviderAuthButton(
                         provider = "Email",
                         selected = loginMode == "Email",
                         onClick = { loginMode = "Email" },
@@ -878,34 +811,63 @@ private fun AuthShell(container: AppContainer) {
                 }
 
                 if (loginMode == "Email") {
+                    if (localRegisterMode) {
+                        OutlinedTextField(fullName, { fullName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") })
+                    }
                     OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") })
                     OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") })
+                    if (localRegisterMode) {
+                        OutlinedTextField(
+                            phoneNumber,
+                            { phoneNumber = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Phone (optional)") },
+                        )
+                    }
                     Button(
                         onClick = {
                             loading = true
                             message = ""
                             scope.launch {
-                                val result = container.authRepository.login(email, password)
+                                val result = if (localRegisterMode) {
+                                    container.authRepository.register(
+                                        fullName = fullName.ifBlank { email.substringBefore("@").ifBlank { "Traveler" } },
+                                        email = email,
+                                        password = password,
+                                        age = null,
+                                        phoneNumber = phoneNumber,
+                                    )
+                                } else {
+                                    container.authRepository.login(email, password)
+                                }
                                 message = result.message
                                 loading = false
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !loading,
-                    ) { Text("Continue with email") }
+                    ) { Text(if (localRegisterMode) "Create local account" else "Continue with email") }
+                    TextButton(
+                        onClick = {
+                            localRegisterMode = !localRegisterMode
+                            message = ""
+                        },
+                        enabled = !loading,
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text(if (localRegisterMode) "Use email login" else "Register with email")
+                    }
                     Text(
-                        "Email sign-in is kept as a fallback for existing accounts.",
+                        if (localRegisterMode) {
+                            "Create a local account."
+                        } else {
+                            "Email login is available."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        buildString {
-                            append("Provider sign-in requires configured credentials. ")
-                            append("Primary: Gmail, Facebook.")
-                            if (outlookConfigured) {
-                                append(" Outlook is also enabled.")
-                            }
-                        },
+                        "Gmail requires Google credentials in this build.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -3204,8 +3166,9 @@ private fun ProfileScreen(
         if (uri != null) {
             scope.launch {
                 bundleStatus = "Importing offline bundle…"
-                onImportBundleTree(uri)
-                bundleStatus = "Offline bundle import finished."
+                runCatching { onImportBundleTree(uri) }
+                    .onSuccess { bundleStatus = "Offline bundle import finished." }
+                    .onFailure { bundleStatus = "Bundle import failed: ${it.message ?: "unknown error"}" }
             }
         }
     }
@@ -3372,8 +3335,11 @@ private fun ProfileScreen(
                                     onClick = {
                                         scope.launch {
                                             bundleStatus = "Installing ${preset.label}…"
-                                            onInstallBundle(preset)
-                                            bundleStatus = "${preset.label} is ready."
+                                            runCatching { onInstallBundle(preset) }
+                                                .onSuccess { bundleStatus = "${preset.label} is ready." }
+                                                .onFailure {
+                                                    bundleStatus = "Install failed for ${preset.label}: ${it.message ?: "unknown error"}"
+                                                }
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
@@ -3415,7 +3381,7 @@ private fun KarnatakaPackAdminScreen(
     var status by rememberSaveable { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
     val metadata by produceState<PackMetadataEntity?>(initialValue = null, repository, refreshNonce) {
-        value = repository.metadata()
+        value = runCatching { repository.metadata() }.getOrNull()
     }
     var validation by remember(refreshNonce) { mutableStateOf<ValidationStats?>(null) }
 
@@ -8840,7 +8806,7 @@ private suspend fun installOfflineBundlePreset(
 ): String = withContext(Dispatchers.IO) {
     val manifestText = runCatching {
         context.assets.open("locality_packs/index.json").bufferedReader().use { it.readText() }
-    }.getOrNull() ?: return@withContext "Offline bundle manifest is missing."
+    }.getOrElse { return@withContext "Offline bundle manifest is missing." }
     val packs = JSONObject(manifestText).optJSONArray("packs") ?: JSONArray()
     val selected = buildList {
         for (i in 0 until packs.length()) {
@@ -8854,21 +8820,30 @@ private suspend fun installOfflineBundlePreset(
 
     val bundleRoot = OfflinePoiIndex.downloadableBundleDirectory(context).apply { mkdirs() }
     val bundleDir = File(bundleRoot, preset.key).apply { mkdirs() }
-    selected.forEach { row ->
-        val assetName = row.optString("asset").trim()
-        if (assetName.isBlank()) return@forEach
-        val target = File(bundleDir, File(assetName).name)
-        context.assets.open(assetName).use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
+    val copyFailure = runCatching {
+        selected.forEach { row ->
+            val assetName = row.optString("asset").trim()
+            if (assetName.isBlank()) return@forEach
+            val target = File(bundleDir, File(assetName).name)
+            context.assets.open(assetName).use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
         }
+    }.exceptionOrNull()
+    if (copyFailure != null) {
+        return@withContext "Failed to install ${preset.label}: ${copyFailure.message ?: "asset copy failed"}"
     }
     val bundleManifest = JSONObject().apply {
         put("version", 1)
         put("generated_at", Instant.now().toString())
         put("packs", JSONArray(selected))
     }
-    File(bundleDir, "index.json").writeText(bundleManifest.toString(2) + "\n")
-    plannerRepository.refreshOfflineBundles()
+    runCatching {
+        File(bundleDir, "index.json").writeText(bundleManifest.toString(2) + "\n")
+        plannerRepository.refreshOfflineBundles()
+    }.onFailure {
+        return@withContext "Failed to finalize ${preset.label}: ${it.message ?: "unknown error"}"
+    }
     "${preset.label} installed (${selected.size} packs)."
 }
 
@@ -8902,11 +8877,16 @@ private suspend fun importOfflineBundleTree(
         append(System.currentTimeMillis())
     }
     val targetDir = File(OfflinePoiIndex.downloadableBundleDirectory(context), targetDirName).apply { mkdirs() }
-    bundleFiles.forEach { file ->
-        val target = File(targetDir, file.name ?: return@forEach)
-        context.contentResolver.openInputStream(file.uri)?.use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
+    val importFailure = runCatching {
+        bundleFiles.forEach { file ->
+            val target = File(targetDir, file.name ?: return@forEach)
+            context.contentResolver.openInputStream(file.uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
         }
+    }.exceptionOrNull()
+    if (importFailure != null) {
+        return@withContext "Failed to import bundle: ${importFailure.message ?: "file copy failed"}"
     }
     if (!File(targetDir, "index.json").exists()) {
         manifestDoc.let { file ->
@@ -8915,7 +8895,10 @@ private suspend fun importOfflineBundleTree(
             }
         }
     }
-    plannerRepository.refreshOfflineBundles()
+    runCatching { plannerRepository.refreshOfflineBundles() }
+        .onFailure {
+            return@withContext "Bundle copied but refresh failed: ${it.message ?: "unknown error"}"
+        }
     "Imported offline bundle from ${root.name ?: "selected folder"}."
 }
 

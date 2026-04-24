@@ -3,7 +3,7 @@
   "size_bytes": 9456,
   "checksum_sha256": "6d627ded7b2511231270b33e4a7014ed37351e5c3ed285dcf55f16864a83a0e0",
   "format": "jsonl-gzip",
-  "built_at_epoch_ms": 1772302782669,
+  "built_at_epoch_ms": 1774243701644,
   "license_summary": "OpenStreetMap contributors (ODbL), Wikidata (CC0), app-curated metadata",
   "version": "karnataka-baseline-v1",
   "data_url": "karnataka-baseline-v1.jsonl.gz",
